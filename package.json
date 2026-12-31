@@ -1,0 +1,42 @@
+{
+  "name": "cekica",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "postinstall": "npm --prefix backend install --no-audit --no-fund",
+    "dev": "concurrently -k -n web,api \"next dev\" \"npm --prefix backend run dev\"",
+    "build": "npm --prefix backend run build && next build",
+    "start": "concurrently -k -n web,api \"next start\" \"npm --prefix backend start\"",
+    "setup": "node scripts/setup-env.mts",
+    "predocker:dev": "npm run setup",
+    "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --watch",
+    "predocker:prod": "npm run setup",
+    "docker:prod": "docker compose up --build --detach --wait",
+    "lint": "eslint && npm --prefix backend run lint",
+    "test": "npm --prefix backend test",
+    "packs": "node scripts/build-packs.mts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@mantine/core": "^9.9.1",
+    "@mantine/hooks": "^9.9.1",
+    "next": "16.5.3",
+    "qrcode.react": "^4.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "concurrently": "^10.1.0",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "jiti": "^2.7.0",
+    "typescript": "^5",
+    "typescript-eslint": "^8.76.0"
+  }
+}

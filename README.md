@@ -1,0 +1,84 @@
+# Cékiça
+
+Un party game pour jouer entre amis : l'hôte ouvre le salon sur la télé ou l'ordi, les autres
+rejoignent avec leur téléphone, par QR code ou avec un code de quatre lettres.
+
+- **Stars pixelisées** : la photo devient nette petit à petit, plus vite = plus de points.
+- **Blind tests** : films, séries et animés, jeux vidéo, gros tubes.
+- **Tout le monde répond**, ou **au buzzer** : le premier répond, et une erreur rend la main.
+- **Chacun pour soi**, ou de deux à quatre **équipes**.
+- **Au choix** : les thèmes et quatre origines (français, américain, japonais, reste du monde),
+  pour jouer par exemple avec du français uniquement.
+- **Tes questions** : tes photos et tes sons, sur la page `/admin`.
+- **Quitte ou double** et **50/50** (ou un indice au clavier), une fois par partie.
+- Séries, dernière manche à points doublés, podium et récompenses.
+
+## Lancer
+
+Avec [Node.js](https://nodejs.org) 24 :
+
+```bash
+npm install
+npm run build
+npm start
+```
+
+Ou avec [Docker](https://docs.docker.com/get-docker/) :
+
+```bash
+npm run docker:prod
+```
+
+Ouvre http://localhost:3000 sur le grand écran, puis « Héberger une partie ». Les téléphones
+doivent être sur le même Wi-Fi. Si Windows demande d'autoriser Node.js ou Docker sur le
+réseau privé, il faut accepter.
+
+Un conteneur ne connaît pas l'adresse Wi-Fi de la machine : `npm run docker:prod` l'écrit dans
+`.env` avant de démarrer. Relance-le si elle change.
+
+Il faut Internet : les photos viennent de Wikipédia et les extraits de 30 secondes de Deezer,
+au moment de jouer. Le projet ne contient que leurs adresses.
+
+## Ajouter ses questions
+
+Ouvre `/admin`, ou « Ajouter mes questions » dans le salon. La page demande un code, que le serveur
+affiche à chaque démarrage (avec Docker : `docker compose logs api`). Pour choisir le tien, donne-le
+dans `ADMIN_CODE`, avec au moins huit caractères.
+
+- **Photo** : cherche un nom, ou envoie la tienne.
+- **Son** : cherche un titre, colle un lien YouTube (son titre sert à trouver l'extrait sur
+  Deezer), ou envoie un fichier et choisis les 30 secondes à garder.
+- **Masquer** : retire une question du jeu, même une de celles d'origine.
+
+Tout est dans un seul fichier, `backend/storage/cekica.db` (`DATA_DIR` change le dossier), ou dans le
+volume Docker `storage`. Git l'ignore : copie-le pour faire une sauvegarde.
+
+Pour les questions d'origine, il y a une ligne par question dans `scripts/people.mts` (photos) et
+`scripts/music.mts` (extraits), dans la liste du bon thème et de la bonne origine, puis :
+
+```bash
+npm run packs
+```
+
+Chaque extrait trouvé s'affiche : vérifie que ce n'est pas une reprise. On peut imposer une piste
+Deezer avec son numéro, par exemple `#3135556`.
+
+## Développer
+
+```bash
+npm run dev          # ou npm run docker:dev, avec rechargement à chaud
+npm run lint
+npm test
+```
+
+| Partie  | Où                        | Avec                            |
+| ------- | ------------------------- | ------------------------------- |
+| Site    | `src/`                    | Next.js, Mantine, zustand       |
+| API     | `backend/src/`            | NestJS, WebSocket, SQLite       |
+| Contrat | `backend/src/contract.ts` | Les types partagés par les deux |
+
+Les parties vivent en mémoire, seules les questions de l'admin sont enregistrées.
+
+Le site passe `/api`, WebSocket compris, à l'API (`API_URL`, lue pendant `next build`). Les
+téléphones n'ont donc besoin que d'un port. `PORT` change celui du site, `API_PORT` celui de
+l'API.

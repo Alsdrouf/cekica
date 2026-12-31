@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { Question } from "../src/questions/question.js";
+import { firstLetters, judge } from "../src/questions/text.js";
+import { points } from "../src/rooms/score.js";
+
+const question = (
+  answer: string,
+  aliases: string[] = [],
+  pack: Question["pack"] = "film",
+): Question => ({
+  pack,
+  answer,
+  aliases,
+  theme: "film",
+  origin: "us",
+  id: "q",
+  wrong: [],
+  prompt: null,
+  group: "",
+  source: { kind: "audio", track: 1, title: "", artist: "" },
+});
+
+void test("accepte les accents oubliés, les fautes et les articles", () => {
+  assert.equal(judge(question("Amélie Poulain"), "amelie poulin"), "right");
+  assert.equal(judge(question("Le Roi Lion"), "roi lion"), "right");
+  assert.equal(
+    judge(question("Zinédine Zidane", [], "stars"), "ZIDANE"),
+    "right",
+  );
+});
+
+void test("ne confond pas les numéros", () => {
+  assert.notEqual(
+    judge(question("GTA IV", ["gta 4"], "jeu"), "gta 5"),
+    "right",
+  );
+});
+
+void test("dit quand on chauffe", () => {
+  assert.equal(judge(question("Interstellar"), "interstelar"), "right");
+  assert.equal(judge(question("Interstellar"), "intersteal"), "close");
+  assert.equal(judge(question("Interstellar"), "shrek"), "wrong");
+});
+
+void test("cache les lettres", () => {
+  assert.equal(firstLetters("L'été à Paris 2"), "L'é__ à P____ 2");
+});
+
+void test("compte les points", () => {
+  const base = {
+    timeLeft: 1,
+    streak: 1,
+    isDoubling: false,
+    isFinal: false,
+    hasBuzzed: false,
+  };
+  assert.equal(points({ ...base, isRight: true }), 1000);
+  assert.equal(points({ ...base, isRight: true, timeLeft: 0, streak: 3 }), 600);
+  assert.equal(
+    points({ ...base, isRight: true, isDoubling: true, isFinal: true }),
+    4000,
+  );
+  assert.equal(points({ ...base, isRight: false }), 0);
+  assert.equal(points({ ...base, isRight: false, isDoubling: true }), -300);
+  assert.equal(points({ ...base, isRight: false, hasBuzzed: true }), -200);
+});

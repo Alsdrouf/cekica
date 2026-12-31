@@ -1,0 +1,132 @@
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+}
+
+@media (min-width: 62em) {
+  .columns {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+
+.form {
+  min-width: 0;
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+/* --- Photos */
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--mantine-spacing-xs);
+  max-height: 380px;
+  padding: 3px;
+  overflow-y: auto;
+}
+
+.photo {
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--mantine-color-default-hover);
+  object-fit: cover;
+}
+
+.photo span {
+  display: block;
+  overflow: hidden;
+  padding: 4px 6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.photo:hover {
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.picked {
+  max-width: min(100%, 220px);
+  max-height: 220px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+/* --- Sons */
+
+.tracks {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  max-height: 380px;
+  padding: 3px;
+  overflow-y: auto;
+}
+
+.tracks > *,
+.words {
+  min-width: 0;
+}
+
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 72px;
+}
+
+.wave span {
+  flex: 1;
+  background: var(--mantine-color-default-border);
+}
+
+.wave span[data-kept] {
+  background: var(--mantine-primary-color-filled);
+}
+
+/* --- Liste */
+
+.list {
+  display: grid;
+  margin-top: var(--mantine-spacing-md);
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) 0;
+}
+
+.item + .item {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.item > img {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default-hover);
+  object-fit: cover;
+}
+
+.item .words {
+  min-width: 140px;
+}
+
+.item[data-hidden] > img,
+.item[data-hidden] .words {
+  opacity: 0.5;
+}

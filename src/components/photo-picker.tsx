@@ -1,0 +1,133 @@
+"use client";
+
+import type { PhotoResult, QuestionSource } from "@api/contract";
+import {
+  Alert,
+  Button,
+  FileButton,
+  Group,
+  Stack,
+  Text,
+  UnstyledButton,
+} from "@mantine/core";
+import { useRef, useState, type ReactElement } from "react";
+
+import classes from "@/components/admin.module.css";
+import { SearchField } from "@/components/search-field";
+import { admin, errorText, previewUrl } from "@/lib/admin-api";
+import { shrinkPhoto } from "@/lib/shrink";
+
+export function PhotoPicker({
+  source,
+  onPick,
+}: {
+  source: QuestionSource | null;
+  onPick: (source: QuestionSource | null, names: string[]) => void;
+}): ReactElement {
+  const [found, setFound] = useState<PhotoResult[] | null>(null);
+  const [asked, setAsked] = useState("");
+  const [busy, setBusy] = useState<"search" | "file" | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const reset = useRef<() => void>(null);
+
+  async function search(text: string): Promise<void> {
+    setBusy("search");
+    setProblem(null);
+    try {
+      setFound(await admin.photos(text));
+      setAsked(text);
+    } catch (error) {
+      setProblem(errorText(error));
+    }
+    setBusy(null);
+  }
+
+  async function send(file: File | null): Promise<void> {
+    if (!file) return;
+    setBusy("file");
+    setProblem(null);
+    try {
+      const id = await admin.upload(await shrinkPhoto(file));
+      onPick({ kind: "image", file: id }, []);
+    } catch (error) {
+      setProblem(errorText(error));
+    }
+    // Pour pouvoir reprendre le même fichier.
+    reset.current?.();
+    setBusy(null);
+  }
+
+  if (source) {
+    return (
+      <Group align="flex-end" wrap="nowrap">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          className={classes["picked"]}
+          src={previewUrl(source)}
+          alt="La photo choisie"
+        />
+        <Button variant="default" onClick={(): void => onPick(null, [])}>
+          Changer
+        </Button>
+      </Group>
+    );
+  }
+  return (
+    <Stack gap="sm">
+      <SearchField
+        label="Chercher quelqu'un, ou n'importe quoi"
+        placeholder="Omar Sy, tour de Pise…"
+        isBusy={busy === "search"}
+        onSearch={(text): void => void search(text)}
+      />
+      {problem !== null && <Alert color="red">{problem}</Alert>}
+      {found?.length === 0 && (
+        <Text c="dimmed">
+          Rien pour « {asked} » sur Wikipédia. Envoie plutôt ta photo.
+        </Text>
+      )}
+      {found && found.length > 0 && (
+        <div className={classes["photos"]}>
+          {found.map((photo): ReactElement => (
+            <UnstyledButton
+              key={photo.url}
+              className={classes["photo"] ?? ""}
+              title={photo.title}
+              onClick={(): void =>
+                onPick({ kind: "image", url: photo.url }, [
+                  photo.answer ?? asked,
+                ])
+              }
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={previewUrl({ kind: "image", url: photo.url })}
+                alt=""
+                loading="lazy"
+                // Une photo que Wikimedia refuse ne se chargerait pas non plus en partie.
+                onError={(): void =>
+                  setFound(found.filter(({ url }) => url !== photo.url))
+                }
+              />
+              <span>{photo.answer ?? photo.title}</span>
+            </UnstyledButton>
+          ))}
+        </div>
+      )}
+      <Group gap="sm">
+        <Text c="dimmed">ou</Text>
+        <FileButton
+          resetRef={reset}
+          accept="image/*"
+          onChange={(file): void => void send(file)}
+        >
+          {(props) => (
+            <Button {...props} variant="default" loading={busy === "file"}>
+              Envoyer ma photo
+            </Button>
+          )}
+        </FileButton>
+      </Group>
+    </Stack>
+  );
+}

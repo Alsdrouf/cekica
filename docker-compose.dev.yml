@@ -1,0 +1,43 @@
+# Développement avec rechargement à chaud : npm run docker:dev
+services:
+  web:
+    image: cekica-web-dev
+    build:
+      target: dev
+    restart: "no"
+    develop:
+      # Copie les fichiers modifiés, car Docker sur Windows ne signale pas les
+      # changements des dossiers montés.
+      watch:
+        - action: rebuild
+          path: package-lock.json
+        - action: sync
+          path: .
+          target: /app
+          ignore:
+            - .git/
+            - .next/
+            - node_modules/
+            - backend/
+            - package-lock.json
+        - action: sync
+          path: backend/src/contract.ts
+          target: /app/backend/src/contract.ts
+
+  api:
+    image: cekica-api-dev
+    build:
+      target: dev
+    restart: "no"
+    develop:
+      watch:
+        - action: rebuild
+          path: backend/package-lock.json
+        - action: sync
+          path: backend
+          target: /app
+          ignore:
+            - dist/
+            - node_modules/
+            - storage/
+            - package-lock.json

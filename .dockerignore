@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.env
+*.tsbuildinfo
+backend/*
+!backend/src
+backend/src/*
+!backend/src/contract.ts
+docker-compose*.yml
+Dockerfile
+scripts

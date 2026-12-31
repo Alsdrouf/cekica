@@ -1,0 +1,101 @@
+/* Lines like those of a sea map on the page, behind the solid boxes of the app. */
+:root {
+  --page-lines: rgb(40 80 130 / 26%);
+  /* For the rain and the points. */
+  --page-shapes: var(--accent-6);
+  /* For the small pictures in the settings. */
+  --preview-lines: var(--mantine-color-dimmed);
+}
+
+/* Lines hardly show on plain white. The boxes stay white, so they stand out more. */
+:root[data-mantine-color-scheme="light"] body {
+  background-color: var(--mantine-color-gray-1);
+}
+
+:root[data-mantine-color-scheme="dark"] {
+  --page-lines: rgb(255 255 255 / 12%);
+  --page-shapes: var(--accent-4);
+}
+
+/* Another color was chosen, see look.ts. */
+:root[data-background-color] {
+  --page-shapes: var(--background-light);
+}
+
+:root[data-background-color][data-mantine-color-scheme="dark"] {
+  --page-shapes: var(--background-dark);
+}
+
+/* The lines have a gray of their own. */
+:root[data-background-color]:not([data-background-color="gray"]) {
+  --page-lines: color-mix(in srgb, var(--page-shapes) 50%, transparent);
+  --preview-lines: var(--page-shapes);
+}
+
+:root[data-background-color][data-mantine-color-scheme="dark"]:not(
+    [data-background-color="gray"]
+  ) {
+  --page-lines: color-mix(in srgb, var(--page-shapes) 35%, transparent);
+}
+
+/*
+ * Behind everything, and it stays in place while the page scrolls. The picture repeats
+ * without a seam and only says where the lines are, so that their color can change.
+ * They get weaker further down.
+ */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--page-lines);
+  mask-image:
+    url("./page-lines.svg"),
+    radial-gradient(120% 100% at 50% 0, black 30%, rgb(0 0 0 / 35%) 100%);
+  mask-composite: intersect;
+}
+
+/* What moves instead of them, see page-background.tsx. */
+.page-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  visibility: hidden;
+  color: var(--page-shapes);
+  mask-image: radial-gradient(
+    120% 100% at 50% 0,
+    black 30%,
+    rgb(0 0 0 / 35%) 100%
+  );
+}
+
+/* The same lines, drawn so that they can move away from the mouse. */
+.page-canvas[data-shows="lines"] {
+  color: var(--page-lines);
+}
+
+.page-canvas[data-ready] {
+  visibility: visible;
+}
+
+body:has(.page-canvas[data-ready])::before {
+  display: none;
+}
+
+/* These have no lines, so the lines must not show before they are ready either. */
+@media not (prefers-reduced-motion: reduce) {
+  :root:is([data-background="rain"], [data-background="points"]) body::before {
+    display: none;
+  }
+}
+
+@media print {
+  .page-canvas,
+  body::before {
+    display: none;
+  }
+}

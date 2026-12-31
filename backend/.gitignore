@@ -1,0 +1,4 @@
+/node_modules
+/dist
+# Les questions, photos et sons ajoutés par l'admin, et son code.
+/storage

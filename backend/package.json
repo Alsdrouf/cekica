@@ -1,0 +1,37 @@
+{
+  "name": "cekica-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json && concurrently -k -n tsc,api \"tsc -p tsconfig.build.json --watch --preserveWatchOutput\" \"node --disable-warning=ExperimentalWarning --watch dist/src/main.js\"",
+    "start": "node --disable-warning=ExperimentalWarning dist/src/main.js",
+    "lint": "eslint",
+    "pretest": "npm run build",
+    "test": "node --disable-warning=ExperimentalWarning --test \"dist/**/*.test.js\""
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
+    "@nestjs/platform-express": "^12.7.6",
+    "@nestjs/platform-ws": "^12.7.6",
+    "@nestjs/websockets": "^12.7.6",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "ws": "^8.18.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.0",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "jiti": "^2.7.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}

@@ -1,0 +1,859 @@
+import { randomUUID } from "node:crypto";
+
+import {
+  ORIGINS,
+  PACKS,
+  TEAMS,
+  THEME_IDS,
+  type AnswerView,
+  type Award,
+  type BuzzView,
+  type ClientMessage,
+  type MeView,
+  type Phase,
+  type PlayerView,
+  type RoomView,
+  type ServerMessage,
+  type Settings,
+  type TeamView,
+} from "../contract.js";
+import type { MediaService } from "../questions/media.service.js";
+import type { Question } from "../questions/question.js";
+import {
+  shuffle,
+  type QuestionsService,
+} from "../questions/questions.service.js";
+import { firstLetters, judge } from "../questions/text.js";
+import { Clock } from "./clock.js";
+import { points } from "./score.js";
+
+const INTRO_MS = 4000;
+const REVEAL_MS = 9000;
+/** Laisse voir sa réponse au dernier qui répond. */
+const ALL_ANSWERED_MS = 700;
+/** Le temps de répondre une fois qu'on a buzzé. */
+const BUZZ_MS = { choices: 8000, typed: 15_000 } as const;
+const REACTION_GAP_MS = 250;
+const LOAD_TRIES = 6;
+export const MAX_PLAYERS = 20;
+
+export type Connection = { send: (message: ServerMessage) => void };
+
+type Player = {
+  id: string;
+  key: string;
+  name: string;
+  avatar: number;
+  team: number | null;
+  connection: Connection | null;
+  score: number;
+  delta: number;
+  streak: number;
+  bestStreak: number;
+  rightCount: number;
+  /** Total des temps de réponse, quand c'était juste. */
+  rightMs: number;
+  hasDouble: boolean;
+  hasHint: boolean;
+  lastReaction: number;
+} & Turn;
+
+/** Remis à zéro à chaque manche. */
+type Turn = {
+  choice: number | null;
+  /** Null tant que rien n'est joué. */
+  isRight: boolean | null;
+  timeLeft: number;
+  miss: MeView["miss"];
+  isDoubling: boolean;
+  removed: number[];
+  letters: string | null;
+};
+
+type Round = {
+  question: Question;
+  media: string;
+  choices: string[] | null;
+  /** Au buzzer, les choix ne se montrent qu'une fois que quelqu'un a buzzé. */
+  isOpen: boolean;
+  /** Choix déjà tentés au buzzer, et faux. */
+  out: number[];
+};
+type PlayerMessage = Extract<
+  ClientMessage,
+  {
+    type:
+      | "choose"
+      | "guess"
+      | "team"
+      | "buzz"
+      | "double"
+      | "hint"
+      | "react"
+      | "leave";
+  }
+>;
+type HostMessage = Extract<
+  ClientMessage,
+  {
+    type:
+      "settings" | "start" | "next" | "pause" | "lobby" | "kick" | "shuffle";
+  }
+>;
+
+const freshTurn = (): Turn => ({
+  choice: null,
+  isRight: null,
+  timeLeft: 0,
+  miss: null,
+  isDoubling: false,
+  removed: [],
+  letters: null,
+});
+
+const freshScore = (): Pick<
+  Player,
+  | "score"
+  | "delta"
+  | "streak"
+  | "bestStreak"
+  | "rightCount"
+  | "rightMs"
+  | "hasDouble"
+  | "hasHint"
+> => ({
+  score: 0,
+  delta: 0,
+  streak: 0,
+  bestStreak: 0,
+  rightCount: 0,
+  rightMs: 0,
+  hasDouble: true,
+  hasHint: true,
+});
+
+export class Room {
+  readonly code: string;
+  readonly hostKey: string = randomUUID();
+  /** Depuis quand plus personne n'est là. */
+  emptySince: number | null = null;
+
+  readonly #questions: QuestionsService;
+  readonly #media: MediaService;
+  readonly #clock = new Clock();
+  /** Pendant qu'il répond, l'horloge de la manche est en pause. */
+  #buzzer: Player | null = null;
+  readonly #buzzClock = new Clock();
+  readonly #seen = new Set<string>();
+  #host: Connection | null = null;
+  #players: Player[] = [];
+  #phase: Phase = "lobby";
+  #settings: Settings = {
+    themes: [...THEME_IDS],
+    origins: [...ORIGINS],
+    rounds: 10,
+    seconds: 20,
+    answers: "choices",
+    buzzer: false,
+    teams: 0,
+    onPhones: false,
+  };
+  #round = 0;
+  #current: Round | null = null;
+  #deck: Question[] = [];
+  /** La manche suivante se charge pendant celle-ci. */
+  #upcoming: Promise<Round> | null = null;
+  /** Change à chaque partie, pour ignorer ce qui se charge encore pour l'ancienne. */
+  #game = 0;
+  #pausedByAbsence = false;
+
+  constructor(code: string, questions: QuestionsService, media: MediaService) {
+    this.code = code;
+    this.#questions = questions;
+    this.#media = media;
+  }
+
+  // --- Connexions
+
+  connectHost(connection: Connection): void {
+    this.#host?.send({
+      type: "problem",
+      text: "La partie est ouverte sur un autre écran.",
+      isFinal: true,
+    });
+    this.#host = connection;
+    if (this.#pausedByAbsence) this.#running.resume();
+    this.#pausedByAbsence = false;
+    this.#update();
+  }
+
+  /** Le joueur, ou pourquoi il ne peut pas entrer. */
+  connectPlayer(
+    { name, avatar, key }: Extract<ClientMessage, { type: "join" }>,
+    connection: Connection,
+  ): Player | string {
+    const sameName = (player: Player): boolean =>
+      player.name.toLowerCase() === name.toLowerCase();
+    // Avec sa clé, ou avec son nom s'il a fermé la page.
+    let player: Player | undefined =
+      this.#players.find((other) => key !== undefined && other.key === key) ??
+      this.#players.find((other) => !other.connection && sameName(other));
+    if (!player) {
+      if (this.#players.some(sameName)) return "Ce pseudo est déjà pris.";
+      if (this.#players.length >= MAX_PLAYERS) return "La partie est pleine.";
+      player = {
+        id: randomUUID(),
+        key: randomUUID(),
+        name,
+        avatar,
+        team: this.#smallestTeam(),
+        connection,
+        lastReaction: 0,
+        ...freshScore(),
+        ...freshTurn(),
+      };
+      this.#players.push(player);
+    }
+    if (player.connection !== connection) {
+      player.connection?.send({
+        type: "problem",
+        text: "Tu joues déjà dans un autre onglet.",
+        isFinal: true,
+      });
+    }
+    player.connection = connection;
+    connection.send({ type: "joined", key: player.key });
+    this.#update();
+    return player;
+  }
+
+  disconnect(connection: Connection): void {
+    if (this.#host === connection) {
+      this.#host = null;
+      if (this.#running.left > 0 && !this.#running.isPaused) {
+        this.#running.pause();
+        this.#pausedByAbsence = true;
+      }
+    }
+    const player = this.#players.find(
+      (other) => other.connection === connection,
+    );
+    if (player) {
+      player.connection = null;
+      if (this.#phase === "lobby") this.#remove(player);
+      this.#endWhenAllAnswered();
+    }
+    this.#update();
+  }
+
+  close(): void {
+    this.#game++;
+    this.#stopClocks();
+    this.#dropMedia();
+  }
+
+  // --- Messages
+
+  fromHost(message: HostMessage): void {
+    switch (message.type) {
+      case "settings":
+        if (this.#phase !== "lobby") break;
+        this.#settings = message.settings;
+        this.#fillTeams();
+        break;
+      case "start":
+        if (this.#phase === "lobby" || this.#phase === "podium") this.#start();
+        break;
+      case "next":
+        this.#skip();
+        break;
+      case "pause":
+        if (this.#running.isPaused) this.#running.resume();
+        else this.#running.pause();
+        this.#pausedByAbsence = false;
+        break;
+      case "lobby":
+        this.#backToLobby();
+        break;
+      case "kick": {
+        const player = this.#players.find(({ id }) => id === message.playerId);
+        if (player) this.#kick(player);
+        break;
+      }
+      case "shuffle":
+        if (this.#phase === "lobby") this.#shuffleTeams();
+        break;
+    }
+    this.#update();
+  }
+
+  fromPlayer(player: Player, message: PlayerMessage): void {
+    if (!this.#players.includes(player)) return;
+    switch (message.type) {
+      case "choose":
+        this.#choose(player, message.choice);
+        break;
+      case "guess":
+        this.#guess(player, message.text);
+        break;
+      case "team":
+        if (this.#phase === "lobby" && message.team < this.#settings.teams) {
+          player.team = message.team;
+        }
+        break;
+      case "buzz":
+        this.#buzz(player);
+        break;
+      case "double":
+        this.#double(player);
+        break;
+      case "hint":
+        this.#hint(player);
+        break;
+      case "react":
+        this.#react(player, message.reaction);
+        return;
+      case "leave":
+        this.#remove(player);
+        this.#endWhenAllAnswered();
+        break;
+    }
+    this.#update();
+  }
+
+  // --- Déroulé
+
+  /** L'horloge qui tourne : celle de la manche, ou celle de qui a buzzé. */
+  get #running(): Clock {
+    return this.#buzzer ? this.#buzzClock : this.#clock;
+  }
+
+  #stopClocks(): void {
+    this.#buzzer = null;
+    this.#buzzClock.stop();
+    this.#clock.stop();
+  }
+
+  #refuseStart(text: string): void {
+    this.#host?.send({ type: "problem", text, isFinal: false });
+  }
+
+  #start(): void {
+    const { teams, rounds } = this.#settings;
+    const empty = TEAMS.slice(0, teams).find(
+      (_, team) => !this.#players.some((player) => player.team === team),
+    );
+    if (empty) {
+      this.#refuseStart(`Il n'y a personne chez les ${empty.name}.`);
+      return;
+    }
+    const deck: Question[] = this.#questions.deal(this.#settings, this.#seen);
+    if (deck.length < rounds) {
+      this.#refuseStart("Il n'y a pas assez de questions avec ces réglages.");
+      return;
+    }
+    this.#dropMedia();
+    this.#game++;
+    this.#round = 0;
+    for (const player of this.#players) {
+      Object.assign(player, freshScore(), freshTurn());
+    }
+    this.#deck = deck;
+    this.#upcoming = this.#load();
+    void this.#nextRound();
+  }
+
+  /** Prend la prochaine question du paquet dont l'image ou le son répond. */
+  async #load(): Promise<Round> {
+    for (let tries = 0; tries < LOAD_TRIES; tries++) {
+      const question: Question | undefined = this.#deck.shift();
+      if (!question) break;
+      const media: string | null = await this.#media
+        .load(question)
+        .catch((): null => null);
+      if (media === null) continue;
+      return {
+        question,
+        media,
+        choices:
+          this.#settings.answers === "choices"
+            ? this.#questions.choices(question, this.#settings.origins)
+            : null,
+        isOpen: !this.#settings.buzzer,
+        out: [],
+      };
+    }
+    throw new Error("Aucune question ne se charge.");
+  }
+
+  async #nextRound(): Promise<void> {
+    const game: number = this.#game;
+    const { rounds, seconds } = this.#settings;
+    if (this.#round >= rounds) {
+      this.#show("podium");
+      return;
+    }
+    this.#stopClocks();
+    this.#phase = "loading";
+    this.#update();
+    let next: Round;
+    try {
+      next = await (this.#upcoming ?? this.#load());
+    } catch {
+      if (game !== this.#game) return;
+      // Trop d'extraits introuvables dans un petit choix de thèmes : on finit là.
+      if (this.#round > 0 && this.#deck.length === 0) {
+        this.#show("podium");
+        return;
+      }
+      this.#host?.send({
+        type: "problem",
+        text: "Les images et les musiques ne se chargent pas. Vérifie la connexion à Internet.",
+        isFinal: false,
+      });
+      this.#backToLobby();
+      this.#update();
+      return;
+    }
+    if (game !== this.#game) {
+      this.#media.forget(next.media);
+      return;
+    }
+    if (this.#current) this.#media.forget(this.#current.media);
+    this.#current = next;
+    this.#seen.add(next.question.id);
+    this.#round++;
+    this.#upcoming = this.#round < rounds ? this.#load() : null;
+    // L'erreur est traitée quand son tour vient.
+    this.#upcoming?.catch((): void => undefined);
+    for (const player of this.#players) Object.assign(player, freshTurn());
+    this.#show("intro", INTRO_MS, (): void => {
+      this.#show("question", seconds * 1000, (): void => this.#reveal());
+      this.#endWhenAllAnswered();
+    });
+  }
+
+  #reveal(): void {
+    const isFinal: boolean = this.#round === this.#settings.rounds;
+    const { buzzer } = this.#settings;
+    for (const player of this.#players) {
+      const isRight: boolean = player.isRight === true;
+      const hasBuzzed: boolean = buzzer && player.isRight !== null;
+      // Pas buzzé, pas joué : on lui rend son « Quitte ou double ».
+      if (buzzer && !hasBuzzed && player.isDoubling) {
+        player.isDoubling = false;
+        player.hasDouble = true;
+      }
+      player.streak = isRight ? player.streak + 1 : 0;
+      player.bestStreak = Math.max(player.bestStreak, player.streak);
+      const before: number = player.score;
+      player.score = Math.max(
+        0,
+        before + points({ ...player, isRight, isFinal, hasBuzzed }),
+      );
+      player.delta = player.score - before;
+      if (isRight) {
+        player.rightCount++;
+        player.rightMs += (1 - player.timeLeft) * this.#settings.seconds * 1000;
+      }
+    }
+    this.#show("reveal", REVEAL_MS, (): void => void this.#nextRound());
+  }
+
+  /** Le bouton « Suivant » de l'hôte. */
+  #skip(): void {
+    if (this.#phase === "question") this.#reveal();
+    else if (this.#phase === "reveal") void this.#nextRound();
+  }
+
+  #show(phase: Phase, milliseconds = 0, onEnd?: () => void): void {
+    this.#phase = phase;
+    this.#stopClocks();
+    if (onEnd) this.#clock.start(milliseconds, onEnd);
+    // Sans hôte, personne ne voit l'écran.
+    if (onEnd && !this.#host) {
+      this.#clock.pause();
+      this.#pausedByAbsence = true;
+    }
+    this.#update();
+  }
+
+  #backToLobby(): void {
+    this.#game++;
+    this.#stopClocks();
+    this.#dropMedia();
+    this.#phase = "lobby";
+    this.#round = 0;
+    this.#players = this.#players.filter(({ connection }) => connection);
+    for (const player of this.#players) {
+      Object.assign(player, freshScore(), freshTurn());
+    }
+  }
+
+  #dropMedia(): void {
+    if (this.#current) this.#media.forget(this.#current.media);
+    this.#current = null;
+    this.#upcoming?.then(
+      ({ media }) => this.#media.forget(media),
+      (): void => undefined,
+    );
+    this.#upcoming = null;
+  }
+
+  // --- Ce que font les joueurs
+
+  /** Encore dans la manche, même si un autre a la main. */
+  #canPlay(player: Player): boolean {
+    return (
+      this.#phase === "question" &&
+      !this.#running.isPaused &&
+      player.isRight === null &&
+      !this.#isOut(player)
+    );
+  }
+
+  #canAnswer(player: Player): boolean {
+    return (
+      this.#canPlay(player) &&
+      (!this.#settings.buzzer || this.#buzzer === player)
+    );
+  }
+
+  /** Au buzzer, une erreur élimine toute l'équipe pour la manche. */
+  #isOut(player: Player): boolean {
+    return (
+      this.#settings.buzzer &&
+      this.#players.some(
+        ({ id, team, isRight }) =>
+          isRight === false &&
+          (id === player.id || (team !== null && team === player.team)),
+      )
+    );
+  }
+
+  #buzz(player: Player): void {
+    const { buzzer, answers } = this.#settings;
+    if (!buzzer || !this.#current || this.#buzzer) return;
+    if (!this.#canPlay(player)) return;
+    this.#clock.pause();
+    this.#buzzer = player;
+    this.#current.isOpen = true;
+    this.#buzzClock.start(BUZZ_MS[answers], (): void => {
+      this.#answer(player, false);
+      this.#update();
+    });
+  }
+
+  /** Personne n'a trouvé : la manche repart pour les autres. */
+  #resumeRound(): void {
+    this.#buzzer = null;
+    this.#buzzClock.stop();
+    this.#clock.resume();
+    this.#endWhenAllAnswered();
+  }
+
+  #answer(player: Player, isRight: boolean): void {
+    player.isRight = isRight;
+    player.timeLeft = this.#clock.left / this.#clock.total;
+    if (!this.#settings.buzzer) this.#endWhenAllAnswered();
+    else if (isRight) this.#reveal();
+    else this.#resumeRound();
+  }
+
+  #choose(player: Player, choice: number): void {
+    if (!this.#current) return;
+    const { question, choices, out } = this.#current;
+    if (!choices || !this.#canAnswer(player)) return;
+    if (player.removed.includes(choice) || out.includes(choice)) return;
+    player.choice = choice;
+    const isRight = choices[choice] === question.answer;
+    if (!isRight && this.#settings.buzzer) out.push(choice);
+    this.#answer(player, isRight);
+  }
+
+  #guess(player: Player, text: string): void {
+    if (!this.#current || this.#current.choices) return;
+    if (!this.#canAnswer(player)) return;
+    const verdict = judge(this.#current.question, text);
+    if (verdict === "right") {
+      player.miss = null;
+      this.#answer(player, true);
+    } else {
+      player.miss = { text, isClose: verdict === "close" };
+      // Au buzzer, un seul essai, sauf si on y est presque.
+      if (this.#settings.buzzer && verdict === "wrong") {
+        this.#answer(player, false);
+      }
+    }
+  }
+
+  #double(player: Player): void {
+    const canDouble: boolean = this.#phase === "intro" || this.#canPlay(player);
+    if (!canDouble || !player.hasDouble) return;
+    player.hasDouble = false;
+    player.isDoubling = true;
+  }
+
+  #hint(player: Player): void {
+    if (!this.#current || !player.hasHint || !this.#canAnswer(player)) return;
+    const { question, choices, out } = this.#current;
+    if (!choices) {
+      player.hasHint = false;
+      player.letters = firstLetters(question.answer);
+      return;
+    }
+    const wrong: number[] = choices.flatMap((choice, index) =>
+      choice === question.answer || out.includes(index) ? [] : [index],
+    );
+    // Toujours un piège de reste, donc rien à écarter s'il n'y en a plus qu'un.
+    if (wrong.length < 2) return;
+    player.hasHint = false;
+    player.removed = shuffle(wrong).slice(0, Math.min(2, wrong.length - 1));
+  }
+
+  #react(player: Player, reaction: number): void {
+    const now = performance.now();
+    if (now - player.lastReaction < REACTION_GAP_MS) return;
+    player.lastReaction = now;
+    this.#host?.send({ type: "reaction", playerId: player.id, reaction });
+  }
+
+  #endWhenAllAnswered(): void {
+    if (this.#phase !== "question") return;
+    const here: Player[] = this.#players.filter(({ connection }) => connection);
+    const isDone: boolean =
+      here.length > 0 &&
+      here.every((player) => player.isRight !== null || this.#isOut(player));
+    // Avec trois mauvais choix tentés, il ne reste que la réponse.
+    if (isDone || (this.#current && this.#current.out.length >= 3)) {
+      this.#clock.shorten(ALL_ANSWERED_MS);
+    }
+  }
+
+  #kick(player: Player): void {
+    player.connection?.send({
+      type: "problem",
+      text: "L'hôte t'a sorti de la partie.",
+      isFinal: true,
+    });
+    this.#remove(player);
+    this.#endWhenAllAnswered();
+  }
+
+  #remove(player: Player): void {
+    this.#players = this.#players.filter((other) => other !== player);
+    if (this.#buzzer === player) this.#resumeRound();
+  }
+
+  // --- Équipes
+
+  /** Celle où il y a le moins de monde. Null si on joue chacun pour soi. */
+  #smallestTeam(): number | null {
+    const sizes: number[] = Array.from(
+      { length: this.#settings.teams },
+      (_, team) =>
+        this.#players.filter((player) => player.team === team).length,
+    );
+    return sizes.length === 0 ? null : sizes.indexOf(Math.min(...sizes));
+  }
+
+  /** Après un changement du nombre d'équipes, sans déplacer ceux qui en ont une. */
+  #fillTeams(): void {
+    const { teams } = this.#settings;
+    const isPlaced = ({ team }: Player): boolean =>
+      team !== null && team < teams;
+    const lost = this.#players.filter((player) => !isPlaced(player));
+    for (const player of lost) player.team = null;
+    for (const player of lost) player.team = this.#smallestTeam();
+  }
+
+  #shuffleTeams(): void {
+    for (const player of this.#players) player.team = null;
+    for (const player of shuffle(this.#players)) {
+      player.team = this.#smallestTeam();
+    }
+  }
+
+  // --- Vues
+
+  #update(): void {
+    const isEmpty: boolean =
+      !this.#host && this.#players.every(({ connection }) => !connection);
+    this.emptySince = isEmpty ? (this.emptySince ?? Date.now()) : null;
+    const view: Omit<RoomView, "me"> = this.#view();
+    this.#host?.send({ type: "room", room: { ...view, me: null } });
+    for (const player of this.#players) {
+      player.connection?.send({
+        type: "room",
+        room: { ...view, me: this.#me(player) },
+      });
+    }
+  }
+
+  #view(): Omit<RoomView, "me"> {
+    const isOver: boolean =
+      this.#phase === "reveal" || this.#phase === "podium";
+    return {
+      code: this.code,
+      phase: this.#phase,
+      settings: this.#settings,
+      round: this.#round,
+      rounds: this.#settings.rounds,
+      left: this.#clock.left,
+      total: this.#clock.total,
+      isPaused: this.#running.isPaused,
+      players: this.#playerViews(isOver),
+      teams: this.#teamViews(isOver),
+      buzz: this.#buzzView(),
+      question: this.#current && {
+        pack: this.#current.question.pack,
+        prompt:
+          this.#current.question.prompt ??
+          PACKS[this.#current.question.pack].question,
+        media: `/api/media/${this.#current.media}`,
+        // Pas avant l'heure, sinon on commence à chercher pendant l'intro.
+        choices:
+          (this.#phase === "question" && this.#current.isOpen) || isOver
+            ? this.#current.choices
+            : null,
+        out: this.#current.out,
+      },
+      answer: isOver ? this.#answerView() : null,
+      awards: this.#phase === "podium" ? this.#awards() : [],
+    };
+  }
+
+  #playerViews(isOver: boolean): PlayerView[] {
+    return this.#players
+      .toSorted((a, b) => b.score - a.score)
+      .map((player, _, sorted): PlayerView => ({
+        id: player.id,
+        name: player.name,
+        avatar: player.avatar,
+        score: player.score,
+        delta: isOver ? player.delta : 0,
+        streak: player.streak,
+        // Le même rang à égalité.
+        rank: sorted.findIndex(({ score }) => score === player.score) + 1,
+        hasAnswered: player.isRight !== null,
+        wasRight: isOver && player.isRight === true,
+        isDoubling: player.isDoubling,
+        isConnected: player.connection !== null,
+        team: player.team,
+        isOut: this.#phase === "question" && this.#isOut(player),
+      }));
+  }
+
+  /**
+   * La moyenne des joueurs, pour qu'une équipe plus nombreuse ne soit pas avantagée. Au
+   * buzzer un seul répond pour tous, donc c'est la somme.
+   */
+  #teamViews(isOver: boolean): TeamView[] {
+    const { teams, buzzer } = this.#settings;
+    const total = (players: Player[], key: "score" | "delta"): number => {
+      const sum = players.reduce((sum, player) => sum + player[key], 0);
+      return buzzer ? sum : Math.round(sum / Math.max(1, players.length));
+    };
+    return Array.from({ length: teams }, (_, team) => {
+      const members = this.#players.filter((player) => player.team === team);
+      return {
+        team,
+        score: total(members, "score"),
+        delta: isOver ? total(members, "delta") : 0,
+      };
+    })
+      .toSorted((a, b) => b.score - a.score)
+      .map((view, _, sorted): TeamView => ({
+        ...view,
+        rank: sorted.findIndex(({ score }) => score === view.score) + 1,
+      }));
+  }
+
+  #buzzView(): BuzzView | null {
+    return (
+      this.#buzzer && {
+        playerId: this.#buzzer.id,
+        left: this.#buzzClock.left,
+        total: this.#buzzClock.total,
+      }
+    );
+  }
+
+  #answerView(): AnswerView | null {
+    if (!this.#current) return null;
+    const { question, choices } = this.#current;
+    const { source, answer } = question;
+    return {
+      text: answer,
+      detail:
+        source.kind === "audio"
+          ? [source.title, source.artist].filter(Boolean).join(" · ") || null
+          : null,
+      choice: choices ? choices.indexOf(answer) : null,
+      picks: (choices ?? []).map(
+        (_, index) =>
+          this.#players.filter(({ choice }) => choice === index).length,
+      ),
+    };
+  }
+
+  #me(player: Player): MeView {
+    return {
+      id: player.id,
+      choice: player.choice,
+      miss: player.miss,
+      hasDouble: player.hasDouble,
+      hasHint: player.hasHint,
+      removed: player.removed,
+      letters: player.letters,
+    };
+  }
+
+  #awards(): Award[] {
+    const awards: Award[] = [];
+    const average = ({ rightMs, rightCount }: Player): number =>
+      rightMs / rightCount;
+    const fastest = this.#players
+      .filter(({ rightCount }) => rightCount >= 2)
+      .toSorted((a, b) => average(a) - average(b))[0];
+    if (fastest) {
+      const seconds: string = (average(fastest) / 1000)
+        .toFixed(1)
+        .replace(".", ",");
+      awards.push({
+        title: "Plus rapide que Google",
+        text: `${seconds} s par bonne réponse`,
+        playerId: fastest.id,
+      });
+    }
+    const hottest = this.#players.toSorted(
+      (a, b) => b.bestStreak - a.bestStreak,
+    )[0];
+    if (hottest && hottest.bestStreak >= 2) {
+      awards.push({
+        title: "En feu",
+        text: `${String(hottest.bestStreak)} bonnes réponses de suite`,
+        playerId: hottest.id,
+      });
+    }
+    const [lost, nextLost] = this.#players.toSorted(
+      (a, b) => a.rightCount - b.rightCount,
+    );
+    if (
+      lost &&
+      nextLost &&
+      this.#players.length >= 3 &&
+      // Pas à égalité, ce serait injuste.
+      lost.rightCount < nextLost.rightCount
+    ) {
+      awards.push({
+        title: "Venu pour les chips",
+        text: `${String(lost.rightCount)} sur ${String(this.#settings.rounds)}`,
+        playerId: lost.id,
+      });
+    }
+    return awards;
+  }
+}
+
+export type { HostMessage, Player, PlayerMessage };
