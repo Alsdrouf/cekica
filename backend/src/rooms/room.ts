@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  ALL_YEARS,
   MAP_SECONDS,
   NEAR,
   ORIGINS,
-  PERIODS,
   pathOf,
   TEAMS,
   type AllyView,
@@ -224,7 +224,7 @@ export class Room {
   #settings: Settings = {
     themes: [],
     origins: [...ORIGINS],
-    periods: [...PERIODS],
+    years: ALL_YEARS,
     language: "fr",
     rounds: 10,
     seconds: 20,

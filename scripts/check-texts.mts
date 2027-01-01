@@ -6,12 +6,7 @@ import { readdir, readFile } from "node:fs/promises";
 
 import ts from "typescript";
 
-import {
-  CATEGORIES,
-  ORIGIN_LABELS,
-  PERIOD_LABELS,
-  TEAMS,
-} from "../backend/src/contract.ts";
+import { CATEGORIES, ORIGIN_LABELS, TEAMS } from "../backend/src/contract.ts";
 
 const ROOT = new URL("../", import.meta.url);
 const english = JSON.parse(
@@ -24,7 +19,6 @@ const texts = new Set<string>([
     description,
   ]),
   ...Object.values(ORIGIN_LABELS),
-  ...Object.values(PERIOD_LABELS),
   ...TEAMS.map(({ name }) => name),
 ]);
 /** Une constante du site, traduite là où elle est montrée. */

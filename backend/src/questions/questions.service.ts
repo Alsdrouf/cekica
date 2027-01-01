@@ -4,6 +4,7 @@ import { Injectable } from "@nestjs/common";
 
 import {
   hasOrigin,
+  isInYears,
   isAllowed,
   type AdminQuestion,
   type CatalogEntry,
@@ -52,12 +53,12 @@ const isSameGame = ({ in: a }: Question, { in: b }: Question): boolean =>
 const entryOf = ({
   theme,
   origin,
-  period,
+  year,
   in: { kind },
 }: Question): Omit<CatalogEntry, "count"> => ({
   theme,
   origin: hasOrigin(kind) ? origin : null,
-  period,
+  year,
 });
 
 /** Une image de ces thèmes ne va pas avec les photos à reconnaître. */
@@ -128,7 +129,7 @@ export class QuestionsService {
       theme: theme.id,
       in: isStuck ? { ...theme, choices: null } : theme,
       group: theme.id,
-      period: null,
+      year: null,
       hints: [],
       words: {},
     };
@@ -211,7 +212,7 @@ export class QuestionsService {
     question: Question,
     {
       origins,
-      periods,
+      years,
       language,
     }: Omit<Filters, "themes"> & Pick<Settings, "language">,
   ): string[] {
@@ -223,9 +224,8 @@ export class QuestionsService {
       this.#all.filter((other) => isSameGame(question, other)),
     );
     // Dans une partie « années 80 », un tube de 2020 se verrait aussi.
-    const isInPeriod = ({ period }: Question): boolean =>
-      period === null || periods.includes(period);
-    others.sort((a, b) => Number(isInPeriod(b)) - Number(isInPeriod(a)));
+    const isNear = ({ year }: Question): boolean => isInYears(year, years);
+    others.sort((a, b) => Number(isNear(b)) - Number(isNear(a)));
     const wrong: Named[] = [];
     const right: Named = {
       ...question,

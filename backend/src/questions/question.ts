@@ -1,4 +1,4 @@
-import type { Language, Period, QuestionDraft, Theme } from "../contract.js";
+import type { Language, QuestionDraft, Theme } from "../contract.js";
 
 /** `at` : à quel pourcentage du temps l'indice se montre. */
 export type Hint = { at: number; text: string };
@@ -12,7 +12,7 @@ export type Question = QuestionDraft & {
   /** Les mauvais choix viennent du même groupe, pour que ce soit crédible. */
   group: string;
   /** Seulement pour les musiques et les jeux. */
-  period: Period | null;
+  year: number | null;
   hints: Hint[];
   words: Words;
 };

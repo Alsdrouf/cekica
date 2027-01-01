@@ -10,7 +10,6 @@ import {
   LANGUAGES,
   MOD_FILE,
   hasOrigin,
-  periodOf,
   type Color,
   type Language,
   type MediaKind,
@@ -440,8 +439,7 @@ class Loader {
         (choice) => normalize(choice) !== normalize(answer),
       ),
       prompt: item.question ?? null,
-      period:
-        year === undefined || !hasOrigin(theme.kind) ? null : periodOf(year),
+      year: year === undefined || !hasOrigin(theme.kind) ? null : year,
       group: set === undefined ? theme.id : `${this.#id}:${set}`,
       hints: hints.toSorted((a, b) => a.at - b.at),
       words: this.#words,

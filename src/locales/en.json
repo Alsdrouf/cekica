@@ -1,4 +1,5 @@
 {
+  "Le pourcentage est la part de la partie. Chaque thème a la sienne, qu'il soit petit ou gros : ses questions se la partagent.": "The percentage is the share of the game. Each theme gets one, big or small, and its questions split it.",
   "Photo": "Pictures",
   "Pixelisée, puis de plus en plus nette": "Pixelated, then sharper and sharper",
   "Musique": "Music",
@@ -13,12 +14,6 @@
   "Américain": "American",
   "Japonais": "Japanese",
   "Reste du monde": "Rest of the world",
-  "Avant 1980": "Before 1980",
-  "Années 80": "80s",
-  "Années 90": "90s",
-  "Années 2000": "2000s",
-  "Années 2010": "2010s",
-  "Années 2020": "2020s",
   "Homards": "Lobsters",
   "Dauphins": "Dolphins",
   "Geckos": "Geckos",
@@ -156,7 +151,6 @@
   "Origines": "Origins",
   "Ça date de quand ?": "When is it from?",
   "Pour les musiques et les jeux.": "For music and games.",
-  "Périodes": "Periods",
   "Comment on joue ?": "How do we play?",
   "Qui répond": "Who answers",
   "Tout le monde": "Everyone",
@@ -350,5 +344,10 @@
   "{{streak}} bonnes réponses de suite": "{{streak}} right answers in a row",
   "{{count}} sur {{total}}": "{{count}} of {{total}}",
   "Trop de parties en cours. Réessaie plus tard.": "Too many games going on. Try again later.",
-  "Aucune partie avec ce code.": "No game with this code."
+  "Aucune partie avec ce code.": "No game with this code.",
+  "{{total}} questions": "{{total}} questions",
+  "Première année": "First year",
+  "Dernière année": "Last year",
+  "Toutes les années": "All years",
+  "Jusqu'à {{year}}": "Up to {{year}}"
 }

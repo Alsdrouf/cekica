@@ -36,21 +36,14 @@ export const ORIGIN_LABELS: Readonly<Record<Origin, string>> = {
   world: "Reste du monde",
 };
 
-/** La première année de chaque période. Tout ce qui est plus vieux va dans la première. */
-export const PERIODS = [1970, 1980, 1990, 2000, 2010, 2020] as const;
-export type Period = (typeof PERIODS)[number];
+/** De la première à la dernière année. Null : pas de limite de ce côté. */
+export type Years = readonly [from: number | null, to: number | null];
+export const ALL_YEARS: Years = [null, null];
 
-export const PERIOD_LABELS: Readonly<Record<Period, string>> = {
-  1970: "Avant 1980",
-  1980: "Années 80",
-  1990: "Années 90",
-  2000: "Années 2000",
-  2010: "Années 2010",
-  2020: "Années 2020",
-};
-
-export const periodOf = (year: number): Period =>
-  PERIODS.findLast((start) => start <= year) ?? PERIODS[0];
+/** Sans année, une question passe toujours. */
+export const isInYears = (year: number | null, [from, to]: Years): boolean =>
+  year === null ||
+  ((from === null || year >= from) && (to === null || year <= to));
 
 export const AI_CHOICES = ["Vraie photo", "Image IA"] as const;
 
@@ -224,7 +217,7 @@ export type CatalogEntry = {
   /** Null pour une carte ou une image IA, qui ne viennent d'aucun pays. */
   origin: Origin | null;
   /** Null quand on ne connaît pas l'année : une photo, ou une question de l'admin. */
-  period: Period | null;
+  year: number | null;
   count: number;
 };
 
@@ -265,7 +258,7 @@ export type Settings = {
   themes: string[];
   origins: Origin[];
   /** Pour les musiques et les jeux. */
-  periods: Period[];
+  years: Years;
   /** Celle des questions et des réponses. Chaque téléphone garde la sienne pour le reste. */
   language: Language;
   rounds: number;
@@ -285,16 +278,16 @@ export type Settings = {
 export const hasOrigin = (kind: MediaKind): boolean =>
   kind !== "geo" && kind !== "real";
 
-export type Filters = Pick<Settings, "themes" | "origins" | "periods">;
+export type Filters = Pick<Settings, "themes" | "origins" | "years">;
 
 /** Vrai si ces réglages laissent passer cette question. Sans année, elle passe toujours. */
 export const isAllowed = (
-  { theme, origin, period }: Omit<CatalogEntry, "count">,
-  { themes, origins, periods }: Filters,
+  { theme, origin, year }: Omit<CatalogEntry, "count">,
+  { themes, origins, years }: Filters,
 ): boolean =>
   themes.includes(theme) &&
   (origin === null || origins.includes(origin)) &&
-  (period === null || periods.includes(period));
+  isInYears(year, years);
 
 /** Combien de questions ces réglages laissent. */
 export function countQuestions(
@@ -304,6 +297,45 @@ export function countQuestions(
   return catalog
     .filter((entry) => isAllowed(entry, settings))
     .reduce((sum, { count }) => sum + count, 0);
+}
+
+/**
+ * La part de la partie, de 0 à 1, que chaque thème prendra en moyenne. Le serveur prend une
+ * question par thème du haut à chaque tour, quelle que soit sa taille, tant qu'il lui en reste.
+ * Dedans, chaque sous-thème vient selon son nombre de questions.
+ */
+export function sharesOf(
+  catalog: readonly CatalogEntry[],
+  themes: readonly Pick<Theme, "id" | "root">[],
+  settings: Filters & Pick<Settings, "rounds">,
+): Map<string, number> {
+  const roots = new Map(themes.map(({ id, root }) => [id, root]));
+  const counts = new Map<string, number>();
+  const sizes = new Map<string, number>();
+  for (const entry of catalog) {
+    const root = roots.get(entry.theme);
+    if (root === undefined || !isAllowed(entry, settings)) continue;
+    counts.set(entry.theme, (counts.get(entry.theme) ?? 0) + entry.count);
+    sizes.set(root, (sizes.get(root) ?? 0) + entry.count);
+  }
+  const taken = new Map<string, number>();
+  let left = settings.rounds;
+  for (let turn = 0; left > 0; turn += 1) {
+    const open = [...sizes].filter(([, size]) => size > turn);
+    if (open.length === 0) break;
+    // Au dernier tour, le hasard choisit les thèmes qui passent.
+    const each = Math.min(1, left / open.length);
+    for (const [root] of open) taken.set(root, (taken.get(root) ?? 0) + each);
+    left -= each * open.length;
+  }
+  const total = settings.rounds - left;
+  return new Map(
+    [...counts].map(([id, count]) => {
+      const root = roots.get(id) ?? id;
+      const share = (taken.get(root) ?? 0) / total;
+      return [id, (share * count) / (sizes.get(root) ?? count)];
+    }),
+  );
 }
 
 export type Phase =

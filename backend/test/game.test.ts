@@ -12,7 +12,7 @@ import type {
   ServerMessage,
   Settings,
 } from "../src/contract.js";
-import { PERIODS } from "../src/contract.js";
+import { ALL_YEARS } from "../src/contract.js";
 
 const SETTINGS: Settings = {
   themes: ["base/pictures/stars/cinema"],
@@ -23,7 +23,7 @@ const SETTINGS: Settings = {
   answers: "choices",
   buzzer: false,
   teams: 0,
-  periods: [...PERIODS],
+  years: ALL_YEARS,
   pixels: 1,
   onPhones: false,
 };

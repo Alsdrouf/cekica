@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
-  PERIODS,
+  ALL_YEARS,
   type RoomView,
   type Settings,
   type Theme,
@@ -21,7 +21,7 @@ const SETTINGS: Settings = {
   answers: "choices",
   buzzer: false,
   teams: 0,
-  periods: [...PERIODS],
+  years: ALL_YEARS,
   pixels: 1,
   onPhones: false,
 };
@@ -46,7 +46,7 @@ const QUESTION: Question = {
   id: "q",
   wrong: [],
   prompt: null,
-  period: null,
+  year: null,
   in: FILM,
   hints: [],
   words: {},

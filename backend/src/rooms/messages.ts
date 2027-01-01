@@ -6,7 +6,6 @@ import {
   LANGUAGES,
   NAME_LENGTH,
   ORIGINS,
-  PERIODS,
   PIXEL_LEVELS,
   REACTIONS,
   ROUND_COUNTS,
@@ -20,12 +19,16 @@ const key = z.string().max(64).optional();
 
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
 
+const year = z.int().min(0).max(2100).nullable();
+
 const settings = z
   .object({
     // Le salon écarte ceux qui n'existent pas.
     themes: z.array(z.string().max(300)).min(1).max(5000).transform(unique),
     origins: z.array(z.enum(ORIGINS)).min(1).transform(unique),
-    periods: z.array(z.literal(PERIODS)).min(1).transform(unique),
+    years: z
+      .tuple([year, year])
+      .refine(([from, to]) => from === null || to === null || from <= to),
     language: z.enum(LANGUAGES),
     rounds: z.literal(ROUND_COUNTS),
     seconds: z.literal(ROUND_SECONDS),

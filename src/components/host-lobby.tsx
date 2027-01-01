@@ -3,22 +3,21 @@
 import {
   BUZZ_LOSS,
   countQuestions,
+  sharesOf,
+  APP_NAME,
+  ALL_YEARS,
   hasOrigin,
-  isAllowed,
   ORIGIN_LABELS,
   ORIGINS,
   CATEGORIES,
   KINDS,
-  PERIOD_LABELS,
-  PERIODS,
   PIXEL_LEVELS,
   ROUND_COUNTS,
   ROUND_SECONDS,
   TEAM_COUNTS,
   TEAMS,
-  type MediaKind,
   type Origin,
-  type Period,
+  type Years,
   type PlayerView,
   type RoomView,
   type Settings,
@@ -31,6 +30,7 @@ import {
   Chip,
   Group,
   Paper,
+  RangeSlider,
   SegmentedControl,
   SimpleGrid,
   Stack,
@@ -41,7 +41,12 @@ import {
 } from "@mantine/core";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
-import { useEffect, type ChangeEvent, type ReactElement } from "react";
+import {
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type ReactElement,
+} from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
@@ -224,11 +229,89 @@ const ORIGIN_PRESETS: readonly { label: string; origins: Origin[] }[] = [
 const hasSame = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((value) => b.includes(value));
 
-const PERIOD_PRESETS: readonly { label: string; periods: Period[] }[] = [
-  { label: "Avant 2000", periods: [1970, 1980, 1990] },
-  { label: "Depuis 2000", periods: [2000, 2010, 2020] },
-  { label: "Toutes", periods: [...PERIODS] },
+const YEAR_PRESETS: readonly { label: string; years: Years }[] = [
+  { label: "Avant 2000", years: [null, 1999] },
+  { label: "Depuis 2000", years: [2000, null] },
+  { label: "Toutes", years: ALL_YEARS },
 ];
+/** Les rares questions plus vieilles vont avec cette année-là, au bout du curseur. */
+const OLDEST = 1960;
+
+/** Deux poignées : la première et la dernière année. */
+function YearSlider({
+  years: [from, to],
+  oldest,
+  newest,
+  count,
+  onChange,
+}: {
+  years: Years;
+  oldest: number;
+  newest: number;
+  /** Combien de questions de ces années. */
+  count: (years: Years) => number;
+  onChange: (years: Years) => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  /** Pendant qu'on glisse, le serveur n'a pas à suivre. */
+  const [moving, setMoving] = useState<[number, number] | null>(null);
+  const min = Math.max(oldest, OLDEST);
+  const inside = (year: number): number =>
+    Math.min(newest, Math.max(min, year));
+  const value = moving ?? [inside(from ?? min), inside(to ?? newest)];
+  const toYears = ([first, last]: readonly [number, number]): Years => [
+    first === min ? null : first,
+    last === newest ? null : last,
+  ];
+  const [first, last] = value;
+  const [since, until] = toYears(value);
+  const title =
+    since === null
+      ? until === null
+        ? t("Toutes les années")
+        : t("Jusqu'à {{year}}", { year: last })
+      : first === last
+        ? String(first)
+        : t("De {{from}} à {{until}}", { from: first, until: last });
+  return (
+    <div>
+      <Group justify="space-between" gap="xs">
+        <Text fw={700} size="lg">
+          {title}
+        </Text>
+        <Text size="sm" c="dimmed">
+          {t("{{total}} questions", { total: count(toYears(value)) })}
+        </Text>
+      </Group>
+      <RangeSlider
+        mt="sm"
+        mb="xl"
+        mx="xs"
+        size="lg"
+        min={min}
+        max={newest}
+        minRange={0}
+        // Le titre au-dessus les suit déjà.
+        label={null}
+        thumbFromLabel={t("Première année")}
+        thumbToLabel={t("Dernière année")}
+        marks={Array.from(
+          { length: Math.floor(newest / 10) - Math.ceil(min / 10) + 1 },
+          (_, index) => {
+            const year = (Math.ceil(min / 10) + index) * 10;
+            return { value: year, label: String(year) };
+          },
+        )}
+        value={value}
+        onChange={setMoving}
+        onChangeEnd={(next): void => {
+          setMoving(null);
+          onChange(toYears(next));
+        }}
+      />
+    </div>
+  );
+}
 
 /** Des étiquettes à cocher, avec le nombre de questions derrière chacune. */
 function Tags<T extends string>({
@@ -239,14 +322,14 @@ function Tags<T extends string>({
   onChange,
 }: {
   label: string;
-  tags: { value: T; label: string; count: number }[];
+  tags: { value: T; label: string; count: number; share?: string }[];
   chosen: readonly T[];
   color?: string;
   onChange: (value: T, isChosen: boolean) => void;
 }): ReactElement {
   return (
     <Group gap="xs" role="group" aria-label={label}>
-      {tags.map(({ value, label, count }): ReactElement => (
+      {tags.map(({ value, label, count, share }): ReactElement => (
         <Chip
           key={value}
           checked={chosen.includes(value)}
@@ -256,6 +339,9 @@ function Tags<T extends string>({
         >
           {label}
           <span className={classes["count"]}>{count}</span>
+          {share !== undefined && (
+            <span className={classes["share"]}>{share}</span>
+          )}
         </Chip>
       ))}
     </Group>
@@ -295,10 +381,27 @@ function modeText(t: TFunction, { buzzer, teams, answers }: Settings): string {
   return parts.join(" ");
 }
 
+/** Un nom, puis la part de la partie qu'il prendra. */
+const Shared = ({
+  label,
+  share,
+}: {
+  label: string;
+  share: string | undefined;
+}): ReactElement => (
+  <>
+    {label}
+    {share !== undefined && <span className={classes["share"]}>{share}</span>}
+  </>
+);
+
+const BASE_MOD = "base";
+const modOf = ({ id }: Theme): string => id.split("/")[0] ?? id;
+
 function GameSettings({ settings }: { settings: Settings }): ReactElement {
   const catalog = useGame(({ catalog }) => catalog);
   const allThemes = useGame(({ themes }) => themes);
-  const { themes, origins, periods, buzzer, answers } = settings;
+  const { themes, origins, years, buzzer, answers } = settings;
   const { t } = useTranslation();
   const { language } = useLanguage();
   // La partie se joue dans la langue du grand écran.
@@ -313,19 +416,18 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
     .filter(({ id, kind }) => hasOrigin(kind) && themes.includes(id))
     .map(({ id }) => id);
   // Rien à choisir quand il n'y a que des photos de stars.
-  const hasPeriods = catalog.some(
-    ({ theme, period }) => period !== null && themes.includes(theme),
+  const dated = catalog.flatMap(({ theme, year }) =>
+    year !== null && themes.includes(theme) ? [year] : [],
   );
+  const oldest = Math.min(...dated);
+  const newest = Math.max(...dated);
 
-  // Il faut toujours au moins un thème, une origine et une période.
+  // Il faut toujours au moins un thème, une origine.
   function changeThemes(next: string[]): void {
     if (next.length > 0) changeSettings({ themes: next });
   }
   function changeOrigins(next: Origin[]): void {
     if (next.length > 0) changeSettings({ origins: next });
-  }
-  function changePeriods(next: Period[]): void {
-    if (next.length > 0) changeSettings({ periods: next });
   }
 
   // « Fait maison » n'apparaît qu'une fois qu'il y a quelque chose dedans.
@@ -337,18 +439,40 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
     ...(filled.has(theme.id) ? [theme.id] : []),
     ...childrenOf(theme.id).flatMap(inside),
   ];
-  const rootsOf = (kind: MediaKind): Theme[] =>
-    allThemes.filter(
-      (theme) =>
-        theme.parent === null &&
-        theme.kind === kind &&
-        inside(theme).length > 0,
+  // Le mod d'abord, puis ses catégories, puis leurs thèmes.
+  const topThemes = allThemes.filter(
+    (theme) => theme.parent === null && inside(theme).length > 0,
+  );
+  const mods = [...new Set(topThemes.map(modOf))]
+    .map((id) => ({
+      id,
+      roots: topThemes.filter((theme) => modOf(theme) === id),
+    }))
+    .map(({ id, roots }) => ({
+      id,
+      name:
+        roots[0]?.modName ??
+        (id === BASE_MOD || !roots[0] ? APP_NAME : nameOf(roots[0], language)),
+      group: roots.flatMap(inside),
+      categories: KINDS.map((kind) => {
+        const mine = roots.filter((root) => root.kind === kind);
+        return { kind, roots: mine, group: mine.flatMap(inside) };
+      }).filter(({ roots }) => roots.length > 0),
+    }));
+  const shares = sharesOf(catalog, allThemes, settings);
+  /** Rien quand le thème est décoché, ou vide avec ces réglages. */
+  const shareText = (group: readonly string[]): string | undefined => {
+    const share = group.reduce((sum, id) => sum + (shares.get(id) ?? 0), 0);
+    if (share === 0) return undefined;
+    const text = new Intl.NumberFormat(language, { style: "percent" }).format(
+      Math.max(share, 0.01),
     );
-  const themesIn = (kind: MediaKind): string[] => rootsOf(kind).flatMap(inside);
+    return share < 0.01 ? `< ${text}` : text;
+  };
   const isOn = (group: readonly string[]): boolean =>
     group.some((theme) => themes.includes(theme));
   const countIn = (theme: string): number =>
-    countQuestions(catalog, { themes: [theme], origins, periods });
+    countQuestions(catalog, { themes: [theme], origins, years });
 
   /** Tout le groupe d'un coup, ou plus rien. */
   function toggle(group: readonly string[]): void {
@@ -358,7 +482,7 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
 
   /** Une case pour le thème, une étiquette par sous-thème, et ainsi de suite dedans. */
   function renderTheme(theme: Theme): ReactElement {
-    const { id, color, parent, modName } = theme;
+    const { id, color } = theme;
     const name = nameOf(theme, language);
     const children = childrenOf(id).filter((child) => inside(child).length > 0);
     const isDeep = (child: Theme): boolean =>
@@ -374,8 +498,7 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
     return (
       <div key={id} className={classes["themes"]}>
         <Checkbox
-          label={name}
-          {...(parent === null && modName !== null && { description: modName })}
+          label={<Shared label={name} share={shareText(inside(theme))} />}
           color={color}
           checked={isOn(inside(theme))}
           onChange={(): void => toggle(inside(theme))}
@@ -383,11 +506,15 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
         <Tags
           label={name}
           color={color}
-          tags={tags.map(({ theme, label }) => ({
-            value: theme.id,
-            label,
-            count: countIn(theme.id),
-          }))}
+          tags={tags.map(({ theme, label }) => {
+            const share = shareText([theme.id]);
+            return {
+              value: theme.id,
+              label,
+              count: countIn(theme.id),
+              ...(share !== undefined && { share }),
+            };
+          })}
           chosen={themes}
           onChange={(id, isChosen): void =>
             changeThemes(
@@ -423,32 +550,54 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
           {t("Ajouter mes questions")}
         </Button>
       </Group>
-      <Stack gap="sm" mt="md">
-        {KINDS.filter((kind) => themesIn(kind).length > 0).map((kind) => {
-          const { label, description } = CATEGORIES[kind];
-          const isOpen = isOn(themesIn(kind));
-          return (
-            <div
-              key={kind}
-              className={classes["category"]}
-              data-on={isOpen || undefined}
-            >
-              <Switch
-                size="md"
-                label={t(label)}
-                description={t(description)}
-                checked={isOpen}
-                classNames={{ label: classes["categoryName"] ?? "" }}
-                onChange={(): void => toggle(themesIn(kind))}
-              />
-              {isOpen && (
-                <Stack gap="sm" mt="md">
-                  {rootsOf(kind).map(renderTheme)}
-                </Stack>
-              )}
-            </div>
-          );
-        })}
+      <Text size="sm" c="dimmed" mt="xs">
+        {t(
+          "Le pourcentage est la part de la partie. Chaque thème a la sienne, qu'il soit petit ou gros : ses questions se la partagent.",
+        )}
+      </Text>
+      <Stack gap="xl" mt="lg">
+        {mods.map(({ id, name, group, categories }) => (
+          <section key={id} aria-label={name}>
+            <Switch
+              size="lg"
+              label={<Shared label={name} share={shareText(group)} />}
+              checked={isOn(group)}
+              classNames={{ label: classes["modName"] ?? "" }}
+              onChange={(): void => toggle(group)}
+            />
+            {isOn(group) && (
+              <Stack gap="sm" mt="sm">
+                {categories.map(({ kind, roots, group }) => {
+                  const { label, description } = CATEGORIES[kind];
+                  const isOpen = isOn(group);
+                  return (
+                    <div
+                      key={kind}
+                      className={classes["category"]}
+                      data-on={isOpen || undefined}
+                    >
+                      <Switch
+                        size="md"
+                        label={
+                          <Shared label={t(label)} share={shareText(group)} />
+                        }
+                        description={t(description)}
+                        checked={isOpen}
+                        classNames={{ label: classes["categoryName"] ?? "" }}
+                        onChange={(): void => toggle(group)}
+                      />
+                      {isOpen && (
+                        <Stack gap="sm" mt="md">
+                          {roots.map(renderTheme)}
+                        </Stack>
+                      )}
+                    </div>
+                  );
+                })}
+              </Stack>
+            )}
+          </section>
+        ))}
       </Stack>
 
       {hasOrigins && (
@@ -465,7 +614,7 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
                 count: countQuestions(catalog, {
                   themes: withOrigin,
                   origins: [origin],
-                  periods,
+                  years,
                 }),
               }))}
               chosen={origins}
@@ -496,7 +645,7 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
         </>
       )}
 
-      {hasPeriods && (
+      {Math.max(oldest, OLDEST) < newest && (
         <>
           <Title order={3} size="h4" mt="xl">
             {t("Ça date de quand ?")}
@@ -504,47 +653,33 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
           <Text size="sm" c="dimmed">
             {t("Pour les musiques et les jeux.")}
           </Text>
-          <Group mt="sm" gap="md">
-            <Tags
-              label={t("Périodes")}
-              tags={PERIODS.map((period) => ({
-                value: String(period),
-                label: t(PERIOD_LABELS[period]),
-                count: catalog
-                  .filter(
-                    (entry) =>
-                      entry.period === period &&
-                      isAllowed(entry, { themes, origins, periods: [period] }),
-                  )
-                  .reduce((sum, { count }) => sum + count, 0),
-              }))}
-              chosen={periods.map(String)}
-              onChange={(value, isChosen): void =>
-                changePeriods(
-                  PERIODS.filter((period) =>
-                    String(period) === value
-                      ? isChosen
-                      : periods.includes(period),
-                  ),
+          <Stack mt="sm" gap="xs" maw={760}>
+            <YearSlider
+              years={years}
+              oldest={oldest}
+              newest={newest}
+              count={(wanted) =>
+                countQuestions(
+                  catalog.filter(({ year }) => year !== null),
+                  { themes, origins, years: wanted },
                 )
               }
+              onChange={(next): void => changeSettings({ years: next })}
             />
             <Group gap="xs">
-              {PERIOD_PRESETS.map(
-                ({ label, periods: preset }): ReactElement => (
-                  <Button
-                    key={label}
-                    size="compact-sm"
-                    variant="subtle"
-                    disabled={hasSame(preset.map(String), periods.map(String))}
-                    onClick={(): void => changePeriods(preset)}
-                  >
-                    {t(label)}
-                  </Button>
-                ),
-              )}
+              {YEAR_PRESETS.map(({ label, years: preset }): ReactElement => (
+                <Button
+                  key={label}
+                  size="compact-sm"
+                  variant="subtle"
+                  disabled={preset.every((year, side) => year === years[side])}
+                  onClick={(): void => changeSettings({ years: preset })}
+                >
+                  {t(label)}
+                </Button>
+              ))}
             </Group>
-          </Group>
+          </Stack>
         </>
       )}
 

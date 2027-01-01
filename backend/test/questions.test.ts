@@ -5,8 +5,10 @@ import { IN_MEMORY } from "../src/config.js";
 import {
   countQuestions,
   hasOrigin,
+  isInYears,
   ORIGINS,
-  PERIODS,
+  ALL_YEARS,
+  sharesOf,
 } from "../src/contract.js";
 import { LibraryService } from "../src/library/library.service.js";
 import { openMods } from "../src/mods/mods.service.js";
@@ -31,7 +33,7 @@ function named(name: string): string {
 const everything = {
   themes: mods.themes.map(({ id }) => id),
   origins: [...ORIGINS],
-  periods: [...PERIODS],
+  years: ALL_YEARS,
   language: "fr" as const,
 };
 
@@ -39,7 +41,7 @@ void test("ne donne que les origines et les thèmes choisis", () => {
   const settings = {
     themes: [named("film"), named("rap")],
     origins: ["fr"],
-    periods: [...PERIODS],
+    years: ALL_YEARS,
   } satisfies Parameters<QuestionsService["deal"]>[0];
   const deck = service.deal(settings, new Set());
   assert.ok(deck.length > 0);
@@ -66,15 +68,16 @@ void test("une période ne laisse que ses musiques et ses jeux", () => {
   const settings = {
     themes: [named("film"), named("jaquette"), named("tech")],
     origins: [...ORIGINS],
-    periods: [1980 as const],
+    years: [1980, 1989] as const,
   };
   const deck = service.deal(settings, new Set());
   assert.equal(deck.length, countQuestions(service.catalog, settings));
   assert.ok(deck.some(({ theme }) => theme === named("film")));
   assert.ok(deck.some(({ theme }) => theme === named("jaquette")));
-  for (const { theme, period } of deck) {
-    // Une star n'a pas de période : elle passe toujours.
-    assert.equal(period, theme === named("tech") ? null : 1980);
+  for (const { theme, year } of deck) {
+    // Une star n'a pas d'année : elle passe toujours.
+    if (theme === named("tech")) assert.equal(year, null);
+    else assert.ok(year !== null && year >= 1980 && year <= 1989);
   }
 });
 
@@ -98,7 +101,7 @@ void test("en 100 % français, les mauvais choix sont français aussi", () => {
     if (new Set(same.map(({ answer }) => answer)).size < 8) continue;
     for (const choice of service.choices(question, {
       origins: ["fr"],
-      periods: [...PERIODS],
+      years: ALL_YEARS,
       language: "fr",
     })) {
       assert.ok(
@@ -131,14 +134,14 @@ void test("joue les questions de l'admin, avec ses mauvais choix", () => {
   const settings = {
     themes: ["maison/image"],
     origins: ["fr" as const],
-    periods: [...PERIODS],
+    years: ALL_YEARS,
   };
   assert.equal(countQuestions(service.catalog, settings), 1);
   const [question] = service.deal(settings, new Set());
   assert.ok(question);
   const choices = service.choices(question, {
     origins: ["fr"],
-    periods: [...PERIODS],
+    years: ALL_YEARS,
     language: "fr",
   });
   assert.equal(new Set(choices).size, 4);
@@ -180,4 +183,53 @@ void test("garde les questions de l'admin rangées avec les noms d'avant", () =>
   assert.ok(service.catalog.every(({ theme }) => theme.startsWith("maison/")));
   mods.enable("base", true);
   assert.equal(service.find(ids[1] ?? "")?.theme, "base/pictures/stars/foot");
+});
+
+void test("les parts annoncées sont celles des parties", () => {
+  const settings = {
+    ...everything,
+    // Un petit thème à côté de gros, et deux sous-thèmes de tailles différentes.
+    themes: [named("ia"), named("film"), named("anim"), named("sport")],
+    rounds: 20 as const,
+  };
+  const shares = sharesOf(service.catalog, mods.themes, settings);
+  const total = [...shares.values()].reduce((sum, share) => sum + share, 0);
+  assert.ok(Math.abs(total - 1) < 1e-9);
+
+  const games = 300;
+  const found = new Map<string, number>();
+  for (let game = 0; game < games; game += 1) {
+    for (const { theme } of service.deal(settings, new Set()).slice(0, 20)) {
+      found.set(theme, (found.get(theme) ?? 0) + 1 / (games * 20));
+    }
+  }
+  for (const [theme, share] of shares) {
+    const real = found.get(theme) ?? 0;
+    assert.ok(Math.abs(real - share) < 0.04, `${theme} ${String(real)}`);
+  }
+});
+
+void test("un petit thème laisse sa place quand il est vide", () => {
+  const entry = { origin: null, year: null };
+  const shares = sharesOf(
+    [
+      { ...entry, theme: "petit", count: 2 },
+      { ...entry, theme: "gros", count: 100 },
+    ],
+    [
+      { id: "petit", root: "petit" },
+      { id: "gros", root: "gros" },
+    ],
+    { ...everything, themes: ["petit", "gros"], rounds: 10 },
+  );
+  assert.equal(shares.get("petit"), 0.2);
+  assert.equal(shares.get("gros"), 0.8);
+});
+
+void test("les années se coupent à l'année près, d'un côté ou des deux", () => {
+  assert.ok(isInYears(1985, [1985, 1985]));
+  assert.ok(!isInYears(1984, [1985, null]));
+  assert.ok(isInYears(1930, [null, 1985]));
+  assert.ok(!isInYears(1986, [null, 1985]));
+  assert.ok(isInYears(null, [1985, 1985]));
 });

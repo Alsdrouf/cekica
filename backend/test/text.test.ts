@@ -34,7 +34,7 @@ const question = (
   id: "q",
   wrong: [],
   prompt: null,
-  period: null,
+  year: null,
   group: "",
   source: { kind: "audio", track: 1, title: "", artist: "" },
 });

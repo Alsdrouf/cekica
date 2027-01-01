@@ -95,7 +95,7 @@ couleur et les cartes de celui qui le contient.
 | `hints`           | `at` est la part du temps écoulée, de 0 à 100                                            |
 | `question`        | Remplace celle du thème                                                                  |
 | `detail`          | Une précision montrée avec la réponse, pour une image                                    |
-| `year`            | Pour le choix de la période : musiques et jeux                                           |
+| `year`            | Pour le choix des années : musiques et jeux                                              |
 | `origin`          | `fr`, `us`, `jp` ou `world`                                                              |
 | `set`             | Les questions du même lot servent d'abord de mauvais choix entre elles                   |
 | `title`, `artist` | Pour une musique, montrés avec la réponse                                                |
