@@ -487,12 +487,16 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
   const countIn = (theme: string): number =>
     countQuestions(catalog, { themes: [theme], origins, years });
 
-  /** Ce qu'il faut pour `Shared`, même décoché, comme sur les étiquettes. */
+  /** Ce qu'il faut pour `Shared` : seulement ce qui est coché dedans. */
   const sizeOf = (
     group: readonly string[],
   ): { count: string; share: string | undefined } => ({
     count: new Intl.NumberFormat(language).format(
-      countQuestions(catalog, { themes: [...group], origins, years }),
+      countQuestions(catalog, {
+        themes: group.filter((id) => themes.includes(id)),
+        origins,
+        years,
+      }),
     ),
     share: shareText(group),
   });
