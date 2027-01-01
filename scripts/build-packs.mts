@@ -234,6 +234,12 @@ const MAP_THEMES: Readonly<Record<MapId, { theme: ThemeId; origin: Origin }>> =
     seaofthieves: { theme: "seaofthieves", origin: "world" },
     clairobscur: { theme: "clairobscur", origin: "fr" },
   };
+const coverUrl = (cover: string): string => {
+  if (cover.startsWith("https:")) return cover;
+  return cover.startsWith("steam:")
+    ? cover.replace("steam:", STEAM)
+    : `https://upload.wikimedia.org/wikipedia/${cover}`;
+};
 const TVMAZE = "https://static.tvmaze.com/uploads/images/original_untouched/";
 
 function addImage(
@@ -257,12 +263,7 @@ for (const { era, origin, list: text } of [...games, ...moreGames]) {
       ...dated(year),
     };
     if (cover) {
-      addImage(
-        { theme: "jaquette", ...game },
-        cover.startsWith("steam:")
-          ? cover.replace("steam:", STEAM)
-          : `https://upload.wikimedia.org/wikipedia/${cover}`,
-      );
+      addImage({ theme: "jaquette", ...game }, coverUrl(cover));
     }
     for (const place of places) {
       addImage({ theme: "lieu", ...game }, `${STEAM}${place}.1920x1080.jpg`);

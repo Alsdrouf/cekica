@@ -16,7 +16,7 @@ const SETTINGS: Settings = {
   buzzer: false,
   teams: 0,
   periods: [...PERIODS],
-  pixels: 5,
+  pixels: 1,
   onPhones: false,
 };
 
@@ -52,6 +52,8 @@ class Table {
   readonly deck: Question[] = [QUESTION];
   readonly room = new Room("ABCD", fakeQuestions(this.deck), media);
   readonly players = new Map<string, Player>();
+  /** Ce que chacun voit sur son téléphone. */
+  readonly phones = new Map<string, RoomView>();
   view!: RoomView;
   problem: string | null = null;
 
@@ -72,7 +74,11 @@ class Table {
   #join(name: string): void {
     const player = this.room.connectPlayer(
       { type: "join", code: "ABCD", name, avatar: 1 },
-      { send: () => undefined },
+      {
+        send: (message) => {
+          if (message.type === "room") this.phones.set(name, message.room);
+        },
+      },
     );
     assert.ok(typeof player !== "string");
     this.players.set(name, player);
@@ -122,6 +128,20 @@ const choose = (choice: number): { type: "choose"; choice: number } => ({
 });
 
 void describe("les modes", { concurrency: true }, () => {
+  void test("en équipe, on voit le vote de ses alliés et pas celui des autres", async () => {
+    const table = new Table({ teams: 2 }, "Ana", "Bob", "Cleo");
+    table.does("Ana", { type: "team", team: 0 });
+    table.does("Bob", { type: "team", team: 0 });
+    table.does("Cleo", { type: "team", team: 1 });
+    await table.start();
+    table.does("Ana", choose(1));
+    const allies = (name: string): (number | null)[] | undefined =>
+      table.phones.get(name)?.me?.allies.map(({ choice }) => choice);
+    assert.deepEqual(allies("Bob"), [1]);
+    assert.deepEqual(allies("Ana"), []);
+    assert.deepEqual(allies("Cleo"), []);
+  });
+
   void test("au buzzer, un seul répond et une erreur rend la main", async () => {
     const table = new Table({ buzzer: true }, "Ana", "Bob", "Cleo");
     await table.start();

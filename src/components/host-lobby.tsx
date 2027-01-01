@@ -14,7 +14,7 @@ import {
   PACKS,
   PERIOD_LABELS,
   PERIODS,
-  PIXEL_STARTS,
+  PIXEL_LEVELS,
   ROUND_COUNTS,
   ROUND_SECONDS,
   TEAM_COUNTS,
@@ -54,7 +54,7 @@ import { PixelAvatar } from "@/components/pixel-avatar";
 import { TeamBadge } from "@/components/team-badge";
 import { changeSettings, send, useGame } from "@/lib/game-store";
 
-/** Un par PIXEL_STARTS. */
+/** Un par PIXEL_LEVELS. */
 const PIXEL_LABELS = ["Légère", "Normale", "Forte", "Extrême"] as const;
 const LOCAL_NAMES: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -560,11 +560,11 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
         />
         {themes.some((theme) => kindOf(theme) === "image") && (
           <Choice
-            label="Pixelisation au départ"
+            label="Pixelisation"
             value={String(settings.pixels)}
-            data={PIXEL_STARTS.map((cells, index) => ({
-              value: String(cells),
-              label: PIXEL_LABELS[index] ?? "",
+            data={PIXEL_LEVELS.map((_, level) => ({
+              value: String(level),
+              label: PIXEL_LABELS[level] ?? "",
             }))}
             onChange={(value): void =>
               changeSettings({ pixels: Number(value) })

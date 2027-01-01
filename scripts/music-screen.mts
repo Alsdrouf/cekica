@@ -54,7 +54,7 @@ export const screenMusic: readonly Music[] = [
 1989 | Batman | | the batman theme danny elfman 1989 | batman
 2022 | The Batman | | the batman michael giacchino | the batman
 2008 | Iron Man | | driving with the top down ramin djawadi | iron man
-2018 | Black Panther | | wakanda ludwig göransson | wakanda
+2018 | Black Panther | | #462106722
 2017 | Thor: Ragnarok | thor | immigrant song led zeppelin | immigrant song
 2019 | Joker | | bathroom dance hildur guðnadóttir | bathroom dance
 2016 | Suicide Squad | | heathens twenty one pilots | heathens
@@ -135,7 +135,7 @@ export const screenMusic: readonly Music[] = [
 2003 | Goodbye Lenin | good bye lenin | summer 78 yann tiersen | summer 78
 2015 | Mad Max: Fury Road | mad max | brothers in arms junkie xl | brothers in arms
 1994 | Priscilla, folle du désert | | i will survive gloria gaynor | survive
-1971 | Orange mécanique | a clockwork orange | a clockwork orange wendy carlos title music | clockwork
+1971 | Orange mécanique | a clockwork orange | #12606973
 1964 | Goldfinger | | goldfinger shirley bassey | goldfinger
 1995 | GoldenEye | | goldeneye tina turner | goldeneye
 2006 | Casino Royale | | you know my name chris cornell | you know my name
@@ -220,8 +220,7 @@ export const screenMusic: readonly Music[] = [
   {
     theme: "serie",
     origin: "fr",
-    list: `2004 | Plus belle la vie | pblv | plus belle la vie générique | plus belle la vie
-1996 | Sous le soleil | | sous le soleil générique avy marciano | soleil
+    list: `1996 | Sous le soleil | | sous le soleil générique avy marciano | soleil
 1991 | Maigret | | maigret laurent petitgirard | maigret
 1967 | Les Chevaliers du ciel | | les chevaliers du ciel johnny hallyday | chevaliers du ciel
 1963 | Thierry la Fronde | | thierry la fronde | fronde
@@ -249,7 +248,7 @@ export const screenMusic: readonly Music[] = [
 2003 | Newport Beach | the o.c., the oc | california phantom planet | california
 2005 | Grey's Anatomy | | how to save a life the fray | save a life
 2007 | Gossip Girl | | gossip girl theme transcenders | gossip
-2009 | Vampire Diaries | the vampire diaries | never say never the fray | never say never
+2009 | Vampire Diaries | the vampire diaries | #95926274
 2005 | Supernatural | | carry on wayward son kansas | wayward son
 2016 | Lucifer | | being evil has a price heavy young heathens | being evil
 2019 | The Boys | | never truly vanish christopher lennertz | vanish
@@ -300,11 +299,9 @@ export const screenMusic: readonly Music[] = [
 2005 | Foot 2 Rue | foot de rue | foot 2 rue générique | foot 2 rue
 2003 | Martin Mystère | | martin mystère générique | martin myst
 1983 | Lucky Luke | | lucky luke générique | lucky luke
-2003 | Petit Ours Brun | | petit ours brun générique | ours brun
 1993 | Les Minikeums | minikeums | ma mélissa les minikeums | melissa
 1989 | Babar | | babar générique | babar
 1991 | Les Aventures de Tintin | tintin | les aventures de tintin ray parker | tintin
-2005 | Boule et Bill | | boule et bill générique | boule et bill
 2007 | Samsam | | samsam générique | samsam`,
   },
   {
@@ -320,15 +317,15 @@ export const screenMusic: readonly Music[] = [
 2012 | Gravity Falls | souvenirs de gravity falls | gravity falls theme brad breeck | gravity falls
 1998 | Les Super Nanas | powerpuff girls | the powerpuff girls bis | powerpuff
 1991 | Les Razmoket | rugrats | rugrats theme mark mothersbaugh | rugrats
-2003 | Teen Titans | | teen titans theme puffy amiyumi | teen titans
+2003 | Teen Titans | | #976699292
 2004 | Danny Fantôme | danny phantom | danny phantom theme guy moon | danny phantom
 2001 | Mes parrains sont magiques | the fairly oddparents | fairly oddparents theme | oddparents
 2005 | Avatar, le dernier maître de l'air | avatar | avatar the last airbender jeremy zuckerman | airbender
 2024 | Hazbin Hotel | | hell's greatest dad hazbin hotel | greatest dad
 1993 | Les Animaniacs | animaniacs | animaniacs theme song | animaniacs
-1930 | Looney Tunes | bugs bunny | looney tunes theme merry-go-round broke down | merry-go-round
+1930 | Looney Tunes | bugs bunny | #1014935072
 1985 | Les Bisounours | care bears | les bisounours générique | bisounours
-1986 | Mon petit poney | my little pony | my little pony friendship is magic theme | my little pony
+2010 | Mon petit poney | my little pony | my little pony friendship is magic theme | my little pony
 1985 | Jem et les Hologrammes | jem | jem et les hologrammes | hologrammes
 1985 | Cosmocats | cosmocats, thundercats | cosmocats générique | cosmocats
 1985 | G.I. Joe | gi joe | g.i. joe générique | joe
@@ -357,7 +354,7 @@ export const screenMusic: readonly Music[] = [
 2009 | Fairy Tail | | snow fairy funkist | snow fairy
 2012 | Sword Art Online | sao | crossing field lisa | crossing field
 2006 | Code Geass | | colors flow code geass | colors
-2011 | Steins;Gate | steins gate | hacking to the gate kanako ito | hacking
+2011 | Steins;Gate | steins gate | #3584685331
 2019 | Vinland Saga | | mukanjyo survive said the prophet | mukanjyo
 2016 | Mob Psycho 100 | | 99 mob choir | 99
 2011 | Fate/Zero | fate zero | oath sign lisa | oath sign
@@ -365,12 +362,12 @@ export const screenMusic: readonly Music[] = [
 2013 | Kill la Kill | | before my body is dry kill la kill | before my body
 2007 | Gurren Lagann | | sorairo days shoko nakagawa | sorairo
 2008 | Inazuma Eleven | | inazuma eleven générique | inazuma
-2001 | Beyblade | | beyblade générique | beyblade
+2018 | Beyblade Burst | beyblade | beyblade générique | beyblade
 1999 | Digimon | digimon adventure | butter-fly koji wada | butter-fly
 1996 | Détective Conan | conan, case closed | détective conan générique | conan
 1989 | Ranma ½ | ranma, ranma 1/2 | ranma 1/2 générique | ranma
 1993 | Slam Dunk | | kimi ga suki da to sakebitai baad | sakebitai
-1999 | GTO | great teacher onizuka | driver's high l'arc en ciel | driver's high
+1999 | GTO | great teacher onizuka | #976294042
 2019 | Dr. Stone | | good morning world burnout syndromes | good morning world
 2019 | The Promised Neverland | | touch off uverworld | touch off
 2024 | Kaiju No. 8 | kaiju n8 | abyss yungblud | abyss
@@ -430,14 +427,13 @@ export const screenMusic: readonly Music[] = [
 2016 | Dishonored 2 | | dishonored 2 daniel licht | dishonored 2
 2013 | Remember Me | | remember me olivier derivière nilin | nilin
 2018 | Vampyr | | vampyr olivier derivière | vampyr
-2022 | Stray | | stray yann van der cruyssen | stray
-2009 | Just Dance | | just dance lady gaga | just dance`,
+2022 | Stray | | stray yann van der cruyssen | stray`,
   },
   {
     theme: "jeurecent",
     origin: "us",
     list: `2007 | BioShock | | bioshock garry schyman | bioshock
-2013 | BioShock Infinite | bioshock | will the circle be unbroken courtnee draper | circle be unbroken
+2013 | BioShock Infinite | bioshock | #92951494
 2011 | Portal 2 | portal | want you gone jonathan coulton glados | want you gone
 2007 | Team Fortress 2 | tf2, team fortress | team fortress 2 valve studio orchestra | team fortress
 2009 | Left 4 Dead 2 | left 4 dead | one bad man midnight riders | midnight ride
@@ -473,7 +469,7 @@ export const screenMusic: readonly Music[] = [
 2025 | Hades II | hades 2 | hades ii darren korb | hades ii
 2016 | Uncharted 4 | uncharted | a thief's end henry jackman | thief
 2016 | Titanfall 2 | titanfall | titanfall 2 stephen barton | titanfall
-2008 | Dead Space | | dead space jason graves | dead space
+2008 | Dead Space | | #738615782
 2008 | Mirror's Edge | | still alive lisa miskovsky | still alive
 2007 | Mass Effect | | mass effect theme jack wall sam hulick | mass effect
 2014 | Dragon Age: Inquisition | dragon age | dragon age inquisition trevor morris | dragon age
@@ -491,10 +487,10 @@ export const screenMusic: readonly Music[] = [
 2021 | It Takes Two | | it takes two kristofer eng gustaf grefberg | it takes two
 2017 | Little Nightmares | | little nightmares tobias lilja | little nightmares
 2010 | Limbo | | limbo martin stig andersen | limbo
-2016 | Hitman | | hitman jesper kyd main title | hitman
+2006 | Hitman: Blood Money | hitman | hitman jesper kyd main title | hitman
 2016 | Battlefield 1 | battlefield | battlefield 1 johan söderqvist patrik andrén | battlefield 1
 2011 | Battlefield 3 | battlefield | battlefield 3 theme johan skugge | battlefield
-2020 | Sackboy: LittleBigPlanet | littlebigplanet, little big planet | get it together the go! team | get it together
+2008 | LittleBigPlanet | little big planet, sackboy | get it together the go! team | get it together
 2016 | Dead by Daylight | dbd | dead by daylight michel f. april | dead by daylight
 2018 | Kingdom Come: Deliverance | kingdom come | kingdom come deliverance jan valta | kingdom come
 2018 | Frostpunk | | the city must survive piotr musial | city must survive
@@ -530,7 +526,7 @@ export const screenMusic: readonly Music[] = [
 2008 | Persona 4 | persona | reach out to the truth shihoko hirata | reach out
 2006 | Persona 3 | persona | burn my dread yumi kawamura | burn my dread
 2019 | Persona 5 Royal | persona | colors flying high lyn | colors flying high
-2010 | NieR Replicant | nier | song of the ancients keiichi okabe | song of the ancients
+2010 | NieR Replicant | nier | #3944157141
 2016 | Dark Souls III | dark souls 3 | soul of cinder yuka kitamura | soul of cinder
 2019 | Sekiro | sekiro shadows die twice | sekiro yuka kitamura | sekiro
 2018 | Monster Hunter: World | monster hunter | stars at our backs monster hunter world | stars at our
@@ -558,7 +554,7 @@ export const screenMusic: readonly Music[] = [
 2004 | Katamari Damacy | katamari | katamari on the rocks | katamari
 2010 | Danganronpa | | danganronpa masafumi takada | danganronpa
 2015 | Yakuza 0 | yakuza | baka mitai yakuza | baka mitai
-2010 | Gran Turismo 5 | gran turismo | moon over the castle | moon over the castle
+2022 | Gran Turismo 7 | gran turismo | #1632230672
 2017 | Dragon Quest XI | dragon quest | dragon quest overture koichi sugiyama | dragon quest
 2007 | Crisis Core | | the price of freedom takeharu ishimoto | price of freedom
 2024 | Astro Bot | | astro bot kenneth young | astro`,

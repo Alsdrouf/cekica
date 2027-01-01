@@ -427,8 +427,13 @@ export type CatalogEntry = {
 
 export const ROUND_COUNTS = [5, 10, 15, 20, 30] as const;
 export const ROUND_SECONDS = [10, 15, 20, 30] as const;
-/** Combien de carrés de large au début d'une photo. Moins il y en a, plus c'est dur. */
-export const PIXEL_STARTS = [12, 5, 3, 2] as const;
+/** Combien de carrés de large au début et à la fin d'une manche, du plus facile au plus dur. */
+export const PIXEL_LEVELS = [
+  { start: 5, end: 42 },
+  { start: 2, end: 42 },
+  { start: 2, end: 26 },
+  { start: 1, end: 16 },
+] as const;
 /** `judged` : on écrit une fois, et l'hôte corrige tout à la fin. */
 export const ANSWER_MODES = ["choices", "typed", "judged"] as const;
 /** 0 : chacun pour soi. */
@@ -463,7 +468,7 @@ export type Settings = {
   answers: (typeof ANSWER_MODES)[number];
   /** Le premier qui buzze répond, les autres attendent. Jamais quand l'hôte corrige. */
   buzzer: boolean;
-  /** Un des PIXEL_STARTS. */
+  /** Sa place dans PIXEL_LEVELS. */
   pixels: number;
   /** Combien d'équipes, 0 pour jouer chacun pour soi. */
   teams: number;
@@ -537,7 +542,19 @@ export type BuzzView = {
   total: number;
 };
 
-export type MapView = { url: string; name: string; ratio: number };
+/** Une grande carte est aussi découpée en carrés de ce côté, pour garder ses détails au zoom. */
+export const TILE_SIZE = 1024;
+
+/** `url` se complète par « colonne/ligne ». */
+export type MapTiles = { url: string; width: number; height: number };
+
+export type MapView = {
+  url: string;
+  name: string;
+  ratio: number;
+  /** Null si l'image entière a déjà tous les détails. */
+  tiles: MapTiles | null;
+};
 
 export type QuestionView = {
   pack: PackId;
@@ -568,6 +585,15 @@ export type AnswerView = {
 export type Award = { title: string; text: string; playerId: string };
 
 /** Ce que seul ce joueur voit. */
+/** Ce que répond quelqu'un de la même équipe. */
+export type AllyView = {
+  id: string;
+  choice: number | null;
+  /** Ce qu'il a écrit, sauf si c'est la bonne réponse : il la donnerait. */
+  text: string | null;
+  pin: Spot | null;
+};
+
 export type MeView = {
   id: string;
   choice: number | null;
@@ -584,6 +610,8 @@ export type MeView = {
   removed: number[];
   /** « H____ P_____ », quand on tape la réponse. */
   letters: string | null;
+  /** Ceux de son équipe qui ont déjà répondu ou essayé. */
+  allies: AllyView[];
 };
 
 export type RoomView = {

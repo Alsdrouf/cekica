@@ -920,7 +920,7 @@ Luis Suárez | suarez | Luis Suárez (football, 1987)
 Sergio Agüero | aguero
 Edinson Cavani
 Manuel Neuer
-Thomas Müller
+Thomas Müller | | Thomas Müller (football)
 Achraf Hakimi
 Vinícius Júnior | vinicius
 Raphinha
@@ -1276,7 +1276,7 @@ Hunter Schafer
 Rachel McAdams
 Christina Ricci
 Lucy Liu
-Michelle Rodriguez
+Michelle Rodriguez | | Michelle Rodriguez (actrice)
 Milla Jovovich
 Melissa McCarthy
 Goldie Hawn
@@ -1388,7 +1388,7 @@ Kit Harington
 Nikolaj Coster-Waldau
 Sean Bean
 Barry Keoghan
-Andrew Scott | | Andrew Scott
+Andrew Scott | | Andrew Scott (acteur)
 Dev Patel
 Shah Rukh Khan
 Jet Li
@@ -1405,7 +1405,7 @@ Leslie Nielsen
 William Shatner
 Donald Sutherland
 Kiefer Sutherland
-Matthew Perry
+Matthew Perry | | Matthew Perry (acteur)
 Seth MacFarlane`,
   },
   {
@@ -1424,7 +1424,7 @@ Saoirse Ronan
 Anya Taylor-Joy
 Lily Collins
 Lily James
-Rebecca Ferguson
+Rebecca Ferguson | | Rebecca Ferguson (actrice)
 Alicia Vikander
 Noomi Rapace
 Sophie Turner
@@ -1495,7 +1495,7 @@ Diam's | diams
 Tal | | Tal (chanteuse)
 Marina Kaye
 Santa | | Santa (chanteuse)
-Héléna`,
+Héléna | | Helena (chanteuse)`,
   },
   {
     theme: "musique",
@@ -1536,7 +1536,6 @@ Amir | | Amir (chanteur)
 Claudio Capéo
 Gauvain Sers
 Tété
-Sinclair
 Doc Gynéco | | Doc Gynéco
 Manu Chao
 Yannick | | Yannick (chanteur)
@@ -1550,30 +1549,29 @@ Vincent Delerm`,
     theme: "musique",
     origin: "fr",
     group: "rappeur",
-    list: `Akhenaton
+    list: `Akhenaton | | Akhenaton (rappeur)
 Kool Shen
 Rohff
 La Fouine
 Sinik
 Youssoupha
 Médine | | Médine (rappeur)
-Maître Gims
 Niska
-PLK
+PLK | | PLK (rappeur)
 SCH | | SCH (rappeur)
 Gazo
 Tiakola
 Kaaris
 Lacrim
 Naps
-Alonzo
+Alonzo | | Alonzo (rappeur)
 Bigflo et Oli
 Vald | | Vald
 Seth Gueko
 Alkpote
 Disiz | disiz la peste
 Grand Corps Malade
-Abd al Malik
+Abd al Malik | | Abd al Malik (artiste)
 Passi
 Stomy Bugsy
 Dadju
@@ -1620,7 +1618,7 @@ Erykah Badu
 Camila Cabello
 Chappell Roan
 Tate McRae
-Halsey
+Halsey | | Halsey (chanteuse)
 Bebe Rexha
 Meghan Trainor
 Carly Rae Jepsen
@@ -1688,7 +1686,7 @@ Marc Anthony`,
 Ice-T
 LL Cool J
 Busta Rhymes
-Nas | | Nas
+Nas | | Nas (rappeur)
 The Notorious B.I.G. | biggie, notorious big
 P. Diddy | puff daddy, diddy, sean combs | Sean Combs
 Pitbull | | Pitbull (rappeur)
@@ -1705,14 +1703,14 @@ XXXTentacion
 Juice Wrld
 Lil Jon
 Method Man
-Nelly
+Nelly | | Nelly (rappeur)
 T-Pain
 Childish Gambino | donald glover | Donald Glover
 Flo Rida
 Coolio
 MC Hammer
 Vanilla Ice
-Machine Gun Kelly`,
+Machine Gun Kelly | | Machine Gun Kelly (chanteur)`,
   },
   {
     theme: "musique",
@@ -1742,7 +1740,7 @@ Tove Lo
 Agnetha Fältskog
 Nena | | Nena
 Karol G
-Anitta
+Anitta | | Anitta (chanteuse)
 Becky G
 Cesária Évora
 Miriam Makeba
@@ -1782,7 +1780,7 @@ Roger Daltrey
 Peter Gabriel
 Boy George
 Seal | | Seal (chanteur)
-Tom Jones
+Tom Jones | | Tom Jones (chanteur)
 Cat Stevens
 James Blunt
 Sam Smith
@@ -1990,7 +1988,6 @@ Markiplier`,
     origin: "world",
     group: "celebrite",
     list: `James Corden
-John Oliver
 Ricky Gervais
 Simon Cowell
 Piers Morgan
@@ -2076,8 +2073,8 @@ Yaël Braun-Pivet`,
     origin: "fr",
     group: "historique",
     list: `Napoléon III
-François Ier
-Henri IV
+François Ier | | François Ier (roi de France)
+Henri IV | | Henri IV (roi de France)
 Louis XV
 Jeanne d'Arc
 Philippe Pétain
@@ -2136,7 +2133,7 @@ Jacques Mesrine
 Abbé Pierre
 Christian Dior
 Yves Saint Laurent | ysl | Yves Saint Laurent (couturier)
-Jean Paul Gaultier
+Jean Paul Gaultier | | Jean-Paul Gaultier
 René Goscinny
 Hergé`,
   },
@@ -2327,7 +2324,7 @@ Attila
 Saladin
 Soliman le Magnifique
 Henri VIII
-Élisabeth Ire
+Élisabeth Ire | | Élisabeth Ire (reine d'Angleterre)
 Reine Victoria | victoria | Victoria (reine)
 Nicolas II
 Raspoutine
@@ -2338,7 +2335,8 @@ Frédéric II de Prusse
 Horatio Nelson
 Laurence d'Arabie | lawrence d'arabie | Thomas Edward Lawrence
 Martin Luther
-Galilée
+Galilée | | Galilée (savant)
+Emiliano Zapata | zapata
 Nicolas Copernic
 Michel-Ange
 Botticelli | sandro botticelli | Sandro Botticelli
@@ -2387,7 +2385,6 @@ Valentina Terechkova
 Anne Frank
 Florence Nightingale
 Mata Hari
-Émiliano Zapata
 Pancho Villa
 Simón Bolívar
 Carl Gustav Jung

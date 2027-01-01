@@ -23,7 +23,7 @@ const SETTINGS: Settings = {
   buzzer: false,
   teams: 0,
   periods: [...PERIODS],
-  pixels: 5,
+  pixels: 1,
   onPhones: false,
 };
 

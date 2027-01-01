@@ -89,7 +89,7 @@ export const music: readonly Music[] = [
 1997 | Men in Black | mib | men in black will smith | men in black
 1996 | Space Jam | | space jam quad city dj's | space jam
 2008 | Twilight | | bella's lullaby carter burwell | bella
-2012 | Hunger Games | the hunger games | the hanging tree james newton howard jennifer lawrence | hanging tree
+2014 | Hunger Games : La Révolte | hunger games, the hunger games | the hanging tree james newton howard jennifer lawrence | hanging tree
 2000 | Requiem for a Dream | | lux aeterna clint mansell | lux aeterna
 2011 | Drive | | nightcall kavinsky | nightcall
 2023 | Oppenheimer | | can you hear the music ludwig göransson | can you hear
@@ -307,7 +307,7 @@ export const music: readonly Music[] = [
 1999 | One Piece | | we are hiroshi kitadani one piece | we are
 2019 | Demon Slayer | kimetsu no yaiba | gurenge lisa | gurenge
 2020 | Jujutsu Kaisen | jjk | kaikai kitan eve | kaikai
-2003 | Fullmetal Alchemist | fma | again yui fullmetal alchemist | again
+2009 | Fullmetal Alchemist: Brotherhood | fullmetal alchemist, fma | again yui fullmetal alchemist | again
 2016 | My Hero Academia | mha, boku no hero academia | peace sign kenshi yonezu | peace sign
 1995 | Neon Genesis Evangelion | evangelion | a cruel angel's thesis yoko takahashi | cruel
 2014 | Tokyo Ghoul | | unravel tk from ling tosite sigure | unravel

@@ -184,7 +184,7 @@ export const periodMusic: readonly Music[] = [
 2023 | Billie Eilish | | what was i made for
 2021 | Billie Eilish | | happier than ever
 2018 | Billie Eilish | | lovely
-2023 | Taylor Swift | | cruel summer
+2019 | Taylor Swift | | cruel summer
 2024 | Taylor Swift | | fortnight
 2020 | Taylor Swift | | cardigan
 2012 | Taylor Swift | | we are never ever getting back together
@@ -209,7 +209,7 @@ export const periodMusic: readonly Music[] = [
 2023 | Miley Cyrus | | used to be young
 2009 | Miley Cyrus | | the climb
 2024 | Shaboozey | | a bar song
-2024 | Djo | | end of beginning
+2022 | Djo | | end of beginning
 2024 | Tommy Richman | | million dollar baby
 2020 | SZA | | good days
 2024 | SZA | | saturn
@@ -540,7 +540,7 @@ export const periodMusic: readonly Music[] = [
 2019 | Gims | | reste
 2021 | Gims | | jusqu'ici tout va bien
 2020 | Vitaa | | de l'or
-2025 | Ninho | | eurostar
+2023 | Ninho | | eurostar
 2021 | Mentissa | | et bam
 2020 | Trinix | | it's a beautiful day
 2022 | Ofenbach | | wasted love
@@ -564,7 +564,7 @@ export const periodMusic: readonly Music[] = [
 2011 | Justice | | civilization
 2015 | DJ Snake | | middle
 2019 | DJ Snake | | loco contigo
-2009 | Yelle | | je veux te voir
+2007 | Yelle | | je veux te voir
 2005 | Bob Sinclar | | everybody movin'
 1998 | Bob Sinclar | | gym tonic
 2001 | Superman Lovers | | starlight
@@ -572,7 +572,7 @@ export const periodMusic: readonly Music[] = [
 1998 | Air | | kelly watch the stars
 1998 | Air | | la femme d'argent
 2015 | Møme | | aloha
-2018 | L'Impératrice | | agitations tropicales
+2015 | L'Impératrice | | agitations tropicales
 2018 | Polo & Pan | | nanã
 2014 | Christine and the Queens | | saint claude
 2018 | Christine and the Queens | | damn dis-moi
@@ -605,7 +605,7 @@ export const periodMusic: readonly Music[] = [
 2021 | Imagine Dragons | | follow you
 2022 | Imagine Dragons | | bones
 2018 | Imagine Dragons | | natural
-2015 | Imagine Dragons | | demons
+2013 | Imagine Dragons | | demons
 2020 | AJR | | bang
 2021 | AJR | | world's smallest violin
 2023 | blink-182 | | one more time
@@ -723,7 +723,7 @@ export const periodMusic: readonly Music[] = [
 2010 | Cage the Elephant | | ain't no rest for the wicked
 2013 | Cage the Elephant | | come a little closer
 2017 | Greta Van Fleet | | highway tune
-2013 | Vampire Weekend | | a-punk
+2008 | Vampire Weekend | | a-punk
 2014 | Hozier | | someone new
 2015 | Fall Out Boy | | uma thurman
 2013 | Fall Out Boy | | my songs know what you did in the dark
@@ -963,7 +963,7 @@ export const periodMusic: readonly Music[] = [
 2012 | Gojira | | l'enfant sauvage
 2022 | Phoenix | | alpha zulu
 2022 | Phoenix | | tonight
-2022 | Last Train | | the big picture
+2019 | Last Train | | the big picture
 2021 | La Femme | | foutre le bordel
 2013 | La Femme | | sur la planche
 2016 | La Femme | | où va le monde
@@ -1035,7 +1035,7 @@ export const periodMusic: readonly Music[] = [
 2009 | Orelsan | | différent
 2023 | Booba | | signé
 2017 | Booba | | petite fille
-2017 | Booba | | validée
+2015 | Booba | | validée
 2010 | Booba | | caesar palace
 2008 | Booba | | illégal
 2002 | Booba | | destinée
@@ -1085,7 +1085,7 @@ export const periodMusic: readonly Music[] = [
 2007 | Diam's | diams | jeune demoiselle recherche
 2006 | Diam's | diams | ma france à moi
 2006 | Diam's | diams | confessions nocturnes
-2009 | Rohff | | en mode
+2005 | Rohff | | en mode
 2003 | Rohff | | qui est l'exemple
 2004 | Rohff | | 94
 2004 | 113 | | un gaou à oran
@@ -1113,7 +1113,7 @@ export const periodMusic: readonly Music[] = [
 1995 | Tonton David | | sûr et certain
 1990 | Tonton David | | peuples du monde
 1990 | Saï Saï | | alerte à la bombe
-1998 | Doc Gynéco | | passements de jambes
+1996 | Doc Gynéco | | passements de jambes
 1996 | Doc Gynéco | | viens voir le docteur
 1984 | Sidney | | let's break
 1982 | Chagrin d'amour | | chacun fait ce qui lui plaît`,
@@ -1270,7 +1270,7 @@ export const periodMusic: readonly Music[] = [
 2022 | Avatar : La Voie de l'eau | avatar 2, avatar | avatar the way of water simon franglen | way of water
 2022 | Elvis | | vegas doja cat elvis | vegas
 2022 | Black Panther: Wakanda Forever | wakanda forever, black panther | lift me up rihanna | lift me up
-2023 | Creed III | creed 3, creed | ma boy creed iii | creed
+2023 | Creed III | creed 3, creed | #2168989907 | creed
 2024 | Dune : Deuxième partie | dune 2, dune | dune part two hans zimmer a time of quiet | dune
 2024 | Gladiator II | gladiator 2, gladiator | gladiator ii harry gregson-williams | gladiator ii
 2025 | F1 | f1 le film | f1 hans zimmer | f1
@@ -1309,7 +1309,7 @@ export const periodMusic: readonly Music[] = [
 1988 | Cocktail | | kokomo beach boys | kokomo
 1986 | Stand by Me | | lollipop the chordettes | lollipop
 1983 | War Games | wargames | wargames arthur rubinstein | wargames
-1985 | Cocoon | | cocoon james horner | cocoon
+1988 | Cocoon : Le Retour | cocoon | cocoon james horner | cocoon
 1986 | Aliens, le retour | aliens, alien | aliens james horner bishop's countdown | aliens
 1986 | Labyrinthe | labyrinth | magic dance david bowie | magic dance`,
   },
@@ -1349,7 +1349,7 @@ export const periodMusic: readonly Music[] = [
 2020 | Le Jeu de la dame | the queen's gambit | the queen's gambit carlos rafael rivera | gambit
 2020 | Ted Lasso | | ted lasso marcus mumford | lasso
 2021 | Invincible | | invincible john paesano | invincible
-2022 | Yellowstone | 1883 | yellowstone theme brian tyler | yellowstone
+2018 | Yellowstone | 1883 | yellowstone theme brian tyler | yellowstone
 2021 | Cobra Kai | | cobra kai leo birenberg zach robinson | cobra kai
 2023 | Daisy Jones & The Six | | look at us now honeycomb daisy jones | honeycomb
 2019 | Chernobyl | | chernobyl hildur gudnadottir bridge of death | bridge of death
@@ -1412,7 +1412,7 @@ export const periodMusic: readonly Music[] = [
 2021 | 86 | eighty six | avid sawanohiroyuki mizuki 86 | avid
 2022 | Bleach: Thousand-Year Blood War | bleach | scar tatsuya kitani bleach | scar
 2023 | Zom 100 | | song of the dead kana-boon | song of the dead
-2021 | Shangri-La Frontier | | broken games fz | broken games
+2023 | Shangri-La Frontier | | broken games fz | broken games
 2024 | Kaiju No. 8 | | abyss yungblud | abyss
 1988 | Lamu | urusei yatsura | lum no love song | lum
 1986 | Dr Slump | | wai wai world dr slump | wai wai`,
@@ -1487,7 +1487,7 @@ export const periodMusic: readonly Music[] = [
 2006 | Company of Heroes | | company of heroes jeremy soule | company of heroes
 2007 | S.T.A.L.K.E.R. | stalker | s.t.a.l.k.e.r. shadow of chernobyl mooze | chernobyl
 2005 | Guild Wars | | guild wars jeremy soule | guild wars
-2009 | Killing Floor | | killing floor zynthetic | killing floor
+2025 | Killing Floor 3 | killing floor | killing floor zynthetic | killing floor
 2005 | F.E.A.R. | | f.e.a.r. nathan grigg | f.e.a.r
 2007 | Crysis | | crysis inon zur | crysis`,
   },
@@ -1515,7 +1515,7 @@ export const periodMusic: readonly Music[] = [
     list: `1987 | Final Fantasy | | final fantasy i nobuo uematsu opening | final fantasy
 1988 | Super Mario Bros. 3 | super mario bros 3 | super mario bros 3 theme | mario bros. 3
 1986 | Dragon Quest | | dragon quest overture koichi sugiyama | dragon quest
-1988 | Mega Man 3 | mega man | mega man 3 | mega man 3
+1990 | Mega Man 3 | mega man | mega man 3 | mega man 3
 1981 | Donkey Kong | | donkey kong theme | donkey kong
 1986 | Gradius | | gradius konami | gradius
 1987 | R-Type | | r-type irem | r-type
@@ -1534,14 +1534,14 @@ export const periodMusic: readonly Music[] = [
     theme: "jeuretro",
     origin: "world",
     list: `1986 | The Last Ninja | | the last ninja ben daglish | last ninja
-1987 | Commando | | commando rob hubbard | commando
+1985 | Commando | | commando rob hubbard | commando
 1985 | Monty on the Run | | monty on the run rob hubbard | monty
-1988 | Turrican | | turrican chris huelsbeck | turrican
+1990 | Turrican | | turrican chris huelsbeck | turrican
 1989 | Shadow of the Beast | | shadow of the beast david whittaker | shadow of the beast
 1995 | Command & Conquer | | command conquer hell march frank klepacki | hell march
 1998 | Baldur's Gate | | baldur's gate michael hoenig | baldur's gate
 1998 | Thief | | thief the dark project eric brosius | thief
-1995 | Heroes of Might and Magic | | heroes of might and magic paul romero | heroes
+2011 | Heroes of Might and Magic VI | heroes of might and magic | heroes of might and magic paul romero | heroes
 1998 | Unreal | | unreal alexander brandon | unreal
 2000 | Deus Ex | | deus ex alexander brandon | deus ex
 2002 | Mafia | | mafia vladimir simunek | mafia

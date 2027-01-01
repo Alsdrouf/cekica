@@ -1,16 +1,18 @@
-/** L'image change douze fois, jusqu'à ce nombre de carrés de large. */
+import { PIXEL_LEVELS } from "@api/contract";
+
+/** L'image change douze fois. */
 const STEPS = 12;
-const LAST_CELLS = 42;
 /** Derrière les objets détourés : ni les clairs ni les foncés ne s'y perdent. */
 const BACKDROP = "#7d8794";
 /** En dessous, c'est un dessin en pixels : le lisser le rendrait flou. */
 const SPRITE_SIZE = 130;
 const small: { canvas: HTMLCanvasElement | null } = { canvas: null };
 
-/** Combien de carrés de large, de `start` au début de la manche à LAST_CELLS à la fin. */
-export function stepAt(progress: number, start: number): number {
+/** Combien de carrés de large, à ce moment de la manche. */
+export function stepAt(progress: number, level: number): number {
+  const { start, end } = PIXEL_LEVELS[level] ?? PIXEL_LEVELS[1];
   const step = Math.min(STEPS - 1, Math.floor(Math.max(0, progress) * STEPS));
-  return Math.round(start * (LAST_CELLS / start) ** (step / (STEPS - 1)));
+  return Math.round(start * (end / start) ** (step / (STEPS - 1)));
 }
 
 /** La partie de l'image qui a la forme du canvas, plutôt vers le haut, où sont les visages. */

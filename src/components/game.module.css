@@ -455,6 +455,7 @@
 .choice {
   --choice: var(--mantine-color-blue-8);
 
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-md);
@@ -510,6 +511,11 @@ button.choice:disabled {
   opacity: 0.22;
 }
 
+/* Le vote d'un allié reste lisible après le sien. */
+.choice[data-out]:has(.allies) {
+  opacity: 0.55;
+}
+
 .choice[data-right] {
   outline: 3px solid var(--mantine-color-text);
   outline-offset: 2px;
@@ -531,8 +537,40 @@ button.choice:disabled {
   overflow-wrap: anywhere;
 }
 
+.allyText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .picks {
   font-family: var(--mantine-font-family-monospace);
+}
+
+/* Qui a voté quoi dans l'équipe, sur les téléphones. */
+.allies {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  left: 6px;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.allies > span {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  max-width: 7.5em;
+  padding: 2px 6px 2px 2px;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* --- Scores */

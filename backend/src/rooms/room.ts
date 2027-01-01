@@ -9,10 +9,12 @@ import {
   TEAMS,
   THEME_IDS,
   THEMES,
+  type AllyView,
   type AnswerView,
   type Award,
   type BuzzView,
   type ClientMessage,
+  type MapTiles,
   type MapView,
   type MeView,
   type Phase,
@@ -88,6 +90,7 @@ type Round = {
   number: number;
   seconds: number;
   media: string;
+  tiles: MapTiles | null;
   answer: string;
   choices: string[] | null;
   /** Au buzzer, les choix ne se montrent qu'une fois que quelqu'un a buzzé. */
@@ -226,7 +229,7 @@ export class Room {
     seconds: 20,
     answers: "choices",
     buzzer: false,
-    pixels: 5,
+    pixels: 1,
     teams: 0,
     onPhones: false,
   };
@@ -463,6 +466,7 @@ export class Room {
         number: 0,
         seconds: isMap ? Math.max(MAP_SECONDS, seconds) : seconds,
         media: loaded.media,
+        tiles: loaded.tiles,
         answer: loaded.answer ?? question.answer,
         choices: hasChoices
           ? this.#questions.choices(question, this.#settings)
@@ -967,7 +971,12 @@ export class Room {
     const source = this.#current?.question.source;
     if (source?.kind !== "geo") return null;
     const { map, mapName, ratio } = source;
-    return { url: `/api/maps/${map}`, name: mapName, ratio };
+    return {
+      url: `/api/maps/${map}`,
+      name: mapName,
+      ratio,
+      tiles: this.#current?.tiles ?? null,
+    };
   }
 
   #answerView(): AnswerView | null {
@@ -986,6 +995,19 @@ export class Room {
     };
   }
 
+  #alliesOf({ id, team }: Player): AllyView[] {
+    if (team === null || this.#phase !== "question") return [];
+    return this.#players
+      .filter((other) => other.team === team && other.id !== id)
+      .map(({ id, choice, wrote, miss, pin }): AllyView => ({
+        id,
+        choice,
+        text: wrote ?? miss?.text ?? null,
+        pin,
+      }))
+      .filter(({ choice, text, pin }) => choice !== null || text || pin);
+  }
+
   #me(player: Player): MeView {
     return {
       id: player.id,
@@ -998,6 +1020,7 @@ export class Room {
       hasHint: player.hasHint,
       removed: player.removed,
       letters: player.letters,
+      allies: this.#alliesOf(player),
     };
   }
 

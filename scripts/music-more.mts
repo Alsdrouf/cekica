@@ -134,7 +134,7 @@ export const moreMusic: readonly Music[] = [
 2016 | Claudio Capéo | capeo | un homme debout
 2016 | Amir | | j'ai cherché
 2016 | Amir | | on dirait
-2018 | Boulevard des Airs | | emmène-moi
+2016 | Boulevard des Airs | | emmène-moi
 2018 | Trois Cafés Gourmands | | à nos souvenirs
 2013 | Julien Doré | | chou wasabi
 2013 | Julien Doré | | paris-seychelles
@@ -142,7 +142,7 @@ export const moreMusic: readonly Music[] = [
 1999 | M | matthieu chedid | onde sensuelle
 2020 | Benjamin Biolay | | comment est ta peine
 2021 | Juliette Armanet | | le dernier jour du disco
-2019 | Pomme | | on brûlera
+2017 | Pomme | | on brûlera
 2017 | Eddy de Pretto | | kid
 2022 | Santa | | popcorn salé
 2024 | Pierre Garnier | | ceux qu'on était
@@ -257,14 +257,14 @@ export const moreMusic: readonly Music[] = [
 2015 | Feder | | goodbye
 2013 | Klingande | | jubel
 2015 | Synapson | | all in you
-2014 | Lilly Wood and the Prick | | prayer in c
+2010 | Lilly Wood and the Prick | | prayer in c
 2015 | Robin Schulz | | sugar
 2005 | Cascada | | everytime we touch
 1998 | Moos | | au nom de la rose
 2003 | Alizée | alizee | j'en ai marre
 2012 | Tal | | le sens de la vie
 2018 | Marwa Loud | | bad boy
-2021 | Lynda | | adieu
+2019 | Lynda | | adieu
 2017 | Dadju | | reine
 2019 | Dadju | | compliqué
 2018 | Dadju | | jaloux
@@ -733,7 +733,7 @@ export const moreMusic: readonly Music[] = [
 2001 | Noir Désir | noir desir | le vent nous portera
 1997 | Noir Désir | noir desir | l'homme pressé
 2003 | Kyo | | le chemin
-2017 | Kyo | | le graal
+2014 | Kyo | | le graal
 1998 | Matmatah | | emma
 1998 | Matmatah | | l'apologie
 1988 | Niagara | | soleil d'hiver
@@ -1171,7 +1171,7 @@ export const moreMusic: readonly Music[] = [
 2003 | Mafia K'1 Fry | mafia k 1 fry | pour ceux
  | Hocus Pocus | | j'attends
  | Caballero & JeanJass | caballero et jeanjass | sur mon nom
-2018 | Josman | | dans le vide
+2016 | Josman | | dans le vide
 2020 | Laylow | | megatron
 2020 | Freeze Corleone | | freeze raël
 2018 | Dinos | | placebo

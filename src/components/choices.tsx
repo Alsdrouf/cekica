@@ -2,6 +2,7 @@ import type { RoomView } from "@api/contract";
 import type { ReactElement } from "react";
 
 import classes from "@/components/game.module.css";
+import { PixelAvatar } from "@/components/pixel-avatar";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
 
@@ -13,7 +14,7 @@ type ChoicesProps = {
 
 /** Les quatre réponses, sur le grand écran comme sur les téléphones. */
 export function Choices({
-  room: { question, answer, me, isPaused, settings },
+  room: { question, answer, me, isPaused, settings, players },
   onChoose,
 }: ChoicesProps): ReactElement | null {
   if (!question?.choices) return null;
@@ -33,10 +34,23 @@ export function Choices({
           (answer === null && question.out.includes(index)) ||
           (hasChosen && answer === null && me?.choice !== index);
         const picks = answer?.picks[index] ?? 0;
+        const allies = players.filter(({ id }) =>
+          me?.allies.some((ally) => ally.id === id && ally.choice === index),
+        );
         const content: ReactElement = (
           <>
             <span className={classes["letter"]}>{LETTERS[index]}</span>
             <span className={classes["choiceText"]}>{choice}</span>
+            {allies.length > 0 && (
+              <span className={classes["allies"]}>
+                {allies.map(({ id, name, avatar }) => (
+                  <span key={id}>
+                    <PixelAvatar seed={avatar} size={22} />
+                    {name}
+                  </span>
+                ))}
+              </span>
+            )}
             {answer !== null && !onChoose && picks > 0 && (
               <span className={classes["picks"]}>{picks}</span>
             )}

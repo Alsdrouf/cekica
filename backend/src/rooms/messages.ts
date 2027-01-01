@@ -6,7 +6,7 @@ import {
   NAME_LENGTH,
   ORIGINS,
   PERIODS,
-  PIXEL_STARTS,
+  PIXEL_LEVELS,
   REACTIONS,
   ROUND_COUNTS,
   ROUND_SECONDS,
@@ -29,7 +29,10 @@ const settings = z
     seconds: z.literal(ROUND_SECONDS),
     answers: z.enum(ANSWER_MODES),
     buzzer: z.boolean(),
-    pixels: z.literal(PIXEL_STARTS),
+    pixels: z
+      .int()
+      .min(0)
+      .max(PIXEL_LEVELS.length - 1),
     teams: z.literal(TEAM_COUNTS),
     onPhones: z.boolean(),
   })

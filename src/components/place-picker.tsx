@@ -178,6 +178,7 @@ export function PlacePicker({
                 url: mapUrl(place.map),
                 name: place.mapName,
                 ratio: place.ratio,
+                tiles: null,
               }}
               marks={
                 place.x !== null && place.y !== null

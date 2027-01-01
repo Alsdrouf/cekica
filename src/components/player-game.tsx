@@ -31,7 +31,7 @@ import {
 
 import { Choices } from "@/components/choices";
 import classes from "@/components/game.module.css";
-import { GameMap, Pin } from "@/components/game-map";
+import { GameMap, Pin, type Mark } from "@/components/game-map";
 import { signed } from "@/components/leaderboard";
 import { PixelAvatar } from "@/components/pixel-avatar";
 import { Stage } from "@/components/stage";
@@ -233,7 +233,10 @@ function Answering(props: PartProps): ReactElement {
       {!hasHand ? (
         <Buzzer {...props} />
       ) : isTyped ? (
-        <Typing room={room} me={me} player={player} />
+        <>
+          <Typing {...props} />
+          <AllyTexts {...props} />
+        </>
       ) : (
         <Choices
           room={room}
@@ -264,6 +267,45 @@ function Answering(props: PartProps): ReactElement {
   );
 }
 
+/** Ce que l'équipe a écrit, quand il n'y a pas de choix où le montrer. */
+function AllyTexts({ room, me }: PartProps): ReactElement | null {
+  const written = me.allies.filter(({ text }) => text !== null);
+  if (written.length === 0) return null;
+  return (
+    <Paper withBorder p="sm">
+      <Text fw={600} size="sm" mb={6}>
+        Dans ton équipe
+      </Text>
+      <Stack gap={6}>
+        {written.map(({ id, text }) => {
+          const ally = room.players.find((player) => player.id === id);
+          return (
+            <Group key={id} gap="xs" wrap="nowrap">
+              <PixelAvatar seed={ally?.avatar ?? 0} size={24} />
+              <Text size="sm" className={classes["allyText"] ?? ""}>
+                <strong>{ally?.name}</strong> : « {text} »
+              </Text>
+            </Group>
+          );
+        })}
+      </Stack>
+    </Paper>
+  );
+}
+
+const allyPins = ({ room, me }: PartProps): Mark[] =>
+  me.allies.flatMap(({ id, pin }): Mark[] => {
+    const ally = room.players.find((player) => player.id === id);
+    if (!pin || !ally) return [];
+    const content = (
+      <div className={classes["guess"]}>
+        <PixelAvatar seed={ally.avatar} size={22} />
+        {ally.name}
+      </div>
+    );
+    return [{ id, spot: pin, content }];
+  });
+
 /** Géoguesser : on vise, puis on confirme. */
 function Placing({
   map,
@@ -284,17 +326,19 @@ function Placing({
       <div className={classes["phoneMap"]}>
         <GameMap
           map={map}
-          marks={
-            spot
+          marks={[
+            ...allyPins(props),
+            ...(spot
               ? [
                   {
                     id: "mine",
                     spot,
                     content: <Pin color="var(--mantine-color-blue-7)" />,
+                    isMain: true,
                   },
                 ]
-              : []
-          }
+              : []),
+          ]}
           {...(!isDone && { onPin: setAimed })}
         />
       </div>

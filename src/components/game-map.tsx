@@ -1,6 +1,11 @@
 "use client";
 
-import type { MapView, Spot } from "@api/contract";
+import {
+  TILE_SIZE,
+  type MapTiles,
+  type MapView,
+  type Spot,
+} from "@api/contract";
 import { ActionIcon, Group } from "@mantine/core";
 import {
   useEffect,
@@ -27,6 +32,8 @@ type Point = { x: number; y: number };
 
 const WHOLE: View = { scale: 1, x: 0, y: 0 };
 const MAX_SCALE = 8;
+/** La largeur de l'image entière : au-delà, il faut les carrés. */
+const WHOLE_WIDTH = 2400;
 /** En dessous, un doigt qui bouge un peu pose quand même son point. */
 const DRAG_PX = 8;
 
@@ -38,7 +45,7 @@ const clamp = (value: number, min: number, max: number): number =>
  * Avec `onPin`, un appui y pose un point.
  */
 export function GameMap({
-  map: { url, name, ratio },
+  map: { url, name, ratio, tiles },
   marks,
   onPin,
 }: {
@@ -177,6 +184,17 @@ export function GameMap({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={url} alt={`Carte : ${name}`} draggable={false} />
+          {tiles &&
+            width * view.scale * window.devicePixelRatio > WHOLE_WIDTH && (
+              <Tiles
+                tiles={tiles}
+                // Le coin en haut à gauche du cadre, et sa taille, en part de la carte.
+                left={0.5 - (size.width / 2 + view.x) / (width * view.scale)}
+                top={0.5 - (size.height / 2 + view.y) / (height * view.scale)}
+                across={size.width / (width * view.scale)}
+                down={size.height / (height * view.scale)}
+              />
+            )}
           {marks.map(({ id, spot, content, isMain }) => (
             <div
               key={id}
@@ -213,6 +231,64 @@ export function GameMap({
         </ActionIcon>
       </Group>
     </div>
+  );
+}
+
+/** Les carrés visibles de la carte à sa taille d'origine, posés sur l'image entière. */
+function Tiles({
+  tiles: { url, width, height },
+  left,
+  top,
+  across,
+  down,
+}: {
+  tiles: MapTiles;
+  left: number;
+  top: number;
+  across: number;
+  down: number;
+}): ReactElement {
+  const range = (from: number, length: number, size: number): number[] => {
+    const last = Math.ceil(size / TILE_SIZE) - 1;
+    const first = Math.max(0, Math.floor((from * size) / TILE_SIZE));
+    const end = Math.min(
+      last,
+      Math.floor(((from + length) * size) / TILE_SIZE),
+    );
+    return Array.from(
+      { length: Math.max(0, end - first + 1) },
+      (_, index) => first + index,
+    );
+  };
+  const part = (pixels: number, size: number): string =>
+    `${String((Math.min(pixels, size) / size) * 100)}%`;
+  return (
+    <>
+      {range(top, down, height).flatMap((row) =>
+        range(left, across, width).map((column) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={`${String(column)} ${String(row)}`}
+            src={`${url}/${String(column)}/${String(row)}`}
+            alt=""
+            draggable={false}
+            style={{
+              position: "absolute",
+              left: part(column * TILE_SIZE, width),
+              top: part(row * TILE_SIZE, height),
+              width: part(
+                Math.min(TILE_SIZE, width - column * TILE_SIZE),
+                width,
+              ),
+              height: part(
+                Math.min(TILE_SIZE, height - row * TILE_SIZE),
+                height,
+              ),
+            }}
+          />
+        )),
+      )}
+    </>
   );
 }
 

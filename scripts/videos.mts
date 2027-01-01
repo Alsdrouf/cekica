@@ -309,7 +309,7 @@ Les Trois Caballeros | The Three Caballeros | 15 | itunes-assets/Video117/v4/64/
 Le Hobbit : La Désolation de Smaug | La Désolation de Smaug | 15 | itunes-assets/Video221/v4/6c/1d/3a/6c1d3a1a-47a8-a16a-4731-34a310932cc7/mzvf_18105993324301950261.640x358.h264lc.U.p.m4v
 Captain America : Civil War | Civil War | 15 | itunes-assets/Video122/v4/7d/97/7c/7d977cf4-3940-a3ef-9d71-034481b18aec/mzvf_8156645975420896652.640x354.h264lc.U.p.m4v
 007 Spectre | Spectre | 15 | itunes-assets/Video122/v4/7c/a0/79/7ca079cc-0a2e-551c-e7f3-8b48cfcc185c/mzvf_3466749366343737734.640x356.h264lc.U.p.m4v
-Dune (1984) | Dune | 15 | itunes-assets/Video125/v4/bf/25/3e/bf253e98-b594-e901-b74c-b71795d831a3/mzvf_11810482848895504215.640x354.h264lc.U.p.m4v
+Dune |  | 15 | itunes-assets/Video125/v4/bf/25/3e/bf253e98-b594-e901-b74c-b71795d831a3/mzvf_11810482848895504215.640x354.h264lc.U.p.m4v
 Green Book : Sur les routes du Sud | Sur les routes du Sud | 15 | itunes-assets/Video123/v4/07/68/8b/07688b08-6bf7-07ed-6381-dff4e43e8b62/mzvf_7952905336978511931.640x424.h264lc.U.p.m4v
 Wonder Woman |  | 15 | itunes-assets/Video127/v4/9d/3e/55/9d3e55ae-e4a6-98c4-02f6-9f5baffbdcf0/mzvf_8345975939219468857.640x354.h264lc.U.p.m4v
 Captain America : Le Soldat de l'hiver | Le Soldat de l'hiver | 15 | itunes-assets/Video111/v4/d6/65/31/d665314a-efd7-96d2-bba1-93c251cd78c6/mzvf_6785750804792408447.640x352.h264lc.U.p.m4v
@@ -467,7 +467,7 @@ Logan |  | 15 | itunes-assets/Video118/v4/da/1a/ee/da1aee49-0ff5-d51d-aad2-e0ac4
 Terminator Renaissance |  | 15 | itunes-assets/Video117/v4/3b/b7/0b/3bb70b28-e3ff-55e4-56b5-f5a4f60fe1b6/mzvf_5052162401893129289.640x352.h264lc.U.p.m4v
 Les Oiseaux |  | 15 | itunes-assets/Video126/v4/b2/5f/82/b25f82fc-9596-065f-b8c2-f440b077226f/mzvf_4297093148599931842.640x458.h264lc.U.p.m4v
 Ocean's Eleven |  | 15 | itunes-assets/Video211/v4/c4/40/6f/c4406fbf-f981-2554-8f77-c5564b15f744/mzvf_15137436904691704717.640x356.h264lc.U.p.m4v
-Dune |  | 15 | itunes-assets/Video114/v4/93/21/da/9321da50-34ea-4f3a-890c-fee85d2f1238/mzvf_8203570892080878535.640x476.h264lc.U.p.m4v
+Dune (1984) | Dune | 15 | itunes-assets/Video114/v4/93/21/da/9321da50-34ea-4f3a-890c-fee85d2f1238/mzvf_8203570892080878535.640x476.h264lc.U.p.m4v
 Les diamants sont éternels | Diamonds Are Forever | 15 | itunes-assets/Video127/v4/c1/5f/c6/c15fc6e1-1655-e24c-9987-eb6de5bcdb84/mzvf_2542232023090426950.640x360.h264lc.U.p.m4v
 Speed |  | 15 | itunes-assets/Video118/v4/02/e8/4a/02e84a29-5296-34bf-40fb-52f0e2331759/mzvf_8837214515768285184.640x362.h264lc.U.p.m4v
 SOS Fantômes |  | 15 | itunes-assets/Video127/v4/40/09/f2/4009f269-13ba-fd8f-8066-293193d2f5c5/mzvf_2936906952397513278.640x356.h264lc.U.p.m4v
@@ -577,7 +577,7 @@ Watchmen : Les Gardiens | Watchmen, Les Gardiens | 15 | itunes-assets/Video123/v
 Mission impossible 2 |  | 15 | itunes-assets/Video127/v4/d3/04/0c/d3040cd7-2d83-f77a-e5ee-ee364401d965/mzvf_6849571205142289754.640x354.h264lc.U.p.m4v
 Dangereusement vôtre |  | 15 | itunes-assets/Video117/v4/4a/fa/9f/4afa9f45-f9ca-6894-1d12-ca1176d0e6b1/mzvf_8510293643445720756.640x362.h264lc.U.p.m4v
 La Momie : La Tombe de l'empereur Dragon | The Mummy: Tomb of the Dragon Emperor, La Tombe de l'empereur Dragon | 15 | itunes-assets/Video127/v4/69/7d/54/697d5492-2076-a282-cecb-76d4b878c680/mzvf_2114883300269449093.640x352.h264lc.U.p.m4v
-King Kong (1976) | King Kong | 15 | itunes-assets/Video127/v4/c2/e4/5c/c2e45c81-4967-93a3-e197-c71a138be3d2/mzvf_3755590942474750917.640x436.h264lc.U.p.m4v
+King Kong (1933) | King Kong | 15 | itunes-assets/Video127/v4/c2/e4/5c/c2e45c81-4967-93a3-e197-c71a138be3d2/mzvf_3755590942474750917.640x436.h264lc.U.p.m4v
 L'Homme au pistolet d'or | The Man with the Golden Gun | 15 | itunes-assets/Video117/v4/c2/12/ad/c212ad00-98a5-adba-0c01-382a246a4fc9/mzvf_115201186550776448.640x458.h264lc.U.p.m4v
 Ace Ventura, détective chiens et chats | Ace Ventura: Pet Detective | 20 | itunes-assets/Video128/v4/36/58/c3/3658c353-8a9e-bd0d-1fe8-727b6e853fe7/mzvf_5171167982261927985.640x460.h264lc.U.p.m4v
 Entretien avec un vampire |  | 15 | itunes-assets/Video128/v4/3a/71/c2/3a71c223-87b9-6b60-1de4-191b33f150f9/mzvf_1598708366417028362.640x476.h264lc.U.p.m4v
@@ -780,7 +780,7 @@ Avant toi |  | 15 | itunes-assets/Video122/v4/d0/5c/36/d05c3638-0185-4bce-4646-e
 30 ans sinon rien |  | 15 | itunes-assets/Video127/v4/2b/78/7b/2b787be4-0b34-0cb3-56f7-72ea46a435c2/mzvf_4230781469306023906.640x460.h264lc.U.p.m4v
 True Romance |  | 15 | itunes-assets/Video117/v4/2d/64/59/2d6459b7-e4f1-478d-64e9-33dd7e1f071f/mzvf_5870691513080380610.640x360.h264lc.U.p.m4v
 Dirty Dancing |  | 15 | itunes-assets/Video111/v4/5d/8a/1f/5d8a1f54-9074-cfd2-7c94-849b99d34662/mzvf_8440465569597257040.640x478.h264lc.U.p.m4v
-Roméo + Juliette |  | 15 | itunes-assets/Video114/v4/a7/c9/2e/a7c92e27-5dad-1dd9-366a-949a4468d1af/mzvf_2171567557546356964.640x460.h264lc.U.p.m4v
+Roméo et Juliette (1968) | Roméo et Juliette | 15 | itunes-assets/Video114/v4/a7/c9/2e/a7c92e27-5dad-1dd9-366a-949a4468d1af/mzvf_2171567557546356964.640x460.h264lc.U.p.m4v
 27 robes |  | 15 | itunes-assets/Video118/v4/d0/74/23/d0742344-e366-d703-5d51-4e4e89f66f85/mzvf_724599524227754422.640x348.h264lc.U.p.m4v
 Sept Ans de réflexion |  | 15 | itunes-assets/Video118/v4/bf/66/9e/bf669e20-d130-2605-98f3-e837c38ef072/mzvf_8402386419499496829.640x332.h264lc.U.p.m4v
 Yesterday |  | 15 | itunes-assets/Video113/v4/cb/59/4a/cb594af6-3113-5a34-4ad2-8831a1af95c9/mzvf_2149964475426819044.640x352.h264lc.U.p.m4v
@@ -970,8 +970,7 @@ Pompoko |  | 15 | itunes-assets/Video125/v4/51/4d/3e/514d3eef-2e5d-c53f-66aa-12c
 Les Contes de Terremer |  | 15 | itunes-assets/Video115/v4/5a/d9/76/5ad9767c-8ac0-6426-a270-bdafeb250158/mzvf_13384025190098441757.640x458.h264lc.U.p.m4v
 Souvenirs de Marnie |  | 15 | itunes-assets/Video125/v4/84/1f/05/841f0516-c7bd-b0da-5f7e-158e515c2ba1/mzvf_10751087241629437544.640x458.h264lc.U.p.m4v
 Souvenirs goutte à goutte |  | 15 | itunes-assets/Video115/v4/03/f2/de/03f2de53-682e-0db0-f252-28b5196ba78b/mzvf_8634440397764815409.640x458.h264lc.U.p.m4v
-Summer Wars |  | 15 | itunes-assets/Video211/v4/6d/8e/8b/6d8e8b0c-a1a2-cfe1-a346-f12265b47b4f/mzvf_9533372592008043983.640x478.h264lc.U.p.m4v
-Belle |  | 15 | itunes-assets/Video111/v4/3b/b7/d3/3bb7d3ec-9eb4-9dbb-4a3b-03458f034185/mzvf_1543843947375488971.640x356.h264lc.U.p.m4v`,
+Summer Wars |  | 15 | itunes-assets/Video211/v4/6d/8e/8b/6d8e8b0c-a1a2-cfe1-a346-f12265b47b4f/mzvf_9533372592008043983.640x478.h264lc.U.p.m4v`,
   },
   {
     theme: "videoserie",

@@ -14,7 +14,8 @@ rejoignent avec leur téléphone, par QR code ou avec un code de quatre lettres.
 - **Quatre choix**, **au clavier**, ou **l'hôte corrige** : chacun écrit, et l'hôte accepte ou refuse
   les réponses à la fin de la partie.
 - **Tout le monde répond**, ou **au buzzer** : le premier répond, et une erreur rend la main.
-- **Chacun pour soi**, ou de deux à quatre **équipes**.
+- **Chacun pour soi**, ou de deux à quatre **équipes**. En équipe, chacun voit sur son
+  téléphone ce que ses alliés ont répondu.
 - **Au choix** : les thèmes et quatre origines (français, américain, japonais, reste du monde),
   pour jouer par exemple avec du français uniquement.
 - **Tes questions** : tes photos, tes sons, tes vidéos et tes cartes, sur la page `/admin`.

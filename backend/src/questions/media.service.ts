@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { Injectable } from "@nestjs/common";
 
-import { THEMES, type QuestionSource } from "../contract.js";
+import { THEMES, type MapTiles, type QuestionSource } from "../contract.js";
 import { LibraryService } from "../library/library.service.js";
 import { drawLogo } from "./logos.js";
 import { MapsService } from "./maps.service.js";
@@ -11,7 +11,11 @@ import { request } from "./request.js";
 
 export type Media = { type: string; bytes: Buffer };
 /** `answer` : quand elle dépend du tirage, comme la place du vrai logo. */
-export type LoadedMedia = { media: string; answer?: string };
+export type LoadedMedia = {
+  media: string;
+  answer?: string;
+  tiles: MapTiles | null;
+};
 
 const MAX_BYTES = 12_000_000;
 /** Le début d'une bande-annonce suffit : elle se lit sans la fin. */
@@ -43,14 +47,14 @@ export class MediaService {
 
   async load(question: Question): Promise<LoadedMedia> {
     const { source } = question;
-    const [{ type, bytes, answer }] = await Promise.all([
+    const [{ type, bytes, answer }, tiles] = await Promise.all([
       this.draw(question),
       // La carte doit être prête avant la manche.
       source.kind === "geo" ? this.#findMap(source.map) : null,
     ]);
     const media: string = randomUUID();
     this.#media.set(media, { type, bytes });
-    return answer === undefined ? { media } : { media, answer };
+    return { media, tiles, ...(answer !== undefined && { answer }) };
   }
 
   async draw({
@@ -86,8 +90,10 @@ export class MediaService {
     return { type, bytes };
   }
 
-  async #findMap(id: string): Promise<void> {
-    if (!(await this.#maps.find(id))) throw new Error("Carte supprimée");
+  async #findMap(id: string): Promise<MapTiles | null> {
+    const map = await this.#maps.find(id);
+    if (!map) throw new Error("Carte supprimée");
+    return map.tiles;
   }
 }
 
