@@ -1,0 +1,38 @@
+# Les images toutes faites, pour jouer sans le code : ce fichier suffit.
+# docker compose -f docker-compose.images.yml up -d
+name: cekica
+
+services:
+  web:
+    image: ghcr.io/alsdrouf/cekica-web:latest
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/alsdrouf/cekica-api:latest
+    environment:
+      LAN_ADDRESS: ${LAN_ADDRESS:-}
+      ADMIN_CODE: ${ADMIN_CODE:-}
+    volumes:
+      - storage:/app/storage
+    networks:
+      default:
+        # Le nom que le site connaît : « api » pourrait être pris sur un réseau partagé.
+        aliases: [cekica-api]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 1s
+    init: true
+    restart: unless-stopped
+
+volumes:
+  storage:

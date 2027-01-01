@@ -26,6 +26,10 @@ services:
       - storage:/app/storage
       # Les mods ajoutés, que le jeu ne peut que lire.
       - ./mods:/app/added-mods:ro
+    networks:
+      default:
+        # Le nom que le site connaît : « api » pourrait être pris sur un réseau partagé.
+        aliases: [cekica-api]
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
       interval: 10s

@@ -1,0 +1,53 @@
+# Derrière un Traefik déjà installé, sans ouvrir de port. Les réglages sont dans .env, avec
+# un exemple dans .env.example.
+# docker compose -f docker-compose.traefik.yml up -d
+name: cekica
+
+services:
+  web:
+    image: ghcr.io/alsdrouf/cekica-web:latest
+    networks: [default, traefik]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:?le réseau Docker de Traefik}
+      - traefik.http.routers.cekica.rule=Host(`${DOMAIN:-play.alsdrouf.fr}`)
+      - traefik.http.routers.cekica.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.cekica.tls=true
+      - traefik.http.routers.cekica.tls.certresolver=${TRAEFIK_RESOLVER:?le résolveur de certificats de Traefik}
+      - traefik.http.services.cekica.loadbalancer.server.port=3000
+    depends_on:
+      api:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/alsdrouf/cekica-api:latest
+    environment:
+      # Tout le monde passe par le nom de domaine.
+      LAN_ADDRESS: ""
+      # Vide : le serveur invente un code et l'écrit dans ses logs.
+      ADMIN_CODE: ${ADMIN_CODE:-}
+    volumes:
+      - storage:/app/storage
+    networks:
+      default:
+        # Le nom que le site connaît : « api » pourrait être pris sur un réseau partagé.
+        aliases: [cekica-api]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 1s
+    init: true
+    restart: unless-stopped
+
+networks:
+  traefik:
+    name: ${TRAEFIK_NETWORK}
+    external: true
+
+volumes:
+  storage:

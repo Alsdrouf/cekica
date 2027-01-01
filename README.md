@@ -43,6 +43,30 @@ Ou avec [Docker](https://docs.docker.com/get-docker/) :
 npm run docker:prod
 ```
 
+Ou sans télécharger le code, avec les images déjà construites. Il faut seulement
+[`docker-compose.images.yml`](docker-compose.images.yml) :
+
+```bash
+docker compose -f docker-compose.images.yml up -d
+```
+
+Dans ce cas, ouvre la page avec l'adresse Wi-Fi de la machine plutôt que `localhost`, par exemple
+`http://192.168.1.10:3000`, pour que le QR code marche. Pour mettre à jour, ajoute `--pull always`.
+
+Derrière un [Traefik](https://traefik.io) déjà installé, prends plutôt
+[`docker-compose.traefik.yml`](docker-compose.traefik.yml), copie [`.env.example`](.env.example) sous
+le nom `.env` et mets-y tes valeurs :
+
+```bash
+docker network create traefik-cekica
+docker network connect traefik-cekica traefik   # le nom du conteneur de Traefik
+docker compose -f docker-compose.traefik.yml up -d
+```
+
+Un réseau par application évite qu'elles se voient entre elles : seul Traefik est sur tous. Ajoute aussi
+`traefik-cekica` aux réseaux (`external: true`) du compose de Traefik, sinon il le quitte quand son
+conteneur est recréé.
+
 Ouvre http://localhost:3000 sur le grand écran, puis « Héberger une partie ». Les téléphones
 doivent être sur le même Wi-Fi. Si Windows demande d'autoriser Node.js ou Docker sur le
 réseau privé, il faut accepter.
@@ -112,6 +136,9 @@ npm test
 | Site    | `src/`                    | Next.js, Mantine, zustand       |
 | API     | `backend/src/`            | NestJS, WebSocket, SQLite       |
 | Contrat | `backend/src/contract.ts` | Les types partagés par les deux |
+
+À chaque envoi sur `main`, GitHub vérifie tout, lance les tests, puis publie les deux images
+([`ci.yml`](.github/workflows/ci.yml)). Une pull request les construit sans les publier.
 
 Les parties vivent en mémoire, seules les questions de l'admin sont enregistrées.
 

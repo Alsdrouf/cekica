@@ -10,14 +10,14 @@ RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
 
 # Used by docker-compose.dev.yml only.
 FROM deps AS dev
-ARG API_URL=http://api:4000
+ARG API_URL=http://cekica-api:4000
 ENV API_URL=$API_URL
 COPY . .
 EXPOSE 3000
 CMD ["npx", "next", "dev"]
 
 FROM deps AS builder
-ARG API_URL=http://api:4000
+ARG API_URL=http://cekica-api:4000
 ENV API_URL=$API_URL STANDALONE=1
 COPY . .
 RUN npx next build
