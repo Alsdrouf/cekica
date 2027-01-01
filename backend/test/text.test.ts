@@ -18,6 +18,7 @@ const question = (
   id: "q",
   wrong: [],
   prompt: null,
+  period: null,
   group: "",
   source: { kind: "audio", track: 1, title: "", artist: "" },
 });
@@ -55,6 +56,7 @@ void test("compte les points", () => {
     isDoubling: false,
     isFinal: false,
     hasBuzzed: false,
+    distance: null,
   };
   assert.equal(points({ ...base, isRight: true }), 1000);
   assert.equal(points({ ...base, isRight: true, timeLeft: 0, streak: 3 }), 600);
@@ -65,4 +67,12 @@ void test("compte les points", () => {
   assert.equal(points({ ...base, isRight: false }), 0);
   assert.equal(points({ ...base, isRight: false, isDoubling: true }), -300);
   assert.equal(points({ ...base, isRight: false, hasBuzzed: true }), -200);
+  // Sur une carte, la vitesse ne compte pas, et un point un peu loin rapporte aussi.
+  const place = { ...base, timeLeft: 0 };
+  assert.equal(points({ ...place, isRight: true, distance: 0 }), 1000);
+  assert.equal(points({ ...place, isRight: false, distance: 0.2 }), 300);
+  assert.equal(
+    points({ ...place, isRight: false, distance: 0.2, isDoubling: true }),
+    -300,
+  );
 });

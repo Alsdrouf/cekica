@@ -20,13 +20,15 @@ import {
 } from "@nestjs/common";
 import type { Request } from "express";
 
-import type {
-  AdminQuestion,
-  PhotoResult,
-  QuestionDraft,
-  TrackSearch,
+import {
+  MAP_IDS,
+  type AdminQuestion,
+  type PhotoResult,
+  type QuestionDraft,
+  type TrackSearch,
 } from "../contract.js";
 import { LibraryService } from "../library/library.service.js";
+import type { Question } from "../questions/question.js";
 import { MediaService } from "../questions/media.service.js";
 import { QuestionsService } from "../questions/questions.service.js";
 import { AdminGuard, SameSiteGuard } from "./admin.guard.js";
@@ -39,7 +41,8 @@ import {
 } from "./drafts.js";
 import { searchPhotos, searchTracks } from "./search.js";
 
-const MAX_BYTES = 6_000_000;
+/** Une vidéo d'une trentaine de secondes. */
+const MAX_BYTES = 60_000_000;
 
 @Controller("admin")
 @UseGuards(SameSiteGuard, AdminGuard)
@@ -92,9 +95,7 @@ export class AdminController {
   @HttpCode(204)
   hide(@Param("id") id: string, @Body() body: unknown): void {
     const { isHidden } = parse(hideSchema, body);
-    if (!this.#questions.list().some((question) => question.id === id)) {
-      throw new NotFoundException("Cette question n'existe plus.");
-    }
+    this.#findQuestion(id);
     this.#library.hide(id, isHidden);
     this.#questions.refresh();
   }
@@ -114,7 +115,9 @@ export class AdminController {
     const bytes: Buffer = Buffer.concat(parts);
     const type = readType(bytes);
     if (type === null) {
-      throw new BadRequestException("Ce n'est ni une photo ni un son.");
+      throw new BadRequestException(
+        "Ce n'est ni une photo, ni un son, ni une vidéo MP4 ou WebM.",
+      );
     }
     return { id: this.#library.saveFile({ type, bytes }) };
   }
@@ -143,31 +146,56 @@ export class AdminController {
     return new StreamableFile(bytes, { type, length: bytes.length });
   }
 
+  /** Pour les logos, que le jeu dessine lui-même. */
+  @Get("questions/:id/media")
+  @Header("Cache-Control", "private, max-age=3600")
+  async media(@Param("id") id: string): Promise<StreamableFile> {
+    const { type, bytes } = await orUnreachable(
+      "Le site d'origine",
+      this.#media.draw(this.#findQuestion(id)),
+    );
+    return new StreamableFile(bytes, { type, length: bytes.length });
+  }
+
+  #findQuestion(id: string): Question {
+    const question = this.#questions.find(id);
+    if (!question) throw new NotFoundException("Cette question n'existe plus.");
+    return question;
+  }
+
   #findFile(id: string): { type: string; bytes: Buffer } {
     const file = this.#library.file(id);
     if (!file) throw new NotFoundException("Ce fichier n'existe plus.");
     return file;
   }
 
+  #checkFile(id: string, kind: string): void {
+    if (!this.#findFile(id).type.startsWith(`${kind}/`)) {
+      throw new BadRequestException("Ce fichier n'est pas du bon genre.");
+    }
+  }
+
   #readDraft(body: unknown): QuestionDraft {
     const draft = parse(draftSchema, body);
     const { source } = draft;
-    if (
-      "file" in source &&
-      !this.#findFile(source.file).type.startsWith(`${source.kind}/`)
-    ) {
-      throw new BadRequestException("Ce fichier n'est pas du bon genre.");
+    const kind = source.kind === "geo" ? "image" : source.kind;
+    if ("file" in source) this.#checkFile(source.file, kind);
+    if (source.kind === "geo" && !MAP_IDS.some((id) => id === source.map)) {
+      this.#checkFile(source.map, "image");
     }
     return draft;
   }
 }
 
 /**
- * La page réduit les photos en JPEG et coupe les sons en WAV avant de les envoyer : on
- * n'accepte rien d'autre, et on regarde le contenu plutôt que ce que l'envoi annonce.
+ * La page réduit les photos en JPEG et coupe les sons en WAV avant de les envoyer. Les
+ * vidéos arrivent telles quelles. On n'accepte rien d'autre, et on regarde le contenu
+ * plutôt que ce que l'envoi annonce.
  */
-function readType(bytes: Buffer): "image/jpeg" | "audio/wav" | null {
+function readType(bytes: Buffer): string | null {
   if (bytes.subarray(0, 3).toString("hex") === "ffd8ff") return "image/jpeg";
+  if (bytes.toString("latin1", 4, 8) === "ftyp") return "video/mp4";
+  if (bytes.subarray(0, 4).toString("hex") === "1a45dfa3") return "video/webm";
   const isWave =
     bytes.toString("latin1", 0, 4) === "RIFF" &&
     bytes.toString("latin1", 8, 12) === "WAVE";

@@ -3,17 +3,27 @@
 import {
   BUZZ_LOSS,
   countQuestions,
+  hasOrigin,
+  isAllowed,
+  kindOf,
   ORIGIN_LABELS,
   ORIGINS,
+  CATEGORIES,
+  KINDS,
   PACK_IDS,
   PACKS,
+  PERIOD_LABELS,
+  PERIODS,
+  PIXEL_STARTS,
   ROUND_COUNTS,
   ROUND_SECONDS,
   TEAM_COUNTS,
   TEAMS,
   THEME_IDS,
   THEMES,
+  type MediaKind,
   type Origin,
+  type Period,
   type PackId,
   type PlayerView,
   type RoomView,
@@ -23,6 +33,7 @@ import {
 import {
   Box,
   Button,
+  Checkbox,
   Chip,
   Group,
   Paper,
@@ -41,8 +52,10 @@ import type { ChangeEvent, ReactElement } from "react";
 import classes from "@/components/game.module.css";
 import { PixelAvatar } from "@/components/pixel-avatar";
 import { TeamBadge } from "@/components/team-badge";
-import { send, useGame } from "@/lib/game-store";
+import { changeSettings, send, useGame } from "@/lib/game-store";
 
+/** Un par PIXEL_STARTS. */
+const PIXEL_LABELS = ["Légère", "Normale", "Forte", "Extrême"] as const;
 const LOCAL_NAMES: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
 
 const isOnlyHere = (address: string): boolean =>
@@ -208,6 +221,12 @@ const ORIGIN_PRESETS: readonly { label: string; origins: Origin[] }[] = [
 const hasSame = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((value) => b.includes(value));
 
+const PERIOD_PRESETS: readonly { label: string; periods: Period[] }[] = [
+  { label: "Avant 2000", periods: [1970, 1980, 1990] },
+  { label: "Depuis 2000", periods: [2000, 2010, 2020] },
+  { label: "Toutes", periods: [...PERIODS] },
+];
+
 /** Des étiquettes à cocher, avec le nombre de questions derrière chacune. */
 function Tags<T extends string>({
   label,
@@ -240,12 +259,17 @@ function Tags<T extends string>({
   );
 }
 
-function modeText({ buzzer, teams }: Settings): string {
+function modeText({ buzzer, teams, answers }: Settings): string {
   const parts: string[] = [
     buzzer
       ? `Une erreur au buzzer coûte ${String(BUZZ_LOSS)} points et rend la main aux ${teams > 0 ? "autres équipes" : "autres"}.`
       : "Tout le monde répond en même temps, le plus vite possible.",
   ];
+  if (answers === "judged") {
+    parts.push(
+      "Chacun écrit une seule réponse, et l'hôte valide ou refuse tout à la fin.",
+    );
+  }
   if (teams > 0) {
     parts.push(
       buzzer
@@ -258,16 +282,25 @@ function modeText({ buzzer, teams }: Settings): string {
 
 function GameSettings({ settings }: { settings: Settings }): ReactElement {
   const catalog = useGame(({ catalog }) => catalog);
-  const { themes, origins } = settings;
-  const change = (part: Partial<Settings>): void =>
-    send({ type: "settings", settings: { ...settings, ...part } });
+  const { themes, origins, periods, buzzer, answers } = settings;
+  // Un thème coché peut être vide, comme « Fait maison » avant la première question.
+  const hasOrigins = catalog.some(
+    ({ theme }) => hasOrigin(theme) && themes.includes(theme),
+  );
+  // Rien à choisir quand il n'y a que des photos de stars.
+  const hasPeriods = catalog.some(
+    ({ theme, period }) => period !== null && themes.includes(theme),
+  );
 
-  // Il faut toujours au moins un thème et une origine.
+  // Il faut toujours au moins un thème, une origine et une période.
   function changeThemes(next: ThemeId[]): void {
-    if (next.length > 0) change({ themes: next });
+    if (next.length > 0) changeSettings({ themes: next });
   }
   function changeOrigins(next: Origin[]): void {
-    if (next.length > 0) change({ origins: next });
+    if (next.length > 0) changeSettings({ origins: next });
+  }
+  function changePeriods(next: Period[]): void {
+    if (next.length > 0) changeSettings({ periods: next });
   }
 
   // « Fait maison » n'apparaît qu'une fois qu'il y a quelque chose dedans.
@@ -275,14 +308,21 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
     THEME_IDS.filter(
       (theme) =>
         THEMES[theme].pack === pack &&
-        countQuestions(catalog, { themes: [theme], origins: [...ORIGINS] }) > 0,
+        countQuestions(catalog, {
+          themes: [theme],
+          origins: [...ORIGINS],
+          periods: [...PERIODS],
+        }) > 0,
     );
-  const isOn = (pack: PackId): boolean =>
-    themesOf(pack).some((theme) => themes.includes(theme));
+  const themesIn = (kind: MediaKind): ThemeId[] =>
+    PACK_IDS.filter((pack) => PACKS[pack].kind === kind).flatMap(themesOf);
+  const isOn = (group: readonly ThemeId[]): boolean =>
+    group.some((theme) => themes.includes(theme));
 
-  function togglePack(pack: PackId): void {
-    const others = themes.filter((theme) => THEMES[theme].pack !== pack);
-    changeThemes(isOn(pack) ? others : [...others, ...themesOf(pack)]);
+  /** Tout le groupe d'un coup, ou plus rien. */
+  function toggle(group: readonly ThemeId[]): void {
+    const others = themes.filter((theme) => !group.includes(theme));
+    changeThemes(isOn(group) ? others : [...others, ...group]);
   }
 
   return (
@@ -302,87 +342,163 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
           Ajouter mes questions
         </Button>
       </Group>
-      <SimpleGrid cols={{ base: 1, xs: 2, md: 5 }} spacing="sm" mt="md">
-        {PACK_IDS.map((id: PackId): ReactElement => (
-          <UnstyledButton
-            key={id}
-            className={classes["pack"] ?? ""}
-            aria-pressed={isOn(id)}
-            style={{ "--pack": `var(--mantine-color-${PACKS[id].color}-6)` }}
-            onClick={(): void => togglePack(id)}
-          >
-            <Text fw={700}>{PACKS[id].label}</Text>
-            <Text size="sm" c="dimmed">
-              {PACKS[id].description}
-            </Text>
-          </UnstyledButton>
-        ))}
-      </SimpleGrid>
-
-      <Title order={3} size="h4" mt="xl">
-        Ça vient d&apos;où ?
-      </Title>
-      <Group mt="sm" gap="md">
-        <Tags
-          label="Origines"
-          tags={ORIGINS.map((origin) => ({
-            value: origin,
-            label: ORIGIN_LABELS[origin],
-            count: countQuestions(catalog, { themes, origins: [origin] }),
-          }))}
-          chosen={origins}
-          onChange={(origin, isChosen): void =>
-            changeOrigins(
-              isChosen
-                ? [...origins, origin]
-                : origins.filter((other) => other !== origin),
-            )
-          }
-        />
-        <Group gap="xs">
-          {ORIGIN_PRESETS.map(({ label, origins: preset }): ReactElement => (
-            <Button
-              key={label}
-              size="compact-sm"
-              variant="subtle"
-              disabled={hasSame(preset, origins)}
-              onClick={(): void => changeOrigins(preset)}
+      <Stack gap="sm" mt="md">
+        {KINDS.filter((kind) => themesIn(kind).length > 0).map((kind) => {
+          const { label, description } = CATEGORIES[kind];
+          const isOpen = isOn(themesIn(kind));
+          return (
+            <div
+              key={kind}
+              className={classes["category"]}
+              data-on={isOpen || undefined}
             >
-              {label}
-            </Button>
-          ))}
-        </Group>
-      </Group>
+              <Switch
+                size="md"
+                label={label}
+                description={description}
+                checked={isOpen}
+                classNames={{ label: classes["categoryName"] ?? "" }}
+                onChange={(): void => toggle(themesIn(kind))}
+              />
+              {isOpen && (
+                <Stack gap="sm" mt="md">
+                  {PACK_IDS.filter(
+                    (pack) =>
+                      PACKS[pack].kind === kind && themesOf(pack).length > 0,
+                  ).map((pack): ReactElement => (
+                    <div key={pack} className={classes["themes"]}>
+                      <Checkbox
+                        label={PACKS[pack].label}
+                        color={PACKS[pack].color}
+                        checked={isOn(themesOf(pack))}
+                        onChange={(): void => toggle(themesOf(pack))}
+                      />
+                      <Tags
+                        label={PACKS[pack].label}
+                        color={PACKS[pack].color}
+                        tags={themesOf(pack).map((theme) => ({
+                          value: theme,
+                          label: THEMES[theme].label,
+                          count: countQuestions(catalog, {
+                            themes: [theme],
+                            origins,
+                            periods,
+                          }),
+                        }))}
+                        chosen={themes}
+                        onChange={(theme, isChosen): void =>
+                          changeThemes(
+                            isChosen
+                              ? [...themes, theme]
+                              : themes.filter((other) => other !== theme),
+                          )
+                        }
+                      />
+                    </div>
+                  ))}
+                </Stack>
+              )}
+            </div>
+          );
+        })}
+      </Stack>
 
-      <Title order={3} size="h4" mt="xl">
-        Les thèmes
-      </Title>
-      <Stack gap="sm" mt="sm">
-        {PACK_IDS.filter(isOn).map((pack): ReactElement => (
-          <div key={pack} className={classes["themes"]}>
-            <Text size="sm" fw={600}>
-              {PACKS[pack].label}
-            </Text>
+      {hasOrigins && (
+        <>
+          <Title order={3} size="h4" mt="xl">
+            Ça vient d&apos;où ?
+          </Title>
+          <Group mt="sm" gap="md">
             <Tags
-              label={PACKS[pack].label}
-              color={PACKS[pack].color}
-              tags={themesOf(pack).map((theme) => ({
-                value: theme,
-                label: THEMES[theme].label,
-                count: countQuestions(catalog, { themes: [theme], origins }),
+              label="Origines"
+              tags={ORIGINS.map((origin) => ({
+                value: origin,
+                label: ORIGIN_LABELS[origin],
+                count: countQuestions(catalog, {
+                  themes: themes.filter(hasOrigin),
+                  origins: [origin],
+                  periods,
+                }),
               }))}
-              chosen={themes}
-              onChange={(theme, isChosen): void =>
-                changeThemes(
+              chosen={origins}
+              onChange={(origin, isChosen): void =>
+                changeOrigins(
                   isChosen
-                    ? [...themes, theme]
-                    : themes.filter((other) => other !== theme),
+                    ? [...origins, origin]
+                    : origins.filter((other) => other !== origin),
                 )
               }
             />
-          </div>
-        ))}
-      </Stack>
+            <Group gap="xs">
+              {ORIGIN_PRESETS.map(
+                ({ label, origins: preset }): ReactElement => (
+                  <Button
+                    key={label}
+                    size="compact-sm"
+                    variant="subtle"
+                    disabled={hasSame(preset, origins)}
+                    onClick={(): void => changeOrigins(preset)}
+                  >
+                    {label}
+                  </Button>
+                ),
+              )}
+            </Group>
+          </Group>
+        </>
+      )}
+
+      {hasPeriods && (
+        <>
+          <Title order={3} size="h4" mt="xl">
+            Ça date de quand ?
+          </Title>
+          <Text size="sm" c="dimmed">
+            Pour les musiques et les jeux.
+          </Text>
+          <Group mt="sm" gap="md">
+            <Tags
+              label="Périodes"
+              tags={PERIODS.map((period) => ({
+                value: String(period),
+                label: PERIOD_LABELS[period],
+                count: catalog
+                  .filter(
+                    (entry) =>
+                      entry.period === period &&
+                      isAllowed(entry, { themes, origins, periods: [period] }),
+                  )
+                  .reduce((sum, { count }) => sum + count, 0),
+              }))}
+              chosen={periods.map(String)}
+              onChange={(value, isChosen): void =>
+                changePeriods(
+                  PERIODS.filter((period) =>
+                    String(period) === value
+                      ? isChosen
+                      : periods.includes(period),
+                  ),
+                )
+              }
+            />
+            <Group gap="xs">
+              {PERIOD_PRESETS.map(
+                ({ label, periods: preset }): ReactElement => (
+                  <Button
+                    key={label}
+                    size="compact-sm"
+                    variant="subtle"
+                    disabled={hasSame(preset.map(String), periods.map(String))}
+                    onClick={(): void => changePeriods(preset)}
+                  >
+                    {label}
+                  </Button>
+                ),
+              )}
+            </Group>
+          </Group>
+        </>
+      )}
 
       <Title order={3} size="h4" mt="xl">
         Comment on joue ?
@@ -390,12 +506,19 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
       <Group mt="sm" gap="xl" align="flex-start">
         <Choice
           label="Qui répond"
-          value={settings.buzzer ? "buzzer" : "all"}
+          value={buzzer ? "buzzer" : "all"}
           data={[
             { value: "all", label: "Tout le monde" },
             { value: "buzzer", label: "Le premier qui buzze" },
           ]}
-          onChange={(value): void => change({ buzzer: value === "buzzer" })}
+          onChange={(value): void =>
+            changeSettings({
+              buzzer: value === "buzzer",
+              // Au buzzer, il faut savoir tout de suite si c'est bon.
+              answers:
+                value === "buzzer" && answers === "judged" ? "typed" : answers,
+            })
+          }
         />
         <Choice
           label="Équipes"
@@ -404,7 +527,7 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
             value: String(count),
             label: count === 0 ? "Chacun pour soi" : String(count),
           }))}
-          onChange={(value): void => change({ teams: Number(value) })}
+          onChange={(value): void => changeSettings({ teams: Number(value) })}
         />
       </Group>
       <Text size="sm" c="dimmed" mt="xs">
@@ -415,30 +538,46 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
           label="Manches"
           value={String(settings.rounds)}
           data={asChoices(ROUND_COUNTS)}
-          onChange={(value): void => change({ rounds: Number(value) })}
+          onChange={(value): void => changeSettings({ rounds: Number(value) })}
         />
         <Choice
           label="Temps par manche"
           value={String(settings.seconds)}
           data={asChoices(ROUND_SECONDS, " s")}
-          onChange={(value): void => change({ seconds: Number(value) })}
+          onChange={(value): void => changeSettings({ seconds: Number(value) })}
         />
         <Choice
           label="Pour répondre"
-          value={settings.answers}
+          value={answers}
           data={[
             { value: "choices", label: "4 choix" },
             { value: "typed", label: "Au clavier" },
+            { value: "judged", label: "L'hôte corrige" },
           ]}
-          onChange={(answers): void => change({ answers })}
+          onChange={(answers): void =>
+            changeSettings({ answers, buzzer: buzzer && answers !== "judged" })
+          }
         />
+        {themes.some((theme) => kindOf(theme) === "image") && (
+          <Choice
+            label="Pixelisation au départ"
+            value={String(settings.pixels)}
+            data={PIXEL_STARTS.map((cells, index) => ({
+              value: String(cells),
+              label: PIXEL_LABELS[index] ?? "",
+            }))}
+            onChange={(value): void =>
+              changeSettings({ pixels: Number(value) })
+            }
+          />
+        )}
         <Switch
           size="md"
           label="Jouer à distance"
           description="Image et son aussi sur les téléphones"
           checked={settings.onPhones}
           onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-            change({ onPhones: event.currentTarget.checked })
+            changeSettings({ onPhones: event.currentTarget.checked })
           }
         />
       </Group>

@@ -1,8 +1,9 @@
 "use client";
 
-import { PACKS, type MediaKind, type RoomView } from "@api/contract";
+import { PACKS, type RoomView } from "@api/contract";
 import { useEffect, useRef, type ReactElement } from "react";
 
+import { Clip } from "@/components/clip";
 import classes from "@/components/game.module.css";
 import { timeLeft, useGame } from "@/lib/game-store";
 import { drawPixels, stepAt } from "@/lib/pixel-image";
@@ -23,7 +24,11 @@ function animate(draw: () => void): () => void {
   return (): void => cancelAnimationFrame(frame);
 }
 
-function showImage(canvas: HTMLCanvasElement, url: string): () => void {
+function showImage(
+  canvas: HTMLCanvasElement,
+  url: string,
+  isWhole: boolean,
+): () => void {
   const image = new Image();
   let drawn: number | null | undefined;
   let revealedAt: number | null = null;
@@ -31,9 +36,15 @@ function showImage(canvas: HTMLCanvasElement, url: string): () => void {
   return animate((): void => {
     const room: RoomView | null = useGame.getState().room;
     if (!room || !image.complete || image.naturalWidth === 0) return;
+    if (drawn === undefined && isWhole) {
+      const ratio = image.naturalWidth / image.naturalHeight;
+      canvas.width = Math.round(IMAGE_SIZE * Math.max(1, ratio));
+      canvas.height = Math.round(canvas.width / ratio);
+      canvas.style.setProperty("--ratio", String(ratio));
+    }
     let cells: number | null;
     if (room.phase === "question") {
-      cells = stepAt(1 - timeLeft() / room.total);
+      cells = stepAt(1 - timeLeft() / room.total, room.settings.pixels);
     } else {
       revealedAt ??= performance.now();
       const progress = (performance.now() - revealedAt) / SHARPEN_MS;
@@ -80,36 +91,48 @@ function showLevels(canvas: HTMLCanvasElement): () => void {
   });
 }
 
-/** Ce qu'il faut reconnaître : une image en gros pixels, ou la musique qui joue. */
-export function Stage({
-  question,
-}: {
-  question: NonNullable<RoomView["question"]>;
-}): ReactElement {
+function Canvas({ question }: StageProps): ReactElement {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { media, pack } = question;
-  const { kind, color }: { kind: MediaKind; color: string } = PACKS[pack];
+  const { kind, color, isWhole = false } = PACKS[pack];
 
   useEffect((): (() => void) | undefined => {
     if (!canvas.current) return undefined;
     return kind === "image"
-      ? showImage(canvas.current, media)
+      ? showImage(canvas.current, media, isWhole)
       : showLevels(canvas.current);
-  }, [kind, media]);
+  }, [kind, media, isWhole]);
 
   return (
-    <div className={classes["stage"]}>
-      <canvas
-        // Un canvas neuf à chaque manche, sinon la réponse d'avant reste affichée.
-        key={media}
-        ref={canvas}
-        data-kind={kind}
-        width={IMAGE_SIZE}
-        height={kind === "image" ? IMAGE_SIZE : (IMAGE_SIZE / COLUMNS) * ROWS}
-        style={{ color: `var(--mantine-color-${color}-5)` }}
-        role="img"
-        aria-label={kind === "image" ? "Image pixelisée" : "Musique en cours"}
-      />
+    <canvas
+      ref={canvas}
+      data-kind={kind}
+      width={IMAGE_SIZE}
+      height={kind === "image" ? IMAGE_SIZE : (IMAGE_SIZE / COLUMNS) * ROWS}
+      style={{ color: `var(--mantine-color-${color}-5)` }}
+      role="img"
+      aria-label={kind === "image" ? "Image pixelisée" : "Musique en cours"}
+    />
+  );
+}
+
+type StageProps = { question: NonNullable<RoomView["question"]> };
+
+/** Ce qu'il faut reconnaître : une image, une musique ou un extrait vidéo. */
+export function Stage({ question }: StageProps): ReactElement {
+  const { media, pack, prompt } = question;
+  const { kind } = PACKS[pack];
+  // Tout neuf à chaque manche, sinon la réponse d'avant reste affichée.
+  return (
+    <div className={classes["stage"]} key={media}>
+      {kind === "video" ? (
+        <Clip question={question} />
+      ) : kind === "geo" || kind === "real" ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={media} alt={prompt} />
+      ) : (
+        <Canvas question={question} />
+      )}
     </div>
   );
 }

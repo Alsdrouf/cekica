@@ -2,15 +2,21 @@ import { randomUUID } from "node:crypto";
 
 import { Injectable } from "@nestjs/common";
 
-import type { QuestionSource } from "../contract.js";
+import { THEMES, type QuestionSource } from "../contract.js";
 import { LibraryService } from "../library/library.service.js";
+import { drawLogo } from "./logos.js";
+import { MapsService } from "./maps.service.js";
 import type { Question } from "./question.js";
+import { request } from "./request.js";
 
 export type Media = { type: string; bytes: Buffer };
+/** `answer` : quand elle dépend du tirage, comme la place du vrai logo. */
+export type LoadedMedia = { media: string; answer?: string };
 
-const HEADERS = { "User-Agent": "CekicaPartyGame/1.0" };
-const TIMEOUT_MS = 8000;
 const MAX_BYTES = 12_000_000;
+/** Le début d'une bande-annonce suffit : elle se lit sans la fin. */
+const VIDEO_BYTES = 15_000_000;
+const VIDEO_TIMEOUT_MS = 30_000;
 
 /**
  * Garde les images et les extraits en mémoire, sous un nom au hasard : l'adresse
@@ -19,10 +25,12 @@ const MAX_BYTES = 12_000_000;
 @Injectable()
 export class MediaService {
   readonly #library: LibraryService;
+  readonly #maps: MapsService;
   readonly #media = new Map<string, Media>();
 
-  constructor(library: LibraryService) {
+  constructor(library: LibraryService, maps: MapsService) {
     this.#library = library;
+    this.#maps = maps;
   }
 
   find(id: string): Media | undefined {
@@ -33,39 +41,73 @@ export class MediaService {
     this.#media.delete(id);
   }
 
-  async load({ source }: Pick<Question, "source">): Promise<string> {
-    const media = await this.read(source);
-    const id: string = randomUUID();
-    this.#media.set(id, media);
-    return id;
+  async load(question: Question): Promise<LoadedMedia> {
+    const { source } = question;
+    const [{ type, bytes, answer }] = await Promise.all([
+      this.draw(question),
+      // La carte doit être prête avant la manche.
+      source.kind === "geo" ? this.#findMap(source.map) : null,
+    ]);
+    const media: string = randomUUID();
+    this.#media.set(media, { type, bytes });
+    return answer === undefined ? { media } : { media, answer };
   }
 
-  async read(source: QuestionSource): Promise<Media> {
+  async draw({
+    source,
+    theme,
+  }: Question): Promise<Media & { answer?: string }> {
+    if (source.kind !== "logo") return this.read(source);
+    const svg = await (await request(source.url)).text();
+    const { bytes, place } = await drawLogo(svg, source.twists);
+    const media: Media = { type: "image/png", bytes };
+    const answer = place === null ? null : THEMES[theme].choices?.[place];
+    return answer ? { ...media, answer } : media;
+  }
+
+  async read(
+    source: Exclude<QuestionSource, { kind: "logo" }>,
+  ): Promise<Media> {
     if ("file" in source) {
       const file = this.#library.file(source.file);
       if (!file) throw new Error("Fichier supprimé");
       return file;
     }
+    if (source.kind === "video") return readVideo(source.url);
     const url =
-      source.kind === "image" ? source.url : await findPreview(source.track);
+      source.kind === "audio" ? await findPreview(source.track) : source.url;
     const response = await request(url);
     const type = response.headers.get("content-type") ?? "";
-    if (!type.startsWith(`${source.kind}/`)) {
+    if (!type.startsWith(source.kind === "audio" ? "audio/" : "image/")) {
       throw new Error(`Type inattendu : ${type}`);
     }
     const bytes: Buffer = Buffer.from(await response.arrayBuffer());
     if (bytes.length > MAX_BYTES) throw new Error("Fichier trop gros");
     return { type, bytes };
   }
+
+  async #findMap(id: string): Promise<void> {
+    if (!(await this.#maps.find(id))) throw new Error("Carte supprimée");
+  }
 }
 
-export async function request(url: string): Promise<Response> {
-  const response = await fetch(url, {
-    headers: HEADERS,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+async function readVideo(url: string): Promise<Media> {
+  const response = await request(url, {
+    timeout: VIDEO_TIMEOUT_MS,
+    headers: { Range: `bytes=0-${String(VIDEO_BYTES - 1)}` },
   });
-  if (!response.ok) throw new Error(`Réponse ${String(response.status)}`);
-  return response;
+  const type = response.headers.get("content-type") ?? "";
+  if (!type.startsWith("video/")) throw new Error(`Type inattendu : ${type}`);
+  // Le site a ignoré la demande et envoie tout.
+  if (
+    response.status !== 206 &&
+    Number(response.headers.get("content-length")) > VIDEO_BYTES
+  ) {
+    throw new Error("Vidéo trop grosse");
+  }
+  const bytes = Buffer.from(await response.arrayBuffer());
+  // « video/x-m4v » n'est pas connu de tous les navigateurs.
+  return { type: "video/mp4", bytes };
 }
 
 /** Les adresses des extraits Deezer expirent, il en faut une fraîche à chaque fois. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { PACKS, type RoomView } from "@api/contract";
+import { packName, type RoomView } from "@api/contract";
 import {
   Alert,
   Button,
@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, type ReactElement } from "react";
 
 import classes from "@/components/game.module.css";
+import { HostJudging } from "@/components/host-judging";
 import { HostLobby } from "@/components/host-lobby";
 import { HostPodium } from "@/components/host-podium";
 import { HostRound } from "@/components/host-round";
@@ -81,7 +82,7 @@ export function HostPage(): ReactElement {
               size="compact-md"
               variant="default"
               onClick={(): void => send({ type: "pause" })}
-              disabled={room.phase === "loading"}
+              disabled={room.phase === "loading" || room.phase === "judging"}
             >
               {room.isPaused ? "Reprendre" : "Pause"}
             </Button>
@@ -89,7 +90,7 @@ export function HostPage(): ReactElement {
               size="compact-md"
               variant="default"
               onClick={(): void => send({ type: "next" })}
-              disabled={room.phase !== "question" && room.phase !== "reveal"}
+              disabled={!["question", "reveal", "judging"].includes(room.phase)}
             >
               Suivant
             </Button>
@@ -147,7 +148,10 @@ export function HostPage(): ReactElement {
 function Place({ room }: { room: RoomView }): string {
   if (room.phase === "lobby") return "Salon";
   if (room.phase === "podium") return "Podium";
-  const label = room.question ? ` · ${PACKS[room.question.pack].label}` : "";
+  if (room.phase === "judging") {
+    return `Correction ${String(room.round)} sur ${String(room.rounds)}`;
+  }
+  const label = room.question ? ` · ${packName(room.question.pack)}` : "";
   return room.round === 0
     ? "C'est parti"
     : `Manche ${String(room.round)} sur ${String(room.rounds)}${label}`;
@@ -156,5 +160,6 @@ function Place({ room }: { room: RoomView }): string {
 function Screen({ room }: { room: RoomView }): ReactElement {
   if (room.phase === "lobby") return <HostLobby room={room} />;
   if (room.phase === "podium") return <HostPodium room={room} />;
+  if (room.phase === "judging") return <HostJudging room={room} />;
   return <HostRound room={room} />;
 }

@@ -6,6 +6,8 @@ import { SessionController } from "./admin/session.controller.js";
 import type { Config } from "./config.js";
 import { HealthController } from "./health.controller.js";
 import { LibraryService } from "./library/library.service.js";
+import { MapsController } from "./questions/maps.controller.js";
+import { MapsService } from "./questions/maps.service.js";
 import { MediaController } from "./questions/media.controller.js";
 import { MediaService } from "./questions/media.service.js";
 import { QuestionsService } from "./questions/questions.service.js";
@@ -21,6 +23,7 @@ export class AppModule {
       controllers: [
         HealthController,
         MediaController,
+        MapsController,
         SessionController,
         AdminController,
       ],
@@ -28,6 +31,7 @@ export class AppModule {
         { provide: CONFIG, useValue: config },
         LibraryService,
         AccessService,
+        MapsService,
         MediaService,
         QuestionsService,
         RoomsService,

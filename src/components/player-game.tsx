@@ -3,11 +3,13 @@
 import {
   BUZZ_LOSS,
   DOUBLE_LOSS,
-  PACKS,
+  packName,
   REACTIONS,
+  type MapView,
   type MeView,
   type PlayerView,
   type RoomView,
+  type Spot,
 } from "@api/contract";
 import {
   Alert,
@@ -29,6 +31,7 @@ import {
 
 import { Choices } from "@/components/choices";
 import classes from "@/components/game.module.css";
+import { GameMap, Pin } from "@/components/game-map";
 import { signed } from "@/components/leaderboard";
 import { PixelAvatar } from "@/components/pixel-avatar";
 import { Stage } from "@/components/stage";
@@ -93,6 +96,8 @@ function Part(props: PartProps): ReactElement {
       return <Answering {...props} />;
     case "reveal":
       return <Outcome {...props} />;
+    case "judging":
+      return <Judged {...props} />;
     case "podium":
       return <Ending {...props} />;
   }
@@ -179,7 +184,6 @@ function DoubleButton({ me, player }: PartProps): ReactElement {
 
 function GetReady(props: PartProps): ReactElement {
   const { room, me, player } = props;
-  const pack = room.question && PACKS[room.question.pack];
   return (
     <>
       <Paper withBorder className={classes["message"] ?? ""}>
@@ -188,7 +192,9 @@ function GetReady(props: PartProps): ReactElement {
             ? "Dernière manche, points doublés"
             : `Manche ${String(Math.max(1, room.round))} sur ${String(room.rounds)}`}
         </Text>
-        <Title order={1}>{pack ? pack.label : "Prépare-toi"}</Title>
+        <Title order={1}>
+          {room.question ? packName(room.question.pack) : "Prépare-toi"}
+        </Title>
         <Text>{room.question?.prompt}</Text>
       </Paper>
       {room.phase === "intro" && (me.hasDouble || player.isDoubling) && (
@@ -197,7 +203,9 @@ function GetReady(props: PartProps): ReactElement {
           <Text size="sm" c="dimmed" ta="center">
             Une fois par partie : double tes points si tu trouves, sinon tu en
             perds {DOUBLE_LOSS}.
-            {room.settings.buzzer && " Tu le gardes si tu n'as pas pu buzzer."}
+            {room.question?.map && " Sur une carte, il faut tomber tout près."}
+            {room.question?.isBuzzed &&
+              " Tu le gardes si tu n'as pas pu buzzer."}
           </Text>
         </Stack>
       )}
@@ -207,9 +215,13 @@ function GetReady(props: PartProps): ReactElement {
 
 function Answering(props: PartProps): ReactElement {
   const { room, me, player } = props;
-  const { buzzer, answers } = room.settings;
-  const isTyped: boolean = answers === "typed";
+  const { question } = room;
+  if (question?.map) return <Placing {...props} map={question.map} />;
+  const buzzer: boolean = question?.isBuzzed ?? false;
   const hasHand: boolean = !buzzer || room.buzz?.playerId === me.id;
+  const isTyped: boolean = !question?.choices;
+  // Sur deux réponses, le 50/50 donnerait la bonne.
+  const canHint: boolean = hasHand && question?.choices?.length !== 2;
   return (
     <>
       <TimeBlocks of={buzzer && hasHand ? "buzz" : "round"} />
@@ -229,8 +241,8 @@ function Answering(props: PartProps): ReactElement {
         />
       )}
       {!player.hasAnswered && !player.isOut && (
-        <SimpleGrid cols={hasHand ? 2 : 1} spacing="xs">
-          {hasHand && (
+        <SimpleGrid cols={canHint ? 2 : 1} spacing="xs">
+          {canHint && (
             <Button
               size="md"
               variant="default"
@@ -247,6 +259,62 @@ function Answering(props: PartProps): ReactElement {
         <Text ta="center" c="dimmed">
           C&apos;est noté. On attend les autres…
         </Text>
+      )}
+    </>
+  );
+}
+
+/** Géoguesser : on vise, puis on confirme. */
+function Placing({
+  map,
+  ...props
+}: PartProps & { map: MapView }): ReactElement {
+  const { room, me, player } = props;
+  const [aimed, setAimed] = useState<Spot | null>(null);
+  const spot = me.pin ?? aimed;
+  const isDone: boolean = player.hasAnswered;
+  return (
+    <>
+      <TimeBlocks of="round" />
+      {room.settings.onPhones && room.question && (
+        <div className={classes["phoneStage"]}>
+          <Stage question={room.question} />
+        </div>
+      )}
+      <div className={classes["phoneMap"]}>
+        <GameMap
+          map={map}
+          marks={
+            spot
+              ? [
+                  {
+                    id: "mine",
+                    spot,
+                    content: <Pin color="var(--mantine-color-blue-7)" />,
+                  },
+                ]
+              : []
+          }
+          {...(!isDone && { onPin: setAimed })}
+        />
+      </div>
+      {isDone ? (
+        <Text ta="center" c="dimmed">
+          C&apos;est noté. On attend les autres…
+        </Text>
+      ) : (
+        <Button
+          size="lg"
+          disabled={!aimed || room.isPaused}
+          onClick={(): void => {
+            if (aimed) send({ type: "pin", ...aimed });
+          }}
+        >
+          {aimed ? "C'est ici !" : "Touche la carte pour viser"}
+        </Button>
+      )}
+      {!isDone && (me.hasDouble || player.isDoubling) && (
+        <DoubleButton {...props} />
       )}
     </>
   );
@@ -297,6 +365,15 @@ function Typing({ room, me, player }: PartProps): ReactElement {
     setText("");
   }
 
+  if (me.wrote !== null) {
+    return (
+      <Paper withBorder className={classes["message"] ?? ""}>
+        <Title order={1}>C&apos;est noté</Title>
+        <Text>« {me.wrote} »</Text>
+        <Text c="dimmed">Verdict à la fin de la partie.</Text>
+      </Paper>
+    );
+  }
   if (player.hasAnswered) {
     return (
       <Paper withBorder className={classes["message"] ?? ""}>
@@ -334,9 +411,11 @@ function Typing({ room, me, player }: PartProps): ReactElement {
             ? me.miss.isClose
               ? `« ${me.miss.text} » : tu chauffes !`
               : `« ${me.miss.text} », non. Essaie encore.`
-            : room.settings.buzzer
-              ? "Un seul essai, mais les fautes passent."
-              : "Autant d'essais que tu veux, les fautes passent."}
+            : room.settings.answers === "judged"
+              ? "Un seul envoi. L'hôte corrige à la fin."
+              : room.question?.isBuzzed
+                ? "Un seul essai, mais les fautes passent."
+                : "Autant d'essais que tu veux, les fautes passent."}
         </Text>
         <Button type="submit" size="lg">
           Envoyer
@@ -356,11 +435,16 @@ function rankText({ teams }: RoomView, player: PlayerView): string {
 }
 
 function outcome(
-  { players, settings }: RoomView,
-  { wasRight, hasAnswered }: PlayerView,
+  { players, question, me }: RoomView,
+  { wasRight, hasAnswered, delta }: PlayerView,
 ): { title: string; mood: "right" | "wrong" | undefined } {
   if (wasRight) return { title: "Bien vu", mood: "right" };
-  if (!settings.buzzer || hasAnswered) return { title: "Raté", mood: "wrong" };
+  if (question?.map) {
+    if (me?.distance === null) return { title: "Pas de point", mood: "wrong" };
+    if (delta > 0) return { title: "Pas si loin", mood: undefined };
+  }
+  if (!question?.isBuzzed || hasAnswered)
+    return { title: "Raté", mood: "wrong" };
   const winner = players.find((player) => player.wasRight);
   return {
     title: winner ? `${winner.name} a été plus rapide` : "Personne n'a trouvé",
@@ -368,7 +452,7 @@ function outcome(
   };
 }
 
-function Outcome({ room, player }: PartProps): ReactElement {
+function Outcome({ room, me, player }: PartProps): ReactElement {
   const { delta, streak } = player;
   const { title, mood } = outcome(room, player);
   return (
@@ -386,6 +470,60 @@ function Outcome({ room, player }: PartProps): ReactElement {
         <Text>
           {rankText(room, player)}
           {streak >= 2 && `, série de ${String(streak)}`}
+        </Text>
+      </Paper>
+      {room.question?.map && room.answer?.spot && (
+        <div className={classes["phoneMap"]} data-small>
+          <GameMap
+            map={room.question.map}
+            marks={[
+              ...(me.pin
+                ? [
+                    {
+                      id: "mine",
+                      spot: me.pin,
+                      content: <Pin color="var(--mantine-color-blue-7)" />,
+                    },
+                  ]
+                : []),
+              {
+                id: "goal",
+                spot: room.answer.spot,
+                content: <Pin color="var(--mantine-color-red-7)" />,
+                isMain: true,
+              },
+            ]}
+          />
+        </div>
+      )}
+      <Reacting />
+    </>
+  );
+}
+
+/** L'hôte passe les réponses en revue. */
+function Judged({ room, player }: PartProps): ReactElement {
+  const { wrote, wasRight } = player;
+  return (
+    <>
+      <Paper
+        withBorder
+        className={classes["message"] ?? ""}
+        data-outcome={wrote === null ? undefined : wasRight ? "right" : "wrong"}
+      >
+        <Text c="dimmed" fw={600}>
+          Correction {room.round} sur {room.rounds}
+        </Text>
+        <Title order={1}>
+          {wrote === null ? "Pas de réponse" : `« ${wrote} »`}
+        </Title>
+        {wrote !== null && (
+          <Text fw={600}>
+            {wasRight ? "Validé" : "Refusé"}, pour l&apos;instant
+          </Text>
+        )}
+        <Text>
+          C&apos;était <strong>{room.answer?.text}</strong>
         </Text>
       </Paper>
       <Reacting />

@@ -1,22 +1,34 @@
-/** Combien de carrés de large, du début à la fin de la manche. */
-const STEPS: readonly number[] = [5, 6, 7, 9, 11, 13, 16, 19, 23, 28, 34, 42];
+/** L'image change douze fois, jusqu'à ce nombre de carrés de large. */
+const STEPS = 12;
+const LAST_CELLS = 42;
+/** Derrière les objets détourés : ni les clairs ni les foncés ne s'y perdent. */
+const BACKDROP = "#7d8794";
+/** En dessous, c'est un dessin en pixels : le lisser le rendrait flou. */
+const SPRITE_SIZE = 130;
 const small: { canvas: HTMLCanvasElement | null } = { canvas: null };
 
-export const stepAt = (progress: number): number =>
-  STEPS[
-    Math.min(STEPS.length - 1, Math.floor(Math.max(0, progress) * STEPS.length))
-  ] ?? 5;
-
-/** Coupe l'image en carré, plutôt vers le haut, où sont les visages. */
-function crop({
-  naturalWidth: width,
-  naturalHeight: height,
-}: HTMLImageElement): readonly [x: number, y: number, size: number] {
-  const size = Math.min(width, height);
-  return [(width - size) / 2, Math.min(height - size, height * 0.04), size];
+/** Combien de carrés de large, de `start` au début de la manche à LAST_CELLS à la fin. */
+export function stepAt(progress: number, start: number): number {
+  const step = Math.min(STEPS - 1, Math.floor(Math.max(0, progress) * STEPS));
+  return Math.round(start * (LAST_CELLS / start) ** (step / (STEPS - 1)));
 }
 
-/** `cells` à null dessine l'image nette. */
+/** La partie de l'image qui a la forme du canvas, plutôt vers le haut, où sont les visages. */
+function crop(
+  { naturalWidth, naturalHeight }: HTMLImageElement,
+  ratio: number,
+): readonly [x: number, y: number, width: number, height: number] {
+  const width = Math.min(naturalWidth, naturalHeight * ratio);
+  const height = width / ratio;
+  return [
+    (naturalWidth - width) / 2,
+    Math.min(naturalHeight - height, naturalHeight * 0.04),
+    width,
+    height,
+  ];
+}
+
+/** `cells` : la largeur en carrés d'une image carrée. À null, l'image est nette. */
 export function drawPixels(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
@@ -24,28 +36,37 @@ export function drawPixels(
 ): void {
   const context = canvas.getContext("2d");
   if (!context) return;
-  const [x, y, size] = crop(image);
-  const { width } = canvas;
-  if (cells === null || cells >= width) {
-    context.imageSmoothingEnabled = true;
-    context.drawImage(image, x, y, size, size, 0, 0, width, width);
+  const { width, height } = canvas;
+  const part = crop(image, width / height);
+  context.fillStyle = BACKDROP;
+  context.fillRect(0, 0, width, height);
+  if (cells === null || cells >= Math.min(width, height)) {
+    context.imageSmoothingEnabled =
+      Math.max(image.naturalWidth, image.naturalHeight) >= SPRITE_SIZE;
+    context.drawImage(image, ...part, 0, 0, width, height);
     return;
   }
+  // Autant de carrés en tout, quelle que soit la forme de l'image.
+  const stretch = Math.sqrt(width / height);
+  const columns = Math.max(1, Math.round(cells * stretch));
+  const rows = Math.max(1, Math.round(cells / stretch));
   // Réduit par moitiés : d'un coup, le navigateur sauterait des points de l'image.
   small.canvas ??= document.createElement("canvas");
   const draft = small.canvas;
-  let now = cells;
-  while (now * 2 <= 512) now *= 2;
-  draft.width = draft.height = now;
+  let scale = 1;
+  while (Math.max(columns, rows) * scale * 2 <= 512) scale *= 2;
+  draft.width = columns * scale;
+  draft.height = rows * scale;
   const pen = draft.getContext("2d");
   if (!pen) return;
   pen.imageSmoothingQuality = "high";
-  pen.drawImage(image, x, y, size, size, 0, 0, now, now);
-  while (now > cells) {
-    pen.globalCompositeOperation = "copy";
-    pen.drawImage(draft, 0, 0, now, now, 0, 0, now / 2, now / 2);
-    now /= 2;
+  pen.drawImage(image, ...part, 0, 0, draft.width, draft.height);
+  pen.globalCompositeOperation = "copy";
+  for (; scale > 1; scale /= 2) {
+    const w = columns * scale;
+    const h = rows * scale;
+    pen.drawImage(draft, 0, 0, w, h, 0, 0, w / 2, h / 2);
   }
   context.imageSmoothingEnabled = false;
-  context.drawImage(draft, 0, 0, cells, cells, 0, 0, width, width);
+  context.drawImage(draft, 0, 0, columns, rows, 0, 0, width, height);
 }

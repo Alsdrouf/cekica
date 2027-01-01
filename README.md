@@ -3,13 +3,21 @@
 Un party game pour jouer entre amis : l'hôte ouvre le salon sur la télé ou l'ordi, les autres
 rejoignent avec leur téléphone, par QR code ou avec un code de quatre lettres.
 
-- **Stars pixelisées** : la photo devient nette petit à petit, plus vite = plus de points.
-- **Blind tests** : films, séries et animés, jeux vidéo, gros tubes.
+- **Photo** : des stars, des jaquettes, des lieux et des objets de jeux vidéo, des affiches et
+  des personnages de séries et d'animés. L'image devient nette petit à petit, plus vite = plus de points,
+  et l'hôte choisit à quel point elle est pixelisée au départ.
+- **Musique** : films, séries et animés, jeux vidéo, gros tubes.
+- **Vidéo** : un court extrait de film, de série ou d'animé.
+- **Géoguesser** : une vue d'un jeu (Zelda, GTA, Fallout, Elden Ring, Apex, Sea of Thieves, Clair Obscur), et un
+  point à poser sur sa carte. Plus près = plus de points.
+- **Est-ce réel ?** : vraie photo ou image IA, vrai ou faux logo, et le bon logo parmi quatre.
+- **Quatre choix**, **au clavier**, ou **l'hôte corrige** : chacun écrit, et l'hôte accepte ou refuse
+  les réponses à la fin de la partie.
 - **Tout le monde répond**, ou **au buzzer** : le premier répond, et une erreur rend la main.
 - **Chacun pour soi**, ou de deux à quatre **équipes**.
 - **Au choix** : les thèmes et quatre origines (français, américain, japonais, reste du monde),
   pour jouer par exemple avec du français uniquement.
-- **Tes questions** : tes photos et tes sons, sur la page `/admin`.
+- **Tes questions** : tes photos, tes sons, tes vidéos et tes cartes, sur la page `/admin`.
 - **Quitte ou double** et **50/50** (ou un indice au clavier), une fois par partie.
 - Séries, dernière manche à points doublés, podium et récompenses.
 
@@ -36,8 +44,21 @@ réseau privé, il faut accepter.
 Un conteneur ne connaît pas l'adresse Wi-Fi de la machine : `npm run docker:prod` l'écrit dans
 `.env` avant de démarrer. Relance-le si elle change.
 
-Il faut Internet : les photos viennent de Wikipédia et les extraits de 30 secondes de Deezer,
-au moment de jouer. Le projet ne contient que leurs adresses.
+Il faut Internet : tout est lu chez la source au moment de jouer, et le projet ne contient que des
+adresses.
+
+| Quoi                                                              | D'où                                                                                            |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Stars, logos, vraies photos et IA                                 | Wikipédia et Wikimedia Commons                                                                  |
+| Musiques                                                          | Deezer, extraits de 30 secondes                                                                 |
+| Jaquettes et lieux de jeux                                        | Steam et Wikipédia                                                                              |
+| Objets de jeux                                                    | Le wiki de chaque jeu, et PokéAPI                                                               |
+| Affiches et personnages de séries                                 | [TVmaze](https://www.tvmaze.com), CC BY-SA                                                      |
+| Extraits vidéo                                                    | Apple, bandes-annonces et aperçus                                                               |
+| Cartes d'Elden Ring, Apex Legends, Sea of Thieves et Clair Obscur | [wiki.gg](https://wiki.gg), CC BY-SA                                                            |
+| Carte et vues de Zelda                                            | [Zelda Wiki](https://zeldawiki.wiki), points relevés sur [objmap](https://objmap.zeldamods.org) |
+| Cartes et vues des GTA                                            | [Grand Theft Wiki](https://www.grandtheftwiki.com)                                              |
+| Cartes et vues des Fallout                                        | [The Fallout Wiki](https://fallout.wiki)                                                        |
 
 ## Ajouter ses questions
 
@@ -48,13 +69,17 @@ dans `ADMIN_CODE`, avec au moins huit caractères.
 - **Photo** : cherche un nom, ou envoie la tienne.
 - **Son** : cherche un titre, colle un lien YouTube (son titre sert à trouver l'extrait sur
   Deezer), ou envoie un fichier et choisis les 30 secondes à garder.
+- **Vidéo** : envoie un fichier MP4 ou WebM de 60 Mo au plus, et choisis où il commence.
+- **Carte** : envoie la carte d'un jeu et une vue, puis pose le bon point.
+- **IA ou pas** : envoie une image, et dis si une IA l'a faite.
 - **Masquer** : retire une question du jeu, même une de celles d'origine.
 
 Tout est dans un seul fichier, `backend/storage/cekica.db` (`DATA_DIR` change le dossier), ou dans le
 volume Docker `storage`. Git l'ignore : copie-le pour faire une sauvegarde.
 
-Pour les questions d'origine, il y a une ligne par question dans `scripts/people.mts` (photos) et
-`scripts/music.mts` (extraits), dans la liste du bon thème et de la bonne origine, puis :
+Pour les questions d'origine, il y a une ligne par question dans les listes de `scripts/`
+(`people.mts` pour les stars, `music*.mts` pour les musiques, `games.mts`, `items.mts`, `shows.mts`,
+`videos.mts`, `places.mts` et `real.mts`), puis :
 
 ```bash
 npm run packs

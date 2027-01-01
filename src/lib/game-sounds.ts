@@ -1,5 +1,6 @@
 import { PACKS, type RoomView } from "@api/contract";
 
+import { forgetClip, loadClip } from "@/lib/clip-loader";
 import { timeLeft, useGame } from "@/lib/game-store";
 import {
   holdMusic,
@@ -36,6 +37,15 @@ export function followGame(role: "host" | "player"): () => void {
     if (phase === "intro" && music !== null) {
       loadMusic(music).catch((): void => undefined);
     }
+    // L'extrait doit être là quand la manche commence.
+    if (question && PACKS[question.pack].kind === "video") {
+      if (role === "host" || room.settings.onPhones) {
+        loadClip(question.media).catch((): void => undefined);
+      }
+    } else forgetClip();
+    if (music !== null && phase === "judging") {
+      playMusic(music, 0).catch((): void => undefined);
+    } else if (phase === "judging") stopMusic();
     // Aussi au moment de la réponse, pour qui recharge la page à ce moment-là.
     if (music !== null && (phase === "question" || before === null)) {
       if (phase === "question" || phase === "reveal") {
@@ -62,6 +72,7 @@ export function followGame(role: "host" | "player"): () => void {
       if (!room) {
         holdMusic(false);
         stopMusic();
+        forgetClip();
         return;
       }
       if (room.isPaused !== (before?.isPaused ?? false)) {
@@ -84,7 +95,10 @@ export function followGame(role: "host" | "player"): () => void {
         const answered = ({ players }: RoomView): number =>
           players.filter(({ hasAnswered }) => hasAnswered).length;
         if (room.players.length > before.players.length) sounds.join();
-        else if (!room.settings.buzzer && answered(room) > answered(before)) {
+        else if (
+          !room.question?.isBuzzed &&
+          answered(room) > answered(before)
+        ) {
           sounds.answer();
         }
       }

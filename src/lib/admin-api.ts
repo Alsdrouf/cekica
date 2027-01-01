@@ -88,13 +88,29 @@ export const admin = {
     read(call("GET", `tracks?q=${enc(text)}`)),
 } as const;
 
-/** L'image ou le son d'une question, par le serveur. */
-export function previewUrl(source: QuestionSource): string {
-  if ("file" in source) return `/api/admin/preview?file=${enc(source.file)}`;
-  return source.kind === "image"
-    ? `/api/admin/preview?url=${enc(source.url)}`
-    : `/api/admin/preview?track=${String(source.track)}`;
+/** L'image, le son ou la vidéo d'une question, par le serveur. */
+export function previewUrl(
+  source: Exclude<QuestionSource, { kind: "logo" }>,
+): string {
+  if ("file" in source) return fileUrl(source.file);
+  switch (source.kind) {
+    case "audio":
+      return `/api/admin/preview?track=${String(source.track)}`;
+    case "video":
+      return `/api/admin/preview?video=${enc(source.url)}`;
+    default:
+      return `/api/admin/preview?url=${enc(source.url)}`;
+  }
 }
+
+export const fileUrl = (file: string): string =>
+  `/api/admin/preview?file=${enc(file)}`;
+
+/** Le jeu dessine lui-même les logos. */
+export const mediaUrl = ({ id, source }: AdminQuestion): string =>
+  source.kind === "logo"
+    ? `/api/admin/questions/${enc(id)}/media`
+    : previewUrl(source);
 
 export const errorText = (error: unknown): string =>
   error instanceof Error ? error.message : "Ça n'a pas marché. Réessaie.";

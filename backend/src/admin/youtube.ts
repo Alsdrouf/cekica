@@ -1,4 +1,4 @@
-import { request } from "../questions/media.service.js";
+import { request } from "../questions/request.js";
 
 const HOSTS: ReadonlySet<string> = new Set([
   "youtube.com",

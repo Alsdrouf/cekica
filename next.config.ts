@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
   ),
   experimental: {
     optimizePackageImports: ["@mantine/core", "@mantine/hooks"],
+    // L'admin envoie des vidéos jusqu'à 60 Mo, et Next coupe à 10 sans ça.
+    proxyClientMaxBodySize: "64mb",
   },
   rewrites: () => [
     { source: "/api/:path*", destination: `${apiUrl}/api/:path*` },

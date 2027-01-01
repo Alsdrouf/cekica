@@ -7,11 +7,14 @@ const SAMPLE_RATE = 32_000;
 export const CLIP_SECONDS = 30;
 
 /** En JPEG, réduite. Le fichier perd ainsi le lieu et la date de la photo. */
-export async function shrinkPhoto(file: Blob): Promise<Blob> {
+export async function shrinkPhoto(
+  file: Blob,
+  maxSide: number = MAX_SIDE,
+): Promise<Blob> {
   const image = await createImageBitmap(file).catch((): never => {
     throw new Error("Cette image ne s'ouvre pas. Essaie en JPEG ou en PNG.");
   });
-  const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
+  const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(image.width * scale));
   canvas.height = Math.max(1, Math.round(image.height * scale));

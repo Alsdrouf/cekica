@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import type { RoomView, Settings } from "../src/contract.js";
+import { PERIODS, type RoomView, type Settings } from "../src/contract.js";
 import type { MediaService } from "../src/questions/media.service.js";
 import type { Question } from "../src/questions/question.js";
 import type { QuestionsService } from "../src/questions/questions.service.js";
@@ -15,6 +15,8 @@ const SETTINGS: Settings = {
   answers: "choices",
   buzzer: false,
   teams: 0,
+  periods: [...PERIODS],
+  pixels: 5,
   onPhones: false,
 };
 
@@ -22,6 +24,7 @@ const QUESTION: Question = {
   id: "q",
   wrong: [],
   prompt: null,
+  period: null,
   pack: "film",
   theme: "film",
   origin: "us",
@@ -32,17 +35,22 @@ const QUESTION: Question = {
 };
 
 /** Toujours la même question, dont la bonne réponse est la troisième. */
-const questions = {
-  deal: () => Array.from({ length: 9 }, () => ({ ...QUESTION })),
-  choices: () => ["Rocky", "Shrek", "Interstellar", "Drive"],
-} as unknown as QuestionsService;
+const fakeQuestions = (deck: Question[]): QuestionsService =>
+  ({
+    deal: () =>
+      Array.from({ length: 9 }, (_, index) => ({
+        ...(deck[index % deck.length] ?? QUESTION),
+      })),
+    choices: () => ["Rocky", "Shrek", "Interstellar", "Drive"],
+  }) as unknown as QuestionsService;
 const media = {
-  load: () => Promise.resolve("x"),
+  load: () => Promise.resolve({ media: "x" }),
   forget: () => undefined,
 } as unknown as MediaService;
 
 class Table {
-  readonly room = new Room("ABCD", questions, media);
+  readonly deck: Question[] = [QUESTION];
+  readonly room = new Room("ABCD", fakeQuestions(this.deck), media);
   readonly players = new Map<string, Player>();
   view!: RoomView;
   problem: string | null = null;
@@ -245,6 +253,53 @@ void describe("les modes", { concurrency: true }, () => {
     table.room.close();
   });
 
+  void test("quand l'hôte corrige, rien n'est dit avant la fin", async () => {
+    const table = new Table({ answers: "judged" }, "Ana", "Bob", "Cleo");
+    for (let round = 1; round <= 5; round++) {
+      table.room.fromHost({ type: round === 1 ? "start" : "pause" });
+      if (round > 1) table.room.fromHost({ type: "pause" });
+      await table.until(
+        (view) => view.round === round && view.phase === "question",
+      );
+      table.does("Ana", { type: "guess", text: "interstellar" });
+      table.does("Bob", { type: "guess", text: "le film de l'espace" });
+      // Un seul envoi.
+      table.does("Bob", { type: "guess", text: "interstellar" });
+      assert.equal(table.see("Bob").wasRight, false);
+      assert.equal(table.see("Ana").wasRight, false);
+      assert.equal(table.see("Ana").wrote, null);
+      assert.equal(table.view.answer, null);
+      table.room.fromHost({ type: "next" });
+    }
+    assert.equal(table.view.phase, "judging");
+    assert.equal(table.view.round, 1);
+    assert.equal(table.see("Ana").wasRight, true);
+    assert.equal(table.see("Bob").wrote, "le film de l'espace");
+    assert.equal(table.see("Bob").score, 0);
+
+    const verdict = (name: string, isRight: boolean): void =>
+      table.room.fromHost({
+        type: "verdict",
+        playerId: table.see(name).id,
+        isRight,
+      });
+    verdict("Bob", true);
+    verdict("Ana", false);
+    // Sans réponse, rien à valider.
+    verdict("Cleo", true);
+    table.room.fromHost({ type: "next" });
+    assert.equal(table.view.round, 2);
+    assert.ok(table.see("Bob").score > 0);
+    assert.equal(table.see("Ana").score, 0);
+    assert.equal(table.see("Cleo").score, 0);
+    for (let round = 2; round <= 5; round++) {
+      table.room.fromHost({ type: "next" });
+    }
+    assert.equal(table.view.phase, "podium");
+    assert.ok(table.see("Ana").score > table.see("Bob").score);
+    table.room.close();
+  });
+
   void test("replace tout le monde quand le nombre d'équipes change", () => {
     const names = ["Ana", "Bob", "Cleo", "Dan", "Eve", "Fil"];
     const table = new Table({ teams: 4 }, ...names);
@@ -260,5 +315,51 @@ void describe("les modes", { concurrency: true }, () => {
     table.room.fromHost({ type: "settings", settings: SETTINGS });
     assert.ok(table.view.players.every(({ team }) => team === null));
     assert.deepEqual(table.view.teams, []);
+  });
+
+  void test("sur une carte, plus on est près, plus on marque", async () => {
+    const place: Question = {
+      ...QUESTION,
+      pack: "carte",
+      theme: "eldenring",
+      answer: "Limgrave",
+      source: {
+        kind: "geo",
+        url: "",
+        map: "elden",
+        mapName: "Elden Ring",
+        ratio: 0.5,
+        x: 0.5,
+        y: 0.5,
+      },
+    };
+    // Ni le buzzer ni le clavier n'ont de sens ici.
+    const table = new Table(
+      { buzzer: true, answers: "judged" },
+      "Ana",
+      "Bob",
+      "Cleo",
+    );
+    table.deck.splice(0, 1, place);
+    await table.start();
+    assert.equal(table.choices(), null);
+    assert.equal(table.view.question?.isBuzzed, false);
+    assert.equal(table.view.question.map?.name, "Elden Ring");
+    table.does("Ana", BUZZ, { type: "pin", x: 0.5, y: 0.5 });
+    // Un seul essai.
+    table.does("Ana", { type: "pin", x: 0, y: 0 });
+    assert.equal(table.see("Ana").pin, null);
+    table.does("Bob", { type: "pin", x: 0.5, y: 0.9 });
+    table.does("Cleo", { type: "guess", text: "Limgrave" });
+    assert.equal(table.view.phase, "question");
+    table.does("Cleo", { type: "pin", x: 0, y: 0.5 });
+    await table.until(({ phase }) => phase === "reveal");
+    assert.deepEqual(table.view.answer?.spot, { x: 0.5, y: 0.5 });
+    assert.deepEqual(table.see("Ana").pin, { x: 0.5, y: 0.5 });
+    assert.equal(table.see("Ana").delta, 1000);
+    // La carte est deux fois plus large que haute : 0,4 en hauteur compte pour 0,2.
+    assert.equal(table.see("Bob").delta, 300);
+    assert.equal(table.see("Cleo").delta, 50);
+    table.room.close();
   });
 });

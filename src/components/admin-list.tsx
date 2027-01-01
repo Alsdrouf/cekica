@@ -2,10 +2,8 @@
 
 import {
   ORIGIN_LABELS,
-  PACK_IDS,
-  PACKS,
-  THEME_IDS,
   THEMES,
+  themeMenu,
   type AdminQuestion,
 } from "@api/contract";
 import {
@@ -19,12 +17,14 @@ import {
   Text,
   TextInput,
   Title,
+  UnstyledButton,
 } from "@mantine/core";
 import { useState, type ReactElement } from "react";
 
 import classes from "@/components/admin.module.css";
+import { ImageViewer } from "@/components/image-viewer";
 import { ListenButton } from "@/components/listen-button";
-import { admin, errorText, previewUrl } from "@/lib/admin-api";
+import { admin, errorText, mediaUrl } from "@/lib/admin-api";
 
 type Shown = "mine" | "all" | "hidden";
 const PAGE = 30;
@@ -61,6 +61,7 @@ export function AdminList({
   const [search, setSearch] = useState("");
   const [theme, setTheme] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
+  const [viewing, setViewing] = useState<string | null>(null);
   const [removing, setRemoving] = useState<AdminQuestion | null>(null);
 
   const count = (which: Shown): string =>
@@ -118,12 +119,7 @@ export function AdminList({
             aria-label="Thème"
             placeholder="Tous les thèmes"
             clearable
-            data={PACK_IDS.map((pack) => ({
-              group: PACKS[pack].label,
-              items: THEME_IDS.filter(
-                (theme) => THEMES[theme].pack === pack,
-              ).map((theme) => ({ value: theme, label: THEMES[theme].label })),
-            }))}
+            data={themeMenu()}
             value={theme}
             onChange={(next): void => {
               setTheme(next);
@@ -146,11 +142,20 @@ export function AdminList({
               className={classes["item"]}
               data-hidden={isHidden || undefined}
             >
-              {source.kind === "image" ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={previewUrl(source)} alt="" loading="lazy" />
+              {source.kind === "audio" ? (
+                <ListenButton url={mediaUrl(question)} />
               ) : (
-                <ListenButton url={previewUrl(source)} />
+                <UnstyledButton
+                  aria-label={`Agrandir ${answer}`}
+                  onClick={(): void => setViewing(id)}
+                >
+                  {source.kind === "video" ? (
+                    <span className={classes["film"]}>▶</span>
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={mediaUrl(question)} alt="" loading="lazy" />
+                  )}
+                </UnstyledButton>
               )}
               <div className={classes["words"]}>
                 <Text fw={600} truncate title={answer}>
@@ -210,6 +215,15 @@ export function AdminList({
           Voir la suite ({found.length - limit})
         </Button>
       )}
+      <ImageViewer
+        images={found.filter(({ source }) => source.kind !== "audio")}
+        shown={viewing}
+        onShow={setViewing}
+        onHide={({ id, isHidden }): void =>
+          void change(admin.hide(id, !isHidden))
+        }
+        onClose={(): void => setViewing(null)}
+      />
       <Modal
         opened={removing !== null}
         onClose={(): void => setRemoving(null)}

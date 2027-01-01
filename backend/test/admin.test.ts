@@ -173,7 +173,7 @@ void test("garde les photos et les sons, et refuse le reste", async () => {
   }
   const page = Buffer.from("<svg onload=alert(1)>");
   assert.equal((await ask("POST", "files", page)).status, 400);
-  const huge = Buffer.concat([PHOTO, Buffer.alloc(6_000_000)]);
+  const huge = Buffer.concat([PHOTO, Buffer.alloc(60_000_000)]);
   assert.equal((await ask("POST", "files", huge)).status, 413);
   assert.equal(
     (await ask("GET", "preview?url=http%3A%2F%2F127.0.0.1%2F")).status,

@@ -3,6 +3,7 @@ import type {
   ClientMessage,
   RoomView,
   ServerMessage,
+  Settings,
 } from "@api/contract";
 import { create } from "zustand";
 
@@ -72,6 +73,15 @@ export function send(message: ClientMessage): void {
   if (socket?.readyState === WebSocket.OPEN) {
     socket.send(JSON.stringify(message));
   }
+}
+
+/** Montré sans attendre le serveur : sinon, de deux clics rapides, le second annule le premier. */
+export function changeSettings(part: Partial<Settings>): void {
+  const { room } = useGame.getState();
+  if (!room) return;
+  const settings: Settings = { ...room.settings, ...part };
+  useGame.setState({ room: { ...room, settings } });
+  send({ type: "settings", settings });
 }
 
 function close(): void {

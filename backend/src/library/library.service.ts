@@ -119,6 +119,16 @@ export class LibraryService implements OnModuleDestroy {
     );
   }
 
+  /** Une carte envoyée par l'admin, si une question s'en sert encore. */
+  map(id: string): Buffer | undefined {
+    const isUsed = this.#db
+      .prepare(
+        "SELECT 1 FROM questions WHERE json_extract(body, '$.source.map') = ?",
+      )
+      .get(id);
+    return isUsed && this.file(id)?.bytes;
+  }
+
   saveFile({ type, bytes }: StoredFile): string {
     const id = randomUUID();
     this.#db
@@ -135,6 +145,9 @@ export class LibraryService implements OnModuleDestroy {
         `DELETE FROM files WHERE created_at < ? AND id NOT IN (
            SELECT json_extract(body, '$.source.file') FROM questions
            WHERE json_extract(body, '$.source.file') IS NOT NULL
+         ) AND id NOT IN (
+           SELECT json_extract(body, '$.source.map') FROM questions
+           WHERE json_extract(body, '$.source.map') IS NOT NULL
          )`,
       )
       .run(before);

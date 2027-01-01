@@ -21,7 +21,7 @@ export function PhotoPicker({
   source,
   onPick,
 }: {
-  source: QuestionSource | null;
+  source: Exclude<QuestionSource, { kind: "logo" }> | null;
   onPick: (source: QuestionSource | null, names: string[]) => void;
 }): ReactElement {
   const [found, setFound] = useState<PhotoResult[] | null>(null);

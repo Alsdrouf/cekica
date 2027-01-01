@@ -5,6 +5,8 @@ import {
   CODE_LENGTH,
   NAME_LENGTH,
   ORIGINS,
+  PERIODS,
+  PIXEL_STARTS,
   REACTIONS,
   ROUND_COUNTS,
   ROUND_SECONDS,
@@ -18,16 +20,23 @@ const key = z.string().max(64).optional();
 
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
 
-const settings = z.object({
-  themes: z.array(z.enum(THEME_IDS)).min(1).transform(unique),
-  origins: z.array(z.enum(ORIGINS)).min(1).transform(unique),
-  rounds: z.literal(ROUND_COUNTS),
-  seconds: z.literal(ROUND_SECONDS),
-  answers: z.enum(ANSWER_MODES),
-  buzzer: z.boolean(),
-  teams: z.literal(TEAM_COUNTS),
-  onPhones: z.boolean(),
-});
+const settings = z
+  .object({
+    themes: z.array(z.enum(THEME_IDS)).min(1).transform(unique),
+    origins: z.array(z.enum(ORIGINS)).min(1).transform(unique),
+    periods: z.array(z.literal(PERIODS)).min(1).transform(unique),
+    rounds: z.literal(ROUND_COUNTS),
+    seconds: z.literal(ROUND_SECONDS),
+    answers: z.enum(ANSWER_MODES),
+    buzzer: z.boolean(),
+    pixels: z.literal(PIXEL_STARTS),
+    teams: z.literal(TEAM_COUNTS),
+    onPhones: z.boolean(),
+  })
+  .transform((settings) => ({
+    ...settings,
+    buzzer: settings.buzzer && settings.answers !== "judged",
+  }));
 
 const clientMessage: z.ZodType<ClientMessage> = z.discriminatedUnion("type", [
   z.object({ type: z.literal("host"), key }),
@@ -51,11 +60,21 @@ const clientMessage: z.ZodType<ClientMessage> = z.discriminatedUnion("type", [
   z.object({ type: z.literal("kick"), playerId: z.string().max(64) }),
   z.object({ type: z.literal("shuffle") }),
   z.object({
+    type: z.literal("verdict"),
+    playerId: z.string().max(64),
+    isRight: z.boolean(),
+  }),
+  z.object({
     type: z.literal("team"),
     team: z
       .int()
       .min(0)
       .max(TEAMS.length - 1),
+  }),
+  z.object({
+    type: z.literal("pin"),
+    x: z.number().min(0).max(1),
+    y: z.number().min(0).max(1),
   }),
   z.object({ type: z.literal("buzz") }),
   z.object({ type: z.literal("choose"), choice: z.int().min(0).max(3) }),

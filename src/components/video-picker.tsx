@@ -1,0 +1,101 @@
+"use client";
+
+import type { QuestionSource } from "@api/contract";
+import { Alert, Button, FileButton, Group, Stack, Text } from "@mantine/core";
+import { useRef, useState, type ReactElement } from "react";
+
+import classes from "@/components/admin.module.css";
+import { admin, errorText, previewUrl } from "@/lib/admin-api";
+
+const MAX_BYTES = 60_000_000;
+
+/** `90` devient « 1:30 ». */
+const clockTime = (seconds: number): string =>
+  `${String(Math.floor(seconds / 60))}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+/** L'extrait que l'admin envoie, et l'endroit où il commence. */
+export function VideoPicker({
+  source,
+  onPick,
+}: {
+  source: QuestionSource | null;
+  onPick: (source: QuestionSource | null) => void;
+}): ReactElement {
+  const [isBusy, setIsBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const reset = useRef<() => void>(null);
+
+  async function send(file: File | null): Promise<void> {
+    if (!file) return;
+    setProblem(null);
+    if (file.size > MAX_BYTES) {
+      setProblem("Cette vidéo dépasse 60 Mo. Coupe-la avant de l'envoyer.");
+    } else {
+      setIsBusy(true);
+      try {
+        const id = await admin.upload(file);
+        onPick({ kind: "video", file: id, start: 0 });
+      } catch (error) {
+        setProblem(errorText(error));
+      }
+      setIsBusy(false);
+    }
+    // Pour pouvoir reprendre le même fichier.
+    reset.current?.();
+  }
+
+  if (source?.kind === "video") {
+    return (
+      <Stack gap="sm">
+        {}
+        <video
+          ref={video}
+          className={classes["large"]}
+          src={previewUrl(source)}
+          controls
+          playsInline
+          onLoadedMetadata={({ currentTarget }): void => {
+            currentTarget.currentTime = source.start;
+          }}
+        />
+        <Group justify="space-between">
+          <Text>L&apos;extrait commence à {clockTime(source.start)}</Text>
+          <Group gap="xs">
+            <Button
+              variant="light"
+              onClick={(): void =>
+                onPick({ ...source, start: video.current?.currentTime ?? 0 })
+              }
+            >
+              Commencer ici
+            </Button>
+            <Button variant="default" onClick={(): void => onPick(null)}>
+              Changer
+            </Button>
+          </Group>
+        </Group>
+      </Stack>
+    );
+  }
+  return (
+    <Stack gap="sm">
+      {problem !== null && <Alert color="red">{problem}</Alert>}
+      <Text c="dimmed">
+        En MP4 ou en WebM, jusqu&apos;à 60 Mo. Évite les passages où le titre
+        s&apos;affiche.
+      </Text>
+      <FileButton
+        resetRef={reset}
+        accept="video/mp4,video/webm"
+        onChange={(file): void => void send(file)}
+      >
+        {(props) => (
+          <Button {...props} variant="default" loading={isBusy}>
+            Envoyer ma vidéo
+          </Button>
+        )}
+      </FileButton>
+    </Stack>
+  );
+}

@@ -3,7 +3,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { NotFoundException } from "@nestjs/common";
 
 import type { PhotoResult, TrackResult, TrackSearch } from "../contract.js";
-import { request } from "../questions/media.service.js";
+import { request } from "../questions/request.js";
 import { describeVideo, readVideoId, searchesFor } from "./youtube.js";
 
 type Page = {

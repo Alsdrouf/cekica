@@ -1,20 +1,27 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  MAP_SECONDS,
+  NEAR,
   ORIGINS,
-  PACKS,
+  PERIODS,
+  questionOf,
   TEAMS,
   THEME_IDS,
+  THEMES,
   type AnswerView,
   type Award,
   type BuzzView,
   type ClientMessage,
+  type MapView,
   type MeView,
   type Phase,
   type PlayerView,
+  type QuestionSource,
   type RoomView,
   type ServerMessage,
   type Settings,
+  type Spot,
   type TeamView,
 } from "../contract.js";
 import type { MediaService } from "../questions/media.service.js";
@@ -32,7 +39,7 @@ const REVEAL_MS = 9000;
 /** Laisse voir sa réponse au dernier qui répond. */
 const ALL_ANSWERED_MS = 700;
 /** Le temps de répondre une fois qu'on a buzzé. */
-const BUZZ_MS = { choices: 8000, typed: 15_000 } as const;
+const BUZZ_MS = { choices: 8000, typed: 15_000, judged: 0 } as const;
 const REACTION_GAP_MS = 250;
 const LOAD_TRIES = 6;
 export const MAX_PLAYERS = 20;
@@ -65,6 +72,11 @@ type Turn = {
   isRight: boolean | null;
   timeLeft: number;
   miss: MeView["miss"];
+  /** Sa réponse, quand l'hôte corrige. */
+  wrote: string | null;
+  pin: Spot | null;
+  /** Entre son point et le bon, en part de la largeur de la carte. */
+  distance: number | null;
   isDoubling: boolean;
   removed: number[];
   letters: string | null;
@@ -72,19 +84,26 @@ type Turn = {
 
 type Round = {
   question: Question;
+  /** Sa place dans la partie, à partir de 1. */
+  number: number;
+  seconds: number;
   media: string;
+  answer: string;
   choices: string[] | null;
   /** Au buzzer, les choix ne se montrent qu'une fois que quelqu'un a buzzé. */
   isOpen: boolean;
   /** Choix déjà tentés au buzzer, et faux. */
   out: number[];
 };
+/** Une manche jouée, que l'hôte corrigera. */
+type Sheet = { round: Round; turns: Map<Player, Turn> };
 type PlayerMessage = Extract<
   ClientMessage,
   {
     type:
       | "choose"
       | "guess"
+      | "pin"
       | "team"
       | "buzz"
       | "double"
@@ -97,7 +116,14 @@ type HostMessage = Extract<
   ClientMessage,
   {
     type:
-      "settings" | "start" | "next" | "pause" | "lobby" | "kick" | "shuffle";
+      | "settings"
+      | "start"
+      | "next"
+      | "pause"
+      | "lobby"
+      | "kick"
+      | "shuffle"
+      | "verdict";
   }
 >;
 
@@ -106,9 +132,37 @@ const freshTurn = (): Turn => ({
   isRight: null,
   timeLeft: 0,
   miss: null,
+  wrote: null,
+  pin: null,
+  distance: null,
   isDoubling: false,
   removed: [],
   letters: null,
+});
+
+/** Une copie de ce qu'il a fait dans la manche. */
+const turnOf = ({
+  choice,
+  isRight,
+  timeLeft,
+  miss,
+  wrote,
+  pin,
+  distance,
+  isDoubling,
+  removed,
+  letters,
+}: Turn): Turn => ({
+  choice,
+  isRight,
+  timeLeft,
+  miss,
+  wrote,
+  pin,
+  distance,
+  isDoubling,
+  removed,
+  letters,
 });
 
 const freshScore = (): Pick<
@@ -132,6 +186,22 @@ const freshScore = (): Pick<
   hasHint: true,
 });
 
+/** Ce qu'on ajoute sous la réponse. */
+function detailOf(source: QuestionSource): string | null {
+  switch (source.kind) {
+    case "audio":
+      return [source.title, source.artist].filter(Boolean).join(" · ") || null;
+    case "geo":
+      return source.mapName;
+    case "logo":
+      return source.brand;
+    case "image":
+      return ("detail" in source && source.detail) || null;
+    case "video":
+      return null;
+  }
+}
+
 export class Room {
   readonly code: string;
   readonly hostKey: string = randomUUID();
@@ -151,16 +221,20 @@ export class Room {
   #settings: Settings = {
     themes: [...THEME_IDS],
     origins: [...ORIGINS],
+    periods: [...PERIODS],
     rounds: 10,
     seconds: 20,
     answers: "choices",
     buzzer: false,
+    pixels: 5,
     teams: 0,
     onPhones: false,
   };
   #round = 0;
   #current: Round | null = null;
   #deck: Question[] = [];
+  /** Ce qui reste à corriger. */
+  #sheets: Sheet[] = [];
   /** La manche suivante se charge pendant celle-ci. */
   #upcoming: Promise<Round> | null = null;
   /** Change à chaque partie, pour ignorer ce qui se charge encore pour l'ancienne. */
@@ -283,6 +357,13 @@ export class Room {
       case "shuffle":
         if (this.#phase === "lobby") this.#shuffleTeams();
         break;
+      case "verdict": {
+        const player = this.#players.find(({ id }) => id === message.playerId);
+        if (this.#phase === "judging" && player?.wrote != null) {
+          player.isRight = message.isRight;
+        }
+        break;
+      }
     }
     this.#update();
   }
@@ -295,6 +376,9 @@ export class Room {
         break;
       case "guess":
         this.#guess(player, message.text);
+        break;
+      case "pin":
+        this.#pin(player, message);
         break;
       case "team":
         if (this.#phase === "lobby" && message.team < this.#settings.teams) {
@@ -368,18 +452,22 @@ export class Room {
     for (let tries = 0; tries < LOAD_TRIES; tries++) {
       const question: Question | undefined = this.#deck.shift();
       if (!question) break;
-      const media: string | null = await this.#media
-        .load(question)
-        .catch((): null => null);
-      if (media === null) continue;
+      const loaded = await this.#media.load(question).catch((): null => null);
+      if (!loaded) continue;
+      const { seconds, answers, buzzer } = this.#settings;
+      const isMap = question.source.kind === "geo";
+      const hasChoices =
+        !isMap && (answers === "choices" || THEMES[question.theme].choices);
       return {
         question,
-        media,
-        choices:
-          this.#settings.answers === "choices"
-            ? this.#questions.choices(question, this.#settings.origins)
-            : null,
-        isOpen: !this.#settings.buzzer,
+        number: 0,
+        seconds: isMap ? Math.max(MAP_SECONDS, seconds) : seconds,
+        media: loaded.media,
+        answer: loaded.answer ?? question.answer,
+        choices: hasChoices
+          ? this.#questions.choices(question, this.#settings)
+          : null,
+        isOpen: !buzzer || isMap,
         out: [],
       };
     }
@@ -388,9 +476,9 @@ export class Room {
 
   async #nextRound(): Promise<void> {
     const game: number = this.#game;
-    const { rounds, seconds } = this.#settings;
+    const { rounds } = this.#settings;
     if (this.#round >= rounds) {
-      this.#show("podium");
+      this.#finish();
       return;
     }
     this.#stopClocks();
@@ -403,7 +491,7 @@ export class Room {
       if (game !== this.#game) return;
       // Trop d'extraits introuvables dans un petit choix de thèmes : on finit là.
       if (this.#round > 0 && this.#deck.length === 0) {
-        this.#show("podium");
+        this.#finish();
         return;
       }
       this.#host?.send({
@@ -419,23 +507,78 @@ export class Room {
       this.#media.forget(next.media);
       return;
     }
-    if (this.#current) this.#media.forget(this.#current.media);
+    if (this.#current && !this.#isKept(this.#current)) {
+      this.#media.forget(this.#current.media);
+    }
     this.#current = next;
     this.#seen.add(next.question.id);
     this.#round++;
+    next.number = this.#round;
     this.#upcoming = this.#round < rounds ? this.#load() : null;
     // L'erreur est traitée quand son tour vient.
     this.#upcoming?.catch((): void => undefined);
     for (const player of this.#players) Object.assign(player, freshTurn());
     this.#show("intro", INTRO_MS, (): void => {
-      this.#show("question", seconds * 1000, (): void => this.#reveal());
+      this.#show("question", next.seconds * 1000, (): void => this.#endRound());
       this.#endWhenAllAnswered();
     });
   }
 
+  #endRound(): void {
+    // Il n'y a rien à corriger dans un choix ou un point sur une carte.
+    const isJudged =
+      this.#settings.answers === "judged" &&
+      this.#current &&
+      !this.#current.choices &&
+      this.#current.question.source.kind !== "geo";
+    if (isJudged) this.#putAside();
+    else this.#reveal();
+  }
+
+  /** Garde les réponses pour la fin, sans rien dire à personne. */
+  #putAside(): void {
+    if (this.#current) {
+      this.#sheets.push({
+        round: this.#current,
+        turns: new Map(this.#players.map((player) => [player, turnOf(player)])),
+      });
+    }
+    void this.#nextRound();
+  }
+
+  readonly #isKept = (round: Round): boolean =>
+    this.#sheets.some((sheet) => sheet.round === round);
+
+  /** Le podium, ou d'abord les réponses à corriger. */
+  #finish(): void {
+    this.#judgeNext();
+  }
+
+  /** Remet chacun comme il était à cette manche. */
+  #judgeNext(): void {
+    const sheet = this.#sheets.shift();
+    if (!sheet) {
+      this.#round = this.#settings.rounds;
+      this.#show("podium");
+      return;
+    }
+    this.#current = sheet.round;
+    this.#round = sheet.round.number;
+    for (const player of this.#players) {
+      Object.assign(player, sheet.turns.get(player) ?? freshTurn());
+    }
+    this.#show("judging");
+  }
+
   #reveal(): void {
+    this.#score();
+    this.#show("reveal", REVEAL_MS, (): void => void this.#nextRound());
+  }
+
+  /** Compte les points de la manche. */
+  #score(): void {
     const isFinal: boolean = this.#round === this.#settings.rounds;
-    const { buzzer } = this.#settings;
+    const buzzer = this.#isBuzzed;
     for (const player of this.#players) {
       const isRight: boolean = player.isRight === true;
       const hasBuzzed: boolean = buzzer && player.isRight !== null;
@@ -454,16 +597,21 @@ export class Room {
       player.delta = player.score - before;
       if (isRight) {
         player.rightCount++;
-        player.rightMs += (1 - player.timeLeft) * this.#settings.seconds * 1000;
+        player.rightMs +=
+          (1 - player.timeLeft) * (this.#current?.seconds ?? 0) * 1000;
       }
     }
-    this.#show("reveal", REVEAL_MS, (): void => void this.#nextRound());
   }
 
   /** Le bouton « Suivant » de l'hôte. */
   #skip(): void {
-    if (this.#phase === "question") this.#reveal();
+    if (this.#phase === "question") this.#endRound();
     else if (this.#phase === "reveal") void this.#nextRound();
+    else if (this.#phase === "judging") {
+      this.#score();
+      if (this.#current) this.#media.forget(this.#current.media);
+      this.#judgeNext();
+    }
   }
 
   #show(phase: Phase, milliseconds = 0, onEnd?: () => void): void {
@@ -493,6 +641,8 @@ export class Room {
   #dropMedia(): void {
     if (this.#current) this.#media.forget(this.#current.media);
     this.#current = null;
+    for (const { round } of this.#sheets) this.#media.forget(round.media);
+    this.#sheets = [];
     this.#upcoming?.then(
       ({ media }) => this.#media.forget(media),
       (): void => undefined,
@@ -501,6 +651,13 @@ export class Room {
   }
 
   // --- Ce que font les joueurs
+
+  /** Sur une carte, chacun pose son point : personne ne buzze. */
+  get #isBuzzed(): boolean {
+    return (
+      this.#settings.buzzer && this.#current?.question.source.kind !== "geo"
+    );
+  }
 
   /** Encore dans la manche, même si un autre a la main. */
   #canPlay(player: Player): boolean {
@@ -514,15 +671,14 @@ export class Room {
 
   #canAnswer(player: Player): boolean {
     return (
-      this.#canPlay(player) &&
-      (!this.#settings.buzzer || this.#buzzer === player)
+      this.#canPlay(player) && (!this.#isBuzzed || this.#buzzer === player)
     );
   }
 
   /** Au buzzer, une erreur élimine toute l'équipe pour la manche. */
   #isOut(player: Player): boolean {
     return (
-      this.#settings.buzzer &&
+      this.#isBuzzed &&
       this.#players.some(
         ({ id, team, isRight }) =>
           isRight === false &&
@@ -532,8 +688,8 @@ export class Room {
   }
 
   #buzz(player: Player): void {
-    const { buzzer, answers } = this.#settings;
-    if (!buzzer || !this.#current || this.#buzzer) return;
+    const { answers } = this.#settings;
+    if (!this.#isBuzzed || !this.#current || this.#buzzer) return;
     if (!this.#canPlay(player)) return;
     this.#clock.pause();
     this.#buzzer = player;
@@ -555,26 +711,41 @@ export class Room {
   #answer(player: Player, isRight: boolean): void {
     player.isRight = isRight;
     player.timeLeft = this.#clock.left / this.#clock.total;
-    if (!this.#settings.buzzer) this.#endWhenAllAnswered();
+    if (!this.#isBuzzed) this.#endWhenAllAnswered();
     else if (isRight) this.#reveal();
     else this.#resumeRound();
   }
 
   #choose(player: Player, choice: number): void {
     if (!this.#current) return;
-    const { question, choices, out } = this.#current;
+    const { answer, choices, out } = this.#current;
     if (!choices || !this.#canAnswer(player)) return;
     if (player.removed.includes(choice) || out.includes(choice)) return;
     player.choice = choice;
-    const isRight = choices[choice] === question.answer;
+    const isRight = choices[choice] === answer;
     if (!isRight && this.#settings.buzzer) out.push(choice);
     this.#answer(player, isRight);
   }
 
+  #pin(player: Player, { x, y }: Spot): void {
+    const source = this.#current?.question.source;
+    if (source?.kind !== "geo" || !this.#canAnswer(player)) return;
+    player.pin = { x, y };
+    player.distance = Math.hypot(x - source.x, (y - source.y) * source.ratio);
+    this.#answer(player, player.distance <= NEAR);
+  }
+
   #guess(player: Player, text: string): void {
     if (!this.#current || this.#current.choices) return;
+    if (this.#current.question.source.kind === "geo") return;
     if (!this.#canAnswer(player)) return;
     const verdict = judge(this.#current.question, text);
+    if (this.#settings.answers === "judged") {
+      player.wrote = text;
+      // Une proposition : l'hôte a le dernier mot.
+      this.#answer(player, verdict === "right");
+      return;
+    }
     if (verdict === "right") {
       player.miss = null;
       this.#answer(player, true);
@@ -596,14 +767,16 @@ export class Room {
 
   #hint(player: Player): void {
     if (!this.#current || !player.hasHint || !this.#canAnswer(player)) return;
-    const { question, choices, out } = this.#current;
+    const { answer, question, choices, out } = this.#current;
+    // Sur deux réponses, en retirer une donnerait l'autre.
+    if (question.source.kind === "geo" || choices?.length === 2) return;
     if (!choices) {
       player.hasHint = false;
-      player.letters = firstLetters(question.answer);
+      player.letters = firstLetters(answer);
       return;
     }
     const wrong: number[] = choices.flatMap((choice, index) =>
-      choice === question.answer || out.includes(index) ? [] : [index],
+      choice === answer || out.includes(index) ? [] : [index],
     );
     // Toujours un piège de reste, donc rien à écarter s'il n'y en a plus qu'un.
     if (wrong.length < 2) return;
@@ -624,8 +797,9 @@ export class Room {
     const isDone: boolean =
       here.length > 0 &&
       here.every((player) => player.isRight !== null || this.#isOut(player));
-    // Avec trois mauvais choix tentés, il ne reste que la réponse.
-    if (isDone || (this.#current && this.#current.out.length >= 3)) {
+    // Quand tous les mauvais choix sont tentés, il ne reste que la réponse.
+    const { out, choices } = this.#current ?? { out: [], choices: null };
+    if (isDone || (choices && out.length >= choices.length - 1)) {
       this.#clock.shorten(ALL_ANSWERED_MS);
     }
   }
@@ -692,7 +866,9 @@ export class Room {
 
   #view(): Omit<RoomView, "me"> {
     const isOver: boolean =
-      this.#phase === "reveal" || this.#phase === "podium";
+      this.#phase === "reveal" ||
+      this.#phase === "judging" ||
+      this.#phase === "podium";
     return {
       code: this.code,
       phase: this.#phase,
@@ -709,8 +885,14 @@ export class Room {
         pack: this.#current.question.pack,
         prompt:
           this.#current.question.prompt ??
-          PACKS[this.#current.question.pack].question,
+          questionOf(this.#current.question.theme),
         media: `/api/media/${this.#current.media}`,
+        start:
+          this.#current.question.source.kind === "video"
+            ? this.#current.question.source.start
+            : 0,
+        map: this.#mapView(),
+        isBuzzed: this.#isBuzzed,
         // Pas avant l'heure, sinon on commence à chercher pendant l'intro.
         choices:
           (this.#phase === "question" && this.#current.isOpen) || isOver
@@ -732,6 +914,8 @@ export class Room {
         avatar: player.avatar,
         score: player.score,
         delta: isOver ? player.delta : 0,
+        wrote: this.#phase === "judging" ? player.wrote : null,
+        pin: isOver ? player.pin : null,
         streak: player.streak,
         // Le même rang à égalité.
         rank: sorted.findIndex(({ score }) => score === player.score) + 1,
@@ -779,21 +963,26 @@ export class Room {
     );
   }
 
+  #mapView(): MapView | null {
+    const source = this.#current?.question.source;
+    if (source?.kind !== "geo") return null;
+    const { map, mapName, ratio } = source;
+    return { url: `/api/maps/${map}`, name: mapName, ratio };
+  }
+
   #answerView(): AnswerView | null {
     if (!this.#current) return null;
-    const { question, choices } = this.#current;
-    const { source, answer } = question;
+    const { question, answer, choices } = this.#current;
+    const { source } = question;
     return {
       text: answer,
-      detail:
-        source.kind === "audio"
-          ? [source.title, source.artist].filter(Boolean).join(" · ") || null
-          : null,
+      detail: detailOf(source),
       choice: choices ? choices.indexOf(answer) : null,
       picks: (choices ?? []).map(
         (_, index) =>
           this.#players.filter(({ choice }) => choice === index).length,
       ),
+      spot: source.kind === "geo" ? { x: source.x, y: source.y } : null,
     };
   }
 
@@ -802,6 +991,9 @@ export class Room {
       id: player.id,
       choice: player.choice,
       miss: player.miss,
+      wrote: player.wrote,
+      pin: player.pin,
+      distance: this.#phase === "reveal" ? player.distance : null,
       hasDouble: player.hasDouble,
       hasHint: player.hasHint,
       removed: player.removed,
