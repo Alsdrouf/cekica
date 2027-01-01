@@ -5,16 +5,59 @@
     "losantos": {
       "name": "GTA V",
       "url": "https://gtwfilesie.grandtheftwiki.com/Map-GTAV-Satellite.jpg",
-      "ratio": 1.3585127860026918
+      "ratio": 1.3585127860026918,
+      "games": [
+        "GTA V",
+        "GTA 5",
+        "Grand Theft Auto V",
+        "Grand Theft Auto 5",
+        "GTA Online"
+      ]
     },
     "sanandreas": {
       "name": "GTA San Andreas",
-      "url": "https://gtwfilesie.grandtheftwiki.com/SanAndreas-GTASA-map.jpg"
+      "url": "https://gtwfilesie.grandtheftwiki.com/SanAndreas-GTASA-map.jpg",
+      "games": [
+        "GTA San Andreas",
+        "San Andreas",
+        "GTA SA",
+        "Grand Theft Auto San Andreas"
+      ]
     },
     "libertycity": {
       "name": "GTA IV",
       "url": "https://gtwfilesie.grandtheftwiki.com/LibertyCity-GTAIV-map.jpg",
-      "ratio": 0.652071259927023
+      "ratio": 0.652071259927023,
+      "games": [
+        "GTA IV",
+        "GTA 4",
+        "Grand Theft Auto IV",
+        "Grand Theft Auto 4"
+      ]
+    },
+    "libertycitytrois": {
+      "name": "GTA III",
+      "url": "https://gtwfilesie.grandtheftwiki.com/Map-GTAIII.jpg",
+      "ratio": 0.633125,
+      "near": 0.06,
+      "games": [
+        "GTA III",
+        "GTA 3",
+        "Grand Theft Auto III",
+        "Grand Theft Auto 3"
+      ]
+    },
+    "vicecity": {
+      "name": "GTA Vice City",
+      "url": "https://gtwfilesie.grandtheftwiki.com/ViceCity-GTAVC-map.gif",
+      "ratio": 1.0206521739130434,
+      "near": 0.07,
+      "games": [
+        "GTA Vice City",
+        "Vice City",
+        "GTA VC",
+        "Grand Theft Auto Vice City"
+      ]
     }
   },
   "items": [
@@ -272,6 +315,70 @@
     {"answer":"Bahama Mamas","url":"https://gtwfilesie.grandtheftwiki.com/BahamaMamas-GTAIV-exterior.jpg","map":"libertycity","x":0.3698,"y":0.5501},
     {"answer":"Beachgate","url":"https://gtwfilesie.grandtheftwiki.com/Beachgate-GTAIV-northwestwards.jpg","map":"libertycity","x":0.7143,"y":0.8956},
     {"answer":"Leaper's Bridge","url":"https://gtwfilesie.grandtheftwiki.com/Leaper%27sBridge-GTAIV.jpg","map":"libertycity","x":0.5168,"y":0.6881},
-    {"answer":"Firefly Projects","url":"https://gtwfilesie.grandtheftwiki.com/FireflyProjects-GTAIV-westwards.jpg","map":"libertycity","x":0.6681,"y":0.8312}
+    {"answer":"Firefly Projects","url":"https://gtwfilesie.grandtheftwiki.com/FireflyProjects-GTAIV-westwards.jpg","map":"libertycity","x":0.6681,"y":0.8312},
+    {"answer":"Bolt Burgers","url":"https://gtwfilesie.grandtheftwiki.com/BoltBurgers-GTAIII-BedfordPoint-exterior.jpg","map":"libertycitytrois","x":0.43,"y":0.83},
+    {"answer":"Borgnine Taxis","url":"https://gtwfilesie.grandtheftwiki.com/BorgnineTaxis-GTAIII-HQ.jpg","map":"libertycitytrois","x":0.625,"y":0.33},
+    {"answer":"The Bowlers Fist","url":"https://gtwfilesie.grandtheftwiki.com/TheBowlersFist-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.57,"y":0.46},
+    {"answer":"Capital Autos","url":"https://gtwfilesie.grandtheftwiki.com/CapitalAutos-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.668,"y":0.36},
+    {"answer":"Cheap Thrills","url":"https://gtwfilesie.grandtheftwiki.com/CheapThrills-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.57,"y":0.46},
+    {"answer":"Classic Nails","url":"https://gtwfilesie.grandtheftwiki.com/ClassicNails-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.66,"y":0.48},
+    {"answer":"Curve","url":"https://gtwfilesie.grandtheftwiki.com/Curve-GTAVCS-Downtown-exterior.jpg","map":"libertycitytrois","x":0.47,"y":0.42},
+    {"answer":"Cut","url":"https://gtwfilesie.grandtheftwiki.com/Cut-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.615,"y":0.57},
+    {"answer":"Dry Cleaning","url":"https://gtwfilesie.grandtheftwiki.com/DryCleaning-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.66,"y":0.48},
+    {"answer":"Fellas","url":"https://gtwfilesie.grandtheftwiki.com/Fellas-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.57,"y":0.46},
+    {"answer":"The Glenwood Drugstore","url":"https://gtwfilesie.grandtheftwiki.com/TheGlenwoodDrugstore-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.57,"y":0.46},
+    {"answer":"Hanpen","url":"https://gtwfilesie.grandtheftwiki.com/Hanpen-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.57,"y":0.46},
+    {"answer":"Harwood Autocrusher and Junkyard","url":"https://gtwfilesie.grandtheftwiki.com/HarwoodAutocrusher%26Junkyard-GTAIII-entrance.jpg","map":"libertycitytrois","x":0.645,"y":0.3},
+    {"answer":"Joe's Pizza","url":"https://gtwfilesie.grandtheftwiki.com/Joe%27sPizza-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.43,"y":0.83},
+    {"answer":"Joey's Garage","url":"https://gtwfilesie.grandtheftwiki.com/Joey%27sGarage-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.655,"y":0.665},
+    {"answer":"Kai Lee's Hot Sauce Company","url":"https://gtwfilesie.grandtheftwiki.com/KaiLee%27sHotSauceCompany-GTAIII-signage.jpg","map":"libertycitytrois","x":0.61,"y":0.57},
+    {"answer":"Kenji's Casino","url":"https://gtwfilesie.grandtheftwiki.com/Kenji%27sCasino-GTAIII-mainentrance.jpg","map":"libertycitytrois","x":0.495,"y":0.845},
+    {"answer":"Liberty Memorial Coliseum","url":"https://gtwfilesie.grandtheftwiki.com/LibertyMemorialColiseum-GTAIII-southwest.jpg","map":"libertycitytrois","x":0.385,"y":0.385},
+    {"answer":"Marco's Bistro","url":"https://gtwfilesie.grandtheftwiki.com/Marco%27sBistro-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.7,"y":0.49},
+    {"answer":"Mean Street Taxis","url":"https://gtwfilesie.grandtheftwiki.com/MeanStreetTaxis-GTAIII-Trentondepot-exterior.jpg","map":"libertycitytrois","x":0.64,"y":0.68},
+    {"answer":"Momma's Restaurante","url":"https://gtwfilesie.grandtheftwiki.com/Momma%27sRestaurante-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.675,"y":0.435},
+    {"answer":"Phil Cassidy's Army Surplus","url":"https://gtwfilesie.grandtheftwiki.com/Phil%27sArmySurplus-GTAIII-render.jpg","map":"libertycitytrois","x":0.423,"y":0.275},
+    {"answer":"Raffles Fish Factory","url":"https://gtwfilesie.grandtheftwiki.com/RafflesFishFactory-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.625,"y":0.59},
+    {"answer":"Roast Peking Duck","url":"https://gtwfilesie.grandtheftwiki.com/RoastPekingDuck-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.61,"y":0.57},
+    {"answer":"Seafood Co. Inc.","url":"https://gtwfilesie.grandtheftwiki.com/SeafoodCo.Inc.-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.61,"y":0.57},
+    {"answer":"Sex Club Seven","url":"https://gtwfilesie.grandtheftwiki.com/SexClubSeven-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.565,"y":0.475},
+    {"answer":"Sunshine Plumbing Distribution","url":"https://gtwfilesie.grandtheftwiki.com/SunshinePlumbingDistribution-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.61,"y":0.57},
+    {"answer":"Supa Save!","url":"https://gtwfilesie.grandtheftwiki.com/SupaSave%21-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.68,"y":0.565},
+    {"answer":"Woody's Topless Bar","url":"https://gtwfilesie.grandtheftwiki.com/Woody%27sToplessBar-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.57,"y":0.46},
+    {"answer":"XXX Mags","url":"https://gtwfilesie.grandtheftwiki.com/XXXMags-GTAIII-exterior.jpg","map":"libertycitytrois","x":0.57,"y":0.46},
+    {"answer":"El Swanko Casa","url":"https://gtwfilesie.grandtheftwiki.com/ElSwankoCasa-GTAVC-exterior.jpg","map":"vicecity","x":0.7263,"y":0.2893},
+    {"answer":"InterGlobal Studios","url":"https://gtwfilesie.grandtheftwiki.com/InterglobalStudios-GTAVC-overview.jpg","map":"vicecity","x":0.5834,"y":0.1892},
+    {"answer":"Links View Apartment","url":"https://gtwfilesie.grandtheftwiki.com/LinksViewApartment-GTAVC-exterior.jpg","map":"vicecity","x":0.6882,"y":0.3684},
+    {"answer":"North Point Mall","url":"https://gtwfilesie.grandtheftwiki.com/NorthPointMall-GTAVC-exterior.jpg","map":"vicecity","x":0.7216,"y":0.1594},
+    {"answer":"Ocean View Hospital","url":"https://gtwfilesie.grandtheftwiki.com/OceanViewHospital-GTAVC-exterior.jpg","map":"vicecity","x":0.5262,"y":0.7372},
+    {"answer":"Ocean View Hotel","url":"https://gtwfilesie.grandtheftwiki.com/OceanViewHotel-GTAVC-exterior.jpg","map":"vicecity","x":0.6549,"y":0.8387},
+    {"answer":"Print Works","url":"https://gtwfilesie.grandtheftwiki.com/PrintWorks-GTAVC-exterior.jpg","map":"vicecity","x":0.2784,"y":0.5177},
+    {"answer":"Rafael's","url":"https://gtwfilesie.grandtheftwiki.com/Rafael%27s-GTAVC-exterior.jpg","map":"vicecity","x":0.6167,"y":0.7566},
+    {"answer":"Vercetti Estate","url":"https://gtwfilesie.grandtheftwiki.com/VercettiEstate-GTAVC-exterior.jpg","map":"vicecity","x":0.4881,"y":0.6222},
+    {"answer":"Big Bills Bowls","url":"https://gtwfilesie.grandtheftwiki.com/BigBillsBowls-GTAVC-exterior.jpg","map":"vicecity","x":0.3928,"y":0.0787},
+    {"answer":"Bunch of Tools","url":"https://gtwfilesie.grandtheftwiki.com/BunchofTools-GTAVC-exterior.jpg","map":"vicecity","x":0.6072,"y":0.5998},
+    {"answer":"Kaufman Cabs","url":"https://gtwfilesie.grandtheftwiki.com/KaufmanCabs-GTAVC-exterior.jpg","map":"vicecity","x":0.307,"y":0.3863},
+    {"answer":"Malibu Club","url":"https://gtwfilesie.grandtheftwiki.com/MalibuClub-GTAVC-nighttime-exterior.jpg","map":"vicecity","x":0.7311,"y":0.4729},
+    {"answer":"The Pole Position Club","url":"https://gtwfilesie.grandtheftwiki.com/PolePosition-GTAVC-exterior.jpg","map":"vicecity","x":0.5977,"y":0.8461},
+    {"answer":"Ryton Aide","url":"https://gtwfilesie.grandtheftwiki.com/RytonAide-GTAVC-exterior.png","map":"vicecity","x":0.3594,"y":0.4774},
+    {"answer":"Screw This","url":"https://gtwfilesie.grandtheftwiki.com/ScrewThis-GTAVC-exterior.jpg","map":"vicecity","x":0.3023,"y":0.6371},
+    {"answer":"Sunshine Autos","url":"https://gtwfilesie.grandtheftwiki.com/SunshineAutos-GTAVC-exterior.jpg","map":"vicecity","x":0.307,"y":0.6864},
+    {"answer":"The Greasy Chopper","url":"https://gtwfilesie.grandtheftwiki.com/TheGreasyChopper-GTAVC-exterior.jpg","map":"vicecity","x":0.4357,"y":0.3042},
+    {"answer":"Tooled Up","url":"https://gtwfilesie.grandtheftwiki.com/TooledUp-GTAVC-exterior.jpg","map":"vicecity","x":0.7216,"y":0.1594},
+    {"answer":"Dispensary","url":"https://gtwfilesie.grandtheftwiki.com/Dispensary-GTAVC-VicePoint-exterior.jpg","map":"vicecity","x":0.7216,"y":0.1668},
+    {"answer":"Colon Hotel, Ocean Drive","url":"https://gtwfilesie.grandtheftwiki.com/ColonHotel-GTAVC-exterior.jpg","map":"vicecity","x":0.655,"y":0.75},
+    {"answer":"Dakota Hotel, Ocean Drive","url":"https://gtwfilesie.grandtheftwiki.com/DakotaHotel-GTAVC-exterior.jpg","map":"vicecity","x":0.655,"y":0.75},
+    {"answer":"Deacon Hotel, Ocean Drive","url":"https://gtwfilesie.grandtheftwiki.com/DeaconHotel-GTAVC-exterior.jpg","map":"vicecity","x":0.655,"y":0.75},
+    {"answer":"Laurence Hotel, Ocean Drive","url":"https://gtwfilesie.grandtheftwiki.com/LaurenceHotel-GTAVC-exterior.jpg","map":"vicecity","x":0.655,"y":0.75},
+    {"answer":"Russell Hotel, Ocean Drive","url":"https://gtwfilesie.grandtheftwiki.com/RussellHotel-GTAVC-exterior.jpg","map":"vicecity","x":0.655,"y":0.75},
+    {"answer":"Front Page Café, Ocean Drive","url":"https://gtwfilesie.grandtheftwiki.com/FrontPageCaf%C3%A9-GTAVC-exterior.jpg","map":"vicecity","x":0.655,"y":0.75},
+    {"answer":"Moist Palms Hotel","url":"https://gtwfilesie.grandtheftwiki.com/MoistPalmsHotel-GTAVC-exterior.jpg","map":"vicecity","x":0.4,"y":0.2},
+    {"answer":"Nene's Barber Shop","url":"https://gtwfilesie.grandtheftwiki.com/Nene%27sBarberShop-GTAVC-exterior.jpg","map":"vicecity","x":0.345,"y":0.42},
+    {"answer":"La Tradicion Cubana Cigar Factory","url":"https://gtwfilesie.grandtheftwiki.com/LaTradicionCubanaCigarFactory-GTAVC-exterior.jpg","map":"vicecity","x":0.345,"y":0.41},
+    {"answer":"Galeria Musical","url":"https://gtwfilesie.grandtheftwiki.com/GaleriaMusical-GTAVC-exterior.jpg","map":"vicecity","x":0.33,"y":0.58},
+    {"answer":"Pizza Face","url":"https://gtwfilesie.grandtheftwiki.com/PizzaFace-GTAVC-exterior.jpg","map":"vicecity","x":0.33,"y":0.58},
+    {"answer":"Vlads VCR Emporium","url":"https://gtwfilesie.grandtheftwiki.com/VladsVCREmporium-GTAVC-exterior.jpg","map":"vicecity","x":0.38,"y":0.21},
+    {"answer":"Escobar International","url":"https://gtwfilesie.grandtheftwiki.com/DMAirRockstar-GTAIII-aeroplane.jpg","map":"vicecity","x":0.2,"y":0.73},
+    {"answer":"Wayland Surfboards","url":"https://gtwfilesie.grandtheftwiki.com/WaylandSurfboards-GTAVC-exterior.jpg","map":"vicecity","x":0.64,"y":0.8}
   ]
 }

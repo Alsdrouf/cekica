@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   ANSWER_MODES,
   CODE_LENGTH,
+  GEO_MODES,
   LANGUAGES,
   NAME_LENGTH,
   ORIGINS,
@@ -34,6 +35,7 @@ const settings = z
     seconds: z.literal(ROUND_SECONDS),
     answers: z.enum(ANSWER_MODES),
     buzzer: z.boolean(),
+    geo: z.enum(GEO_MODES),
     pixels: z
       .int()
       .min(0)
@@ -84,6 +86,7 @@ const clientMessage: z.ZodType<ClientMessage> = z.discriminatedUnion("type", [
     x: z.number().min(0).max(1),
     y: z.number().min(0).max(1),
   }),
+  z.object({ type: z.literal("keep") }),
   z.object({ type: z.literal("buzz") }),
   z.object({ type: z.literal("choose"), choice: z.int().min(0).max(5) }),
   z.object({

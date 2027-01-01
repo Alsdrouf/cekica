@@ -1,0 +1,35 @@
+{
+  "name": "Enshrouded",
+  "order": 9,
+  "maps": {
+    "embervale": {
+      "name": "Enshrouded",
+      "url": "https://enshrouded.wiki.gg/images/Map-Early_Access.jpg?c742ff",
+      "near": 0.08,
+      "games": [
+        "Enshrouded"
+      ]
+    }
+  },
+  "items": [
+    {"answer":"Cinder Vault","url":"https://enshrouded.wiki.gg/images/thumb/Cinder_Vault.png/1920px-Cinder_Vault.png?d62381","map":"embervale","x":0.3608,"y":0.8814},
+    {"answer":"Lost Ancient Temple","url":"https://enshrouded.wiki.gg/images/thumb/Lost_ancient_temple1.png/1920px-Lost_ancient_temple1.png?eabc4c","map":"embervale","x":0.2962,"y":0.5379},
+    {"answer":"Longkeep","url":"https://enshrouded.wiki.gg/images/thumb/Longkeep_2k.png/1920px-Longkeep_2k.png?d752a3","map":"embervale","x":0.3556,"y":0.8626},
+    {"answer":"Saline Springs","url":"https://enshrouded.wiki.gg/images/Saline_Springs.png?18a4d0","map":"embervale","x":0.4002,"y":0.8532},
+    {"answer":"Rookmore","url":"https://enshrouded.wiki.gg/images/Rookmore.png?8dd4fc","map":"embervale","x":0.3341,"y":0.8334},
+    {"answer":"Woodgard","url":"https://enshrouded.wiki.gg/images/Woodgard.png?d76bff","map":"embervale","x":0.2999,"y":0.8103},
+    {"answer":"Ferndale","url":"https://enshrouded.wiki.gg/images/Ferndale.png?57e2c4","map":"embervale","x":0.3244,"y":0.763},
+    {"answer":"Westcott","url":"https://enshrouded.wiki.gg/images/Westcott.png?e9926f","map":"embervale","x":0.3102,"y":0.7364},
+    {"answer":"Moth's Grove","url":"https://enshrouded.wiki.gg/images/Moth%27s_Grove.png?191785","map":"embervale","x":0.3515,"y":0.7599},
+    {"answer":"Morwenna","url":"https://enshrouded.wiki.gg/images/Morwenna.png?17e3d2","map":"embervale","x":0.4306,"y":0.8802},
+    {"answer":"Netherton","url":"https://enshrouded.wiki.gg/images/Netherton.png?6571c7","map":"embervale","x":0.4419,"y":0.782},
+    {"answer":"Hillock","url":"https://enshrouded.wiki.gg/images/Hillock.png?b57139","map":"embervale","x":0.4639,"y":0.7656},
+    {"answer":"Fox Chase","url":"https://enshrouded.wiki.gg/images/FoxChase.png?d122c8","map":"embervale","x":0.546,"y":0.8873},
+    {"answer":"Fort Kelvin","url":"https://enshrouded.wiki.gg/images/Fort_Kelvin.png?bd6b81","map":"embervale","x":0.4327,"y":0.7236},
+    {"answer":"Midhollow","url":"https://enshrouded.wiki.gg/images/Midhollow.png?b565aa","map":"embervale","x":0.3967,"y":0.7877},
+    {"answer":"Peaceful Acres","url":"https://enshrouded.wiki.gg/images/Peaceful_Acres.png?d945c0","map":"embervale","x":0.2946,"y":0.8417},
+    {"answer":"Harvest Homestead","url":"https://enshrouded.wiki.gg/images/Harvest_Homestead.png?be1ec0","map":"embervale","x":0.3137,"y":0.7998},
+    {"answer":"Fenrig's Farm","url":"https://enshrouded.wiki.gg/images/FenrigsFarm.png?9aceef","map":"embervale","x":0.2756,"y":0.7501},
+    {"answer":"Wistful Fields","url":"https://enshrouded.wiki.gg/images/Wistful_Fields.png?79c382","map":"embervale","x":0.4809,"y":0.7655}
+  ]
+}

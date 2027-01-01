@@ -25,6 +25,7 @@ const SETTINGS: Settings = {
   teams: 0,
   years: ALL_YEARS,
   pixels: 1,
+  geo: "spot",
   onPhones: false,
 };
 

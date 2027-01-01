@@ -1,0 +1,58 @@
+{
+  "name": "Final Fantasy XIV",
+  "order": 13,
+  "maps": {
+    "eorzea": {
+      "name": "Final Fantasy XIV",
+      "url": "https://ffxiv.consolegameswiki.com/mediawiki/images/0/0b/Eorzea_Karte.png",
+      "ratio": 0.56298828125,
+      "near": 0.05,
+      "games": [
+        "Final Fantasy XIV",
+        "Final Fantasy 14",
+        "FF14",
+        "FFXIV"
+      ]
+    }
+  },
+  "items": [
+    {"answer":"Ala Mhigo","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/9/96/SB_Ala_Mhigo.png","map":"eorzea","x":0.79,"y":0.34},
+    {"answer":"Central Shroud","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/6/68/Central_Shroud.jpg/1920px-Central_Shroud.jpg","map":"eorzea","x":0.645,"y":0.4},
+    {"answer":"Central Thanalan","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/d/d7/Central_Thanalan.jpg/1920px-Central_Thanalan.jpg","map":"eorzea","x":0.555,"y":0.7},
+    {"answer":"Coerthas Central Highlands","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/0/05/Coerthas_Central_Highlands.jpg","map":"eorzea","x":0.52,"y":0.33},
+    {"answer":"Coerthas Western Highlands","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/c/cf/Coerthas_Western_Highlands.jpg","map":"eorzea","x":0.46,"y":0.23},
+    {"answer":"East Shroud","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/3/35/East_Shroud.jpg/1920px-East_Shroud.jpg","map":"eorzea","x":0.69,"y":0.4},
+    {"answer":"Eastern La Noscea","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/9/90/Eastern_La_Noscea.jpg/1920px-Eastern_La_Noscea.jpg","map":"eorzea","x":0.41,"y":0.58},
+    {"answer":"Eastern Thanalan","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/8/8c/Eastern_Thanalan_Zone.jpg/1920px-Eastern_Thanalan_Zone.jpg","map":"eorzea","x":0.62,"y":0.66},
+    {"answer":"Empyreum","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/6/67/Empyreum10.jpg/1920px-Empyreum10.jpg","map":"eorzea","x":0.515,"y":0.245},
+    {"answer":"Foundation","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/e/e8/Foundation.jpg/1920px-Foundation.jpg","map":"eorzea","x":0.515,"y":0.26},
+    {"answer":"Idyllshire","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/f/f9/Idyllshire.jpg/1920px-Idyllshire.jpg","map":"eorzea","x":0.355,"y":0.29},
+    {"answer":"Limsa Lominsa Lower Decks","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/3/33/ARR_Limsa_Lominsa_Lower_Decks.png","map":"eorzea","x":0.315,"y":0.62},
+    {"answer":"Limsa Lominsa Upper Decks","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/6/67/ARR_Limsa_Lominsa_Upper_Decks.png","map":"eorzea","x":0.315,"y":0.625},
+    {"answer":"Lower La Noscea","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/b/b8/Lower_La_Noscea.jpg/1920px-Lower_La_Noscea.jpg","map":"eorzea","x":0.365,"y":0.65},
+    {"answer":"Middle La Noscea","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/f/fd/Middle_La_Noscea.jpg/1920px-Middle_La_Noscea.jpg","map":"eorzea","x":0.36,"y":0.6},
+    {"answer":"Mist","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/3/3b/The_topmast1.jpg","map":"eorzea","x":0.34,"y":0.655},
+    {"answer":"Mor Dhona","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/4/4e/Mor_Dhona_Zone.jpg/1920px-Mor_Dhona_Zone.jpg","map":"eorzea","x":0.545,"y":0.5},
+    {"answer":"New Gridania","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/8/88/Adders_nest1.jpg/1920px-Adders_nest1.jpg","map":"eorzea","x":0.655,"y":0.37},
+    {"answer":"North Shroud","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/d/d5/North_Shroud.jpg/1920px-North_Shroud.jpg","map":"eorzea","x":0.63,"y":0.33},
+    {"answer":"Old Gridania","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/2/25/Old_Gridania.jpg/1920px-Old_Gridania.jpg","map":"eorzea","x":0.66,"y":0.375},
+    {"answer":"Outer La Noscea","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/9/9f/Outer_La_Noscea.jpg/1920px-Outer_La_Noscea.jpg","map":"eorzea","x":0.375,"y":0.47},
+    {"answer":"Rhalgr's Reach","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/4/40/Rhalgrs_reach_concept_art2.jpg","map":"eorzea","x":0.745,"y":0.33},
+    {"answer":"South Shroud","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/a/a1/South_Shroud.jpg/1920px-South_Shroud.jpg","map":"eorzea","x":0.67,"y":0.46},
+    {"answer":"Southern Thanalan","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/4/47/Southern_Thanalan_Zone.jpg/1920px-Southern_Thanalan_Zone.jpg","map":"eorzea","x":0.56,"y":0.85},
+    {"answer":"The Churning Mists","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/e/ed/The_Churning_Mists_Zone.jpg/1920px-The_Churning_Mists_Zone.jpg","map":"eorzea","x":0.47,"y":0.13},
+    {"answer":"The Dravanian Forelands","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/5/5f/The_Dravanian_Forelands_Zone.jpg/1920px-The_Dravanian_Forelands_Zone.jpg","map":"eorzea","x":0.42,"y":0.2},
+    {"answer":"The Dravanian Hinterlands","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/8/82/The_Dravanian_Hinterlands_Zone.jpg/1920px-The_Dravanian_Hinterlands_Zone.jpg","map":"eorzea","x":0.35,"y":0.27},
+    {"answer":"The Goblet","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/8/87/The_sultanas_breath1.jpg","map":"eorzea","x":0.545,"y":0.78},
+    {"answer":"The Lavender Beds","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/8/82/Lilly_hills1.jpg","map":"eorzea","x":0.665,"y":0.41},
+    {"answer":"The Peaks","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/6/6a/The_peaks_img1.jpg","map":"eorzea","x":0.77,"y":0.31},
+    {"answer":"The Pillars","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/f/f9/The_Pillars_Zone.jpg/1920px-The_Pillars_Zone.jpg","map":"eorzea","x":0.515,"y":0.24},
+    {"answer":"The Sea of Clouds","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/5/5c/Sea_of_Clouds_High.jpg/1920px-Sea_of_Clouds_High.jpg","map":"eorzea","x":0.53,"y":0.17},
+    {"answer":"The Waking Sands","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/e/e8/The_Waking_Sands_Exterior.jpg/1920px-The_Waking_Sands_Exterior.jpg","map":"eorzea","x":0.475,"y":0.7},
+    {"answer":"Ul'dah - Steps of Nald","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/a/ac/Ul%27dah_-_Steps_of_Nald.jpg/1920px-Ul%27dah_-_Steps_of_Nald.jpg","map":"eorzea","x":0.56,"y":0.735},
+    {"answer":"Ul'dah - Steps of Thal","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/9/98/Ul%27dah_-_Steps_of_Thal.jpg/1920px-Ul%27dah_-_Steps_of_Thal.jpg","map":"eorzea","x":0.56,"y":0.74},
+    {"answer":"Upper La Noscea","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/d/df/Upper_La_Noscea.jpg/1920px-Upper_La_Noscea.jpg","map":"eorzea","x":0.37,"y":0.53},
+    {"answer":"Western La Noscea","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/0/0d/Western_La_Noscea.jpg/1920px-Western_La_Noscea.jpg","map":"eorzea","x":0.335,"y":0.58},
+    {"answer":"Western Thanalan","origin":"jp","url":"https://ffxiv.consolegameswiki.com/mediawiki/images/thumb/8/82/Western_Thanalan_Zone.jpg/1920px-Western_Thanalan_Zone.jpg","map":"eorzea","x":0.5,"y":0.72}
+  ]
+}

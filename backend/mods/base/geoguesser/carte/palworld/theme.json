@@ -1,0 +1,31 @@
+{
+  "name": "Palworld",
+  "order": 16,
+  "maps": {
+    "palpagos": {
+      "name": "Palworld",
+      "url": "https://palworld.wiki.gg/images/World_Map.webp?76c96d",
+      "near": 0.06,
+      "games": [
+        "Palworld"
+      ]
+    }
+  },
+  "items": [
+    {"answer":"Astral Mountains","origin":"jp","url":"https://palworld.wiki.gg/images/Astral_Mountains.png?92e073","map":"palpagos","x":0.56,"y":0.18},
+    {"answer":"Autumn Rocks","origin":"jp","url":"https://palworld.wiki.gg/images/Autumn_Rocks.png?c16746","map":"palpagos","x":0.63,"y":0.445},
+    {"answer":"Deep Bamboo Thicket","origin":"jp","url":"https://palworld.wiki.gg/images/Deep_Bamboo_Thicket.png?e8ee4c","map":"palpagos","x":0.505,"y":0.404},
+    {"answer":"Feybreak Island","origin":"jp","url":"https://palworld.wiki.gg/images/thumb/Feybreak_Tower_Scenery_1.png/1920px-Feybreak_Tower_Scenery_1.png?ee279e","map":"palpagos","x":0.23,"y":0.81},
+    {"answer":"Fisherman's Point","origin":"jp","url":"https://palworld.wiki.gg/images/thumb/Fisherman_s_Village_Spawn.png/1920px-Fisherman_s_Village_Spawn.png?f7c662","map":"palpagos","x":0.46,"y":0.555},
+    {"answer":"Foot of the Astral Mountains","origin":"jp","url":"https://palworld.wiki.gg/images/Foot_of_the_Astral_Mountains.png?116eb1","map":"palpagos","x":0.58,"y":0.28},
+    {"answer":"Fort Ruins","origin":"jp","url":"https://palworld.wiki.gg/images/thumb/Fort_Ruins_Scenery_1.png/1920px-Fort_Ruins_Scenery_1.png?17e7fe","map":"palpagos","x":0.65,"y":0.46},
+    {"answer":"Frozen Coral Hill","origin":"jp","url":"https://palworld.wiki.gg/images/thumb/Frozen_Coral_Hill_Scenery_1.png/1920px-Frozen_Coral_Hill_Scenery_1.png?cbe0f8","map":"palpagos","x":0.23,"y":0.82},
+    {"answer":"Loess Plains","origin":"jp","url":"https://palworld.wiki.gg/images/thumb/Loess_Plains_Scenery_1.png/1920px-Loess_Plains_Scenery_1.png?3cb2e3","map":"palpagos","x":0.31,"y":0.76},
+    {"answer":"Marsh Island","origin":"jp","url":"https://palworld.wiki.gg/images/Marsh_Island.png?e5df87","map":"palpagos","x":0.72,"y":0.42},
+    {"answer":"Scorched Hill","origin":"jp","url":"https://palworld.wiki.gg/images/thumb/Scorched_Hill_Scenery_1.png/1920px-Scorched_Hill_Scenery_1.png?d73cf5","map":"palpagos","x":0.27,"y":0.66},
+    {"answer":"Sea Breeze Archipelago","origin":"jp","url":"https://palworld.wiki.gg/images/thumb/Sea_Breeze_Archipelago_Scenery_1.png/1920px-Sea_Breeze_Archipelago_Scenery_1.png?4ecde1","map":"palpagos","x":0.56,"y":0.51},
+    {"answer":"Snow Island","origin":"jp","url":"https://palworld.wiki.gg/images/Snow_Island.png?9bac09","map":"palpagos","x":0.58,"y":0.27},
+    {"answer":"Twilight Dunes","origin":"jp","url":"https://palworld.wiki.gg/images/Twilight_Dunes.png?adf70a","map":"palpagos","x":0.745,"y":0.2},
+    {"answer":"Windswept Hills","origin":"jp","url":"https://palworld.wiki.gg/images/Windswept_Hills.png?e70b9e","map":"palpagos","x":0.56,"y":0.45}
+  ]
+}

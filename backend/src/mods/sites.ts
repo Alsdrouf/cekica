@@ -26,6 +26,8 @@ const IMAGES: readonly string[] = [
   "wiki.factorio.com",
   "oldschool.runescape.wiki",
   "wiki.warframe.com",
+  "wiki.guildwars2.com",
+  "ffxiv.consolegameswiki.com",
   "dragon-quest.org",
   "www.poewiki.net",
   "i1.theportalwiki.net",

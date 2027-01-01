@@ -170,6 +170,8 @@ export type GeoPlace = Spot & {
   ratio: number;
   /** À quelle part de la largeur un point compte comme trouvé. Absent : NEAR. */
   near?: number;
+  /** Le nom du jeu à deviner avant de voir la carte, puis les autres qu'on accepte. */
+  games?: readonly string[];
 };
 
 /** Une retouche : chaque texte trouvé dans le SVG est remplacé par l'autre. */
@@ -276,6 +278,14 @@ export const CODE_LENGTH = 4;
 export const NEAR = 0.1;
 /** Le temps de lire une carte. */
 export const MAP_SECONDS = 30;
+/** Dans Géoguesser : seulement l'endroit, ou d'abord le nom du jeu. */
+export const GEO_MODES = ["spot", "game"] as const;
+/** Le temps de chaque étape quand il faut aussi trouver le jeu. */
+export const STEP_SECONDS = 60;
+/** Combien d'essais pour le jeu, puis pour l'endroit. */
+export const STEP_TRIES = 3;
+/** De brûlant à froid, la distance maximale d'un essai. Au-delà du dernier, c'est glacial. */
+export const HEATS = [0.03, NEAR, 0.25] as const;
 /** Perdu quand on a joué « Quitte ou double » pour rien. */
 export const DOUBLE_LOSS = 300;
 /** Perdu quand on a buzzé pour rien. */
@@ -294,6 +304,8 @@ export type Settings = {
   answers: (typeof ANSWER_MODES)[number];
   /** Le premier qui buzze répond, les autres attendent. Jamais quand l'hôte corrige. */
   buzzer: boolean;
+  /** Sans effet sur les lieux qui ne viennent pas d'un jeu. */
+  geo: (typeof GEO_MODES)[number];
   /** Sa place dans PIXEL_LEVELS. */
   pixels: number;
   /** Combien d'équipes, 0 pour jouer chacun pour soi. */
@@ -328,13 +340,36 @@ export function countQuestions(
 }
 
 /**
+ * Combien de questions chacun donne en moyenne, s'ils en donnent une chacun à leur tour tant
+ * qu'il leur en reste.
+ */
+function inTurns(
+  sizes: ReadonlyMap<string, number>,
+  wanted: number,
+): { taken: Map<string, number>; total: number } {
+  const taken = new Map<string, number>();
+  let left = wanted;
+  for (let turn = 0; left > 0; turn += 1) {
+    const open = [...sizes].filter(([, size]) => size > turn);
+    if (open.length === 0) break;
+    // Au dernier tour, le hasard choisit ceux qui passent.
+    const each = Math.min(1, left / open.length);
+    for (const [id] of open) taken.set(id, (taken.get(id) ?? 0) + each);
+    left -= each * open.length;
+  }
+  return { taken, total: wanted - left };
+}
+
+/**
  * La part de la partie, de 0 à 1, que chaque thème prendra en moyenne. Le serveur prend une
  * question par thème du haut à chaque tour, quelle que soit sa taille, tant qu'il lui en reste.
- * Dedans, chaque sous-thème vient selon son nombre de questions.
+ * Dedans, chaque sous-thème vient selon son nombre de questions, sauf dans Géoguesser où les jeux
+ * passent aussi chacun à leur tour : on y cherche quel jeu c'est.
  */
 export function sharesOf(
   catalog: readonly CatalogEntry[],
-  themes: readonly Pick<Theme, "id" | "root">[],
+  themes: readonly (Pick<Theme, "id" | "root"> &
+    Partial<Pick<Theme, "kind">>)[],
   settings: Filters & Pick<Settings, "rounds">,
 ): Map<string, number> {
   const roots = new Map(themes.map(({ id, root }) => [id, root]));
@@ -346,22 +381,25 @@ export function sharesOf(
     counts.set(entry.theme, (counts.get(entry.theme) ?? 0) + entry.count);
     sizes.set(root, (sizes.get(root) ?? 0) + entry.count);
   }
-  const taken = new Map<string, number>();
-  let left = settings.rounds;
-  for (let turn = 0; left > 0; turn += 1) {
-    const open = [...sizes].filter(([, size]) => size > turn);
-    if (open.length === 0) break;
-    // Au dernier tour, le hasard choisit les thèmes qui passent.
-    const each = Math.min(1, left / open.length);
-    for (const [root] of open) taken.set(root, (taken.get(root) ?? 0) + each);
-    left -= each * open.length;
-  }
-  const total = settings.rounds - left;
+  const { taken, total } = inTurns(sizes, settings.rounds);
+  const places = new Set(
+    themes.flatMap(({ root, kind }) => (kind === "geo" ? [root] : [])),
+  );
   return new Map(
-    [...counts].map(([id, count]) => {
-      const root = roots.get(id) ?? id;
-      const share = (taken.get(root) ?? 0) / total;
-      return [id, (share * count) / (sizes.get(root) ?? count)];
+    [...sizes].flatMap(([root, size]) => {
+      const share = taken.get(root) ?? 0;
+      const inside = [...counts].filter(([id]) => roots.get(id) === root);
+      if (places.has(root)) {
+        const games = inTurns(new Map(inside), share).taken;
+        return inside.map(([id]): [string, number] => [
+          id,
+          (games.get(id) ?? 0) / total,
+        ]);
+      }
+      return inside.map(([id, count]): [string, number] => [
+        id,
+        (share * count) / size / total,
+      ]);
     }),
   );
 }
@@ -432,6 +470,8 @@ export type QuestionView = {
   start: number;
   /** La carte où poser son point, dans Géoguesser. */
   map: MapView | null;
+  /** L'étape, quand il faut trouver le jeu puis l'endroit. La carte vient avec la deuxième. */
+  step: (typeof GEO_MODES)[number] | null;
   /** Vrai s'il faut buzzer pour répondre. */
   isBuzzed: boolean;
   choices: string[] | null;
@@ -475,6 +515,12 @@ export type MeView = {
   pin: Spot | null;
   /** À quelle part de la carte il est tombé. Null avant la réponse. */
   distance: number | null;
+  /** Ce qui lui reste d'essais, quand ils sont comptés. */
+  tries: number | null;
+  /** S'il a trouvé le jeu. Null tant qu'il cherche. */
+  foundGame: boolean | null;
+  /** Son dernier essai sur la carte : sa place dans HEATS, ou après. */
+  heat: number | null;
   hasDouble: boolean;
   hasHint: boolean;
   /** Choix écartés par l'indice. */
@@ -545,8 +591,10 @@ export type ClientMessage =
   | { type: "choose"; choice: number }
   | { type: "guess"; text: string }
   | { type: "team"; team: number }
-  /** Son point sur la carte. Il ne peut plus en changer. */
+  /** Son point sur la carte. Il ne peut plus en changer, sauf s'il a plusieurs essais. */
   | ({ type: "pin" } & Spot)
+  /** S'arrête au meilleur de ses points, sans prendre les essais qui restent. */
+  | { type: "keep" }
   | { type: "buzz" }
   | { type: "double" }
   | { type: "hint" }

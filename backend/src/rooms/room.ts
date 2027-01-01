@@ -2,10 +2,13 @@ import { randomUUID } from "node:crypto";
 
 import {
   ALL_YEARS,
+  HEATS,
   MAP_SECONDS,
   NEAR,
   ORIGINS,
   pathOf,
+  STEP_SECONDS,
+  STEP_TRIES,
   TEAMS,
   type AllyView,
   type AnswerView,
@@ -34,7 +37,7 @@ import {
 } from "../questions/questions.service.js";
 import { firstLetters, judge } from "../questions/text.js";
 import { Clock } from "./clock.js";
-import { points } from "./score.js";
+import { gamePoints, points, spotPoints } from "./score.js";
 
 const INTRO_MS = 4000;
 const REVEAL_MS = 9000;
@@ -82,6 +85,13 @@ type Turn = {
   isDoubling: boolean;
   removed: number[];
   letters: string | null;
+  /** Essais pris à cette étape. */
+  tries: number;
+  foundGame: boolean | null;
+  heat: number | null;
+  /** Gagné pour le jeu et pour l'endroit. */
+  forGame: number;
+  forSpot: number;
 };
 
 type Round = {
@@ -97,6 +107,8 @@ type Round = {
   isOpen: boolean;
   /** Choix déjà tentés au buzzer, et faux. */
   out: number[];
+  /** Null quand il n'y a qu'une chose à trouver. */
+  step: Settings["geo"] | null;
 };
 /** Une manche jouée, que l'hôte corrigera. */
 type Sheet = { round: Round; turns: Map<Player, Turn> };
@@ -107,6 +119,7 @@ type PlayerMessage = Extract<
       | "choose"
       | "guess"
       | "pin"
+      | "keep"
       | "team"
       | "buzz"
       | "double"
@@ -141,6 +154,11 @@ const freshTurn = (): Turn => ({
   isDoubling: false,
   removed: [],
   letters: null,
+  tries: 0,
+  foundGame: null,
+  heat: null,
+  forGame: 0,
+  forSpot: 0,
 });
 
 /** Une copie de ce qu'il a fait dans la manche. */
@@ -155,6 +173,11 @@ const turnOf = ({
   isDoubling,
   removed,
   letters,
+  tries,
+  foundGame,
+  heat,
+  forGame,
+  forSpot,
 }: Turn): Turn => ({
   choice,
   isRight,
@@ -166,6 +189,11 @@ const turnOf = ({
   isDoubling,
   removed,
   letters,
+  tries,
+  foundGame,
+  heat,
+  forGame,
+  forSpot,
 });
 
 const freshScore = (): Pick<
@@ -230,6 +258,7 @@ export class Room {
     seconds: 20,
     answers: "choices",
     buzzer: false,
+    geo: "game",
     pixels: 1,
     teams: 0,
     onPhones: false,
@@ -411,6 +440,11 @@ export class Room {
       case "pin":
         this.#pin(player, message);
         break;
+      case "keep":
+        if (this.#current?.step === "spot" && player.pin) {
+          this.#settleSpot(player);
+        }
+        break;
       case "team":
         if (this.#phase === "lobby" && message.team < this.#settings.teams) {
           player.team = message.team;
@@ -492,14 +526,20 @@ export class Room {
       if (!question) break;
       const loaded = await this.#media.load(question).catch((): null => null);
       if (!loaded) continue;
-      const { seconds, answers, buzzer } = this.#settings;
-      const isMap = question.source.kind === "geo";
+      const { seconds, answers, buzzer, geo } = this.#settings;
+      const { source } = question;
+      const isMap = source.kind === "geo";
+      const hasSteps = isMap && geo === "game" && source.games !== undefined;
       const hasChoices =
         !isMap && (answers === "choices" || question.in.choices);
       return {
         question,
         number: 0,
-        seconds: isMap ? Math.max(MAP_SECONDS, seconds) : seconds,
+        seconds: hasSteps
+          ? STEP_SECONDS
+          : isMap
+            ? Math.max(MAP_SECONDS, seconds)
+            : seconds,
         media: loaded.media,
         tiles: loaded.tiles,
         answer: this.#say(question, loaded.answer ?? question.answer),
@@ -508,6 +548,7 @@ export class Room {
           : null,
         isOpen: !buzzer || isMap,
         out: [],
+        step: hasSteps ? "game" : null,
       };
     }
     throw new Error("Aucune question ne se charge.");
@@ -558,16 +599,36 @@ export class Room {
     this.#upcoming?.catch((): void => undefined);
     for (const player of this.#players) Object.assign(player, freshTurn());
     this.#show("intro", INTRO_MS, (): void => {
-      this.#show("question", next.seconds * 1000, (): void => this.#endRound());
-      this.#clock.notify(
-        next.question.hints.map(({ at }) => at),
-        (): void => this.#update(),
-      );
+      this.#ask(next);
       this.#endWhenAllAnswered();
     });
   }
 
+  #ask(round: Round): void {
+    this.#show("question", round.seconds * 1000, (): void => this.#endRound());
+    this.#clock.notify(
+      round.question.hints.map(({ at }) => at),
+      (): void => this.#update(),
+    );
+  }
+
+  /** Le jeu est connu de tous : la carte se montre, et le temps repart. */
+  #askSpot(round: Round): void {
+    round.step = "spot";
+    for (const player of this.#players) {
+      player.foundGame ??= false;
+      player.tries = 0;
+      player.miss = null;
+      player.letters = null;
+    }
+    this.#ask(round);
+  }
+
   #endRound(): void {
+    if (this.#current?.step === "game") {
+      this.#askSpot(this.#current);
+      return;
+    }
     // Il n'y a rien à corriger dans un choix ou un point sur une carte.
     const isJudged =
       this.#settings.answers === "judged" &&
@@ -614,6 +675,14 @@ export class Room {
   }
 
   #reveal(): void {
+    // Un point posé compte, même sans avoir pris tous ses essais.
+    if (this.#current?.step === "spot") {
+      for (const player of this.#players) {
+        if (player.isRight === null && player.distance !== null) {
+          player.isRight = player.distance <= NEAR;
+        }
+      }
+    }
     this.#score();
     this.#show("reveal", REVEAL_MS, (): void => void this.#nextRound());
   }
@@ -635,7 +704,14 @@ export class Room {
       const before: number = player.score;
       player.score = Math.max(
         0,
-        before + points({ ...player, isRight, isFinal, hasBuzzed }),
+        before +
+          points({
+            ...player,
+            isRight,
+            isFinal,
+            hasBuzzed,
+            steps: this.#current?.step ? player.forGame + player.forSpot : null,
+          }),
       );
       player.delta = player.score - before;
       if (isRight) {
@@ -772,17 +848,61 @@ export class Room {
 
   #pin(player: Player, { x, y }: Spot): void {
     const source = this.#current?.question.source;
+    const step = this.#current?.step ?? null;
     if (source?.kind !== "geo" || !this.#canAnswer(player)) return;
-    player.pin = { x, y };
+    if (step === "game") return;
     const { ratio, near = NEAR } = source;
     // Ramenée à NEAR : mille kilomètres sont peu de chose sur une carte du monde.
-    player.distance =
+    const distance =
       (Math.hypot(x - source.x, (y - source.y) * ratio) * NEAR) / near;
+    if (step === null) {
+      player.pin = { x, y };
+      player.distance = distance;
+      this.#answer(player, distance <= NEAR);
+      return;
+    }
+    player.tries++;
+    const won = spotPoints(distance, player.tries);
+    // Un essai de plus ne fait jamais perdre.
+    if (player.pin === null || won > player.forSpot) {
+      player.pin = { x, y };
+      player.distance = distance;
+      player.forSpot = won;
+    }
+    const heat = HEATS.findIndex((most) => distance <= most);
+    player.heat = heat === -1 ? HEATS.length : heat;
+    if (player.tries >= STEP_TRIES) this.#settleSpot(player);
+  }
+
+  #settleSpot(player: Player): void {
+    if (player.distance === null || !this.#canAnswer(player)) return;
     this.#answer(player, player.distance <= NEAR);
+  }
+
+  #guessGame(player: Player, text: string, question: Question): void {
+    const { source } = question;
+    if (source.kind !== "geo" || !source.games) return;
+    if (!this.#canAnswer(player) || player.foundGame !== null) return;
+    const [answer = "", ...aliases] = source.games;
+    const verdict = judge({ ...question, answer, aliases, wrong: [] }, text);
+    player.tries++;
+    if (verdict === "right") {
+      player.miss = null;
+      player.foundGame = true;
+      player.forGame = gamePoints(player.tries);
+    } else {
+      player.miss = { text, isClose: verdict === "close" };
+      if (player.tries >= STEP_TRIES) player.foundGame = false;
+    }
+    this.#endWhenAllAnswered();
   }
 
   #guess(player: Player, text: string): void {
     if (!this.#current || this.#current.choices) return;
+    if (this.#current.step === "game") {
+      this.#guessGame(player, text, this.#current.question);
+      return;
+    }
     if (this.#current.question.source.kind === "geo") return;
     if (!this.#canAnswer(player)) return;
     const verdict = judge(this.#current.question, text);
@@ -813,7 +933,13 @@ export class Room {
 
   #hint(player: Player): void {
     if (!this.#current || !player.hasHint || !this.#canAnswer(player)) return;
-    const { answer, question, choices, out } = this.#current;
+    const { answer, question, choices, out, step } = this.#current;
+    if (step === "game" && question.source.kind === "geo") {
+      if (player.foundGame !== null) return;
+      player.hasHint = false;
+      player.letters = firstLetters(question.source.games?.[0] ?? "");
+      return;
+    }
     // Sur deux réponses, en retirer une donnerait l'autre.
     if (question.source.kind === "geo" || choices?.length === 2) return;
     if (!choices) {
@@ -842,12 +968,19 @@ export class Room {
     const here: Player[] = this.#players.filter(({ connection }) => connection);
     const isDone: boolean =
       here.length > 0 &&
-      here.every((player) => player.isRight !== null || this.#isOut(player));
+      here.every((player) => this.#hasAnswered(player) || this.#isOut(player));
     // Quand tous les mauvais choix sont tentés, il ne reste que la réponse.
     const { out, choices } = this.#current ?? { out: [], choices: null };
     if (isDone || (choices && out.length >= choices.length - 1)) {
       this.#clock.shorten(ALL_ANSWERED_MS);
     }
+  }
+
+  /** Il n'a plus rien à faire à cette étape. */
+  #hasAnswered({ isRight, foundGame }: Player): boolean {
+    return this.#current?.step === "game"
+      ? foundGame !== null
+      : isRight !== null;
   }
 
   #kick(player: Player): void {
@@ -917,13 +1050,17 @@ export class Room {
 
   #prompt(question: Question): string {
     const { prompt, source, in: theme } = question;
+    if (this.#current?.step === "game") {
+      return this.#say(question, "C'est quel jeu ?");
+    }
     // Un quiz commence quand on lit la question.
     const isEarly = source.kind === "quiz" && this.#phase === "intro";
     return this.#say(question, (isEarly ? null : prompt) ?? theme.question);
   }
 
   #hints(question: Question): string[] {
-    if (this.#phase !== "question") return [];
+    // Ceux d'un lieu parlent du lieu.
+    if (this.#phase !== "question" || this.#current?.step === "game") return [];
     const { left, total } = this.#clock;
     // Le minuteur sonne parfois un peu en avance.
     const elapsed = (1 - left / total) * 100 + 0.5;
@@ -959,6 +1096,7 @@ export class Room {
             ? this.#current.question.source.start
             : 0,
         map: this.#mapView(),
+        step: this.#current.step,
         isBuzzed: this.#isBuzzed,
         // Pas avant l'heure, sinon on commence à chercher pendant l'intro.
         choices:
@@ -993,7 +1131,7 @@ export class Room {
         streak: player.streak,
         // Le même rang à égalité.
         rank: sorted.findIndex(({ score }) => score === player.score) + 1,
-        hasAnswered: player.isRight !== null,
+        hasAnswered: this.#hasAnswered(player),
         wasRight: isOver && player.isRight === true,
         isDoubling: player.isDoubling,
         isConnected: player.connection !== null,
@@ -1039,7 +1177,8 @@ export class Room {
 
   #mapView(): MapView | null {
     const source = this.#current?.question.source;
-    if (source?.kind !== "geo") return null;
+    // La carte donnerait le jeu.
+    if (source?.kind !== "geo" || this.#current?.step === "game") return null;
     const { map, mapName, ratio } = source;
     return {
       url: `/api/maps/${map}`,
@@ -1089,6 +1228,12 @@ export class Room {
       wrote: player.wrote,
       pin: player.pin,
       distance: this.#phase === "reveal" ? player.distance : null,
+      tries:
+        this.#current?.step && this.#phase === "question"
+          ? STEP_TRIES - player.tries
+          : null,
+      foundGame: player.foundGame,
+      heat: player.heat,
       hasDouble: player.hasDouble,
       hasHint: player.hasHint,
       removed: player.removed,

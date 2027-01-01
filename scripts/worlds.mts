@@ -1,6 +1,6 @@
 import type { MapId } from "./themes.mts";
 
-type World = {
+export type World = {
   map: MapId;
   /** Le début de toutes les adresses. */
   base: string;

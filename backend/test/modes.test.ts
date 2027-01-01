@@ -23,6 +23,7 @@ const SETTINGS: Settings = {
   teams: 0,
   years: ALL_YEARS,
   pixels: 1,
+  geo: "spot",
   onPhones: false,
 };
 
@@ -360,6 +361,61 @@ void describe("les modes", { concurrency: true }, () => {
     table.room.fromHost({ type: "settings", settings: SETTINGS });
     assert.ok(table.view.players.every(({ team }) => team === null));
     assert.deepEqual(table.view.teams, []);
+  });
+
+  void test("fait deviner le jeu, puis l'endroit", async () => {
+    const place: Question = {
+      ...QUESTION,
+      in: { ...FILM, kind: "geo" },
+      theme: "eldenring",
+      answer: "Limgrave",
+      source: {
+        kind: "geo",
+        url: "",
+        map: "elden",
+        mapName: "Elden Ring",
+        ratio: 1,
+        x: 0.5,
+        y: 0.5,
+        games: ["Elden Ring", "ER"],
+      },
+    };
+    const table = new Table({ geo: "game" }, "Ana", "Bob");
+    table.deck.splice(0, 1, place);
+    await table.start();
+    const me = (name: string): RoomView["me"] =>
+      table.phones.get(name)?.me ?? null;
+    const guess = (text: string) => ({ type: "guess", text }) as const;
+    assert.equal(table.view.question?.step, "game");
+    // Rien ne doit trahir le jeu.
+    assert.ok(!JSON.stringify(table.phones.get("Ana")).includes("Elden"));
+    table.does("Ana", { type: "pin", x: 0.5, y: 0.5 }, guess("elden rign"));
+    assert.equal(me("Ana")?.foundGame, true);
+    assert.equal(me("Ana")?.pin, null);
+    table.does("Bob", guess("Skyrim"), guess("Zelda"));
+    assert.equal(me("Bob")?.tries, 1);
+    table.does("Bob", guess("Doom"), guess("Elden Ring"));
+    assert.equal(me("Bob")?.foundGame, false);
+    await table.until(({ question }) => question?.step === "spot");
+    assert.equal(table.view.question.map?.name, "Elden Ring");
+    assert.equal(me("Ana")?.tries, 3);
+    // Le meilleur des essais reste, même si le suivant est pire.
+    table.does("Ana", { type: "pin", x: 0.5, y: 0.5 });
+    assert.equal(me("Ana")?.heat, 0);
+    table.does("Ana", { type: "pin", x: 0, y: 0 });
+    assert.equal(me("Ana")?.heat, 3);
+    assert.deepEqual(me("Ana")?.pin, { x: 0.5, y: 0.5 });
+    assert.equal(table.see("Ana").hasAnswered, false);
+    table.does("Ana", { type: "keep" });
+    table.does("Bob", { type: "keep" });
+    assert.equal(table.see("Ana").hasAnswered, true);
+    assert.equal(table.see("Bob").hasAnswered, false);
+    for (const y of [0, 0.1, 0.5])
+      table.does("Bob", { type: "pin", x: 0.5, y });
+    await table.until(({ phase }) => phase === "reveal");
+    assert.equal(table.see("Ana").delta, 1000);
+    assert.equal(table.see("Bob").delta, 300);
+    table.room.close();
   });
 
   void test("sur une carte, plus on est près, plus on marque", async () => {

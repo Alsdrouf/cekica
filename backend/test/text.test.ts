@@ -67,6 +67,7 @@ void test("compte les points", () => {
     isFinal: false,
     hasBuzzed: false,
     distance: null,
+    steps: null,
   };
   assert.equal(points({ ...base, isRight: true }), 1000);
   assert.equal(points({ ...base, isRight: true, timeLeft: 0, streak: 3 }), 600);

@@ -1,0 +1,39 @@
+{
+  "name": "Minecraft Dungeons",
+  "order": 17,
+  "maps": {
+    "dungeons": {
+      "name": "Minecraft Dungeons",
+      "url": "https://minecraft.wiki/images/Mainland_Island_LocationsMarked.jpg?0908b",
+      "ratio": 0.5097624471200781,
+      "near": 0.05,
+      "games": [
+        "Minecraft Dungeons"
+      ]
+    }
+  },
+  "items": [
+    {"answer":"Creeper Woods","url":"https://minecraft.wiki/images/thumb/MCD_Creeper_Woods.png/1920px-MCD_Creeper_Woods.png?274c0","map":"dungeons","x":0.278,"y":0.435},
+    {"answer":"Creepy Crypt","url":"https://minecraft.wiki/images/Creepy_Crypt.png?f999a","map":"dungeons","x":0.198,"y":0.37},
+    {"answer":"Soggy Swamp","url":"https://minecraft.wiki/images/MCD_Soggy_Swamp.png?b68bd","map":"dungeons","x":0.287,"y":0.725},
+    {"answer":"Soggy Cave","url":"https://minecraft.wiki/images/MCD_Soggy_Cave_Loading.png?d9d9e","map":"dungeons","x":0.287,"y":0.61},
+    {"answer":"Pumpkin Pastures","url":"https://minecraft.wiki/images/thumb/MCD_Pumpkin_Pastures.png/1920px-MCD_Pumpkin_Pastures.png?fad4e","map":"dungeons","x":0.458,"y":0.7},
+    {"answer":"Arch Haven","url":"https://minecraft.wiki/images/thumb/MCD_Arch_Haven_Loading.png/1920px-MCD_Arch_Haven_Loading.png?a9948","map":"dungeons","x":0.585,"y":0.71},
+    {"answer":"Cacti Canyon","url":"https://minecraft.wiki/images/MCD_Cacti_Canyon.png?11f61","map":"dungeons","x":0.432,"y":0.555},
+    {"answer":"Desert Temple","url":"https://minecraft.wiki/images/thumb/MCD_Desert_Temple.png/1920px-MCD_Desert_Temple.png?800f1","map":"dungeons","x":0.63,"y":0.475},
+    {"answer":"Lower Temple","url":"https://minecraft.wiki/images/MCD_Lower_Temple_Loading.png?d8233","map":"dungeons","x":0.652,"y":0.565},
+    {"answer":"Redstone Mines","url":"https://minecraft.wiki/images/MCD_Redstone_Mines.png?0fcdd","map":"dungeons","x":0.446,"y":0.335},
+    {"answer":"Fiery Forge","url":"https://minecraft.wiki/images/MCD_Fiery_Forge.png?12968","map":"dungeons","x":0.622,"y":0.225},
+    {"answer":"Highblock Halls","url":"https://minecraft.wiki/images/MCD_Highblock_Halls.png?6afb3","map":"dungeons","x":0.754,"y":0.435},
+    {"answer":"Underhalls","url":"https://minecraft.wiki/images/MCD_Underhalls_Loading.png?2aa63","map":"dungeons","x":0.852,"y":0.485},
+    {"answer":"Obsidian Pinnacle","url":"https://minecraft.wiki/images/MCD_Obsidian_Pinnacle.png?d6a33","map":"dungeons","x":0.86,"y":0.275},
+    {"answer":"Squid Coast","url":"https://minecraft.wiki/images/MCD_Squid_Coast.png?65668","map":"dungeons","x":0.175,"y":0.595},
+    {"answer":"Creeper Woods","url":"https://minecraft.wiki/images/thumb/MCD_Plunging_Pothole_2.png/1920px-MCD_Plunging_Pothole_2.png?2029b","map":"dungeons","x":0.278,"y":0.435},
+    {"answer":"Creepy Crypt","url":"https://minecraft.wiki/images/thumb/MCD_Creepy_Crypt_Entry_1.png/1920px-MCD_Creepy_Crypt_Entry_1.png?ee9ed","map":"dungeons","x":0.198,"y":0.37},
+    {"answer":"Soggy Swamp","url":"https://minecraft.wiki/images/thumb/MCD_Soggy_Swamp_Cave_1.png/1920px-MCD_Soggy_Swamp_Cave_1.png?c403b","map":"dungeons","x":0.287,"y":0.725},
+    {"answer":"Cacti Canyon","url":"https://minecraft.wiki/images/thumb/MCD_Cacti_Crypt_1.png/1920px-MCD_Cacti_Crypt_1.png?073ae","map":"dungeons","x":0.432,"y":0.555},
+    {"answer":"Lower Temple","url":"https://minecraft.wiki/images/thumb/MCD_Lower_Temple_Underground_1.png/1920px-MCD_Lower_Temple_Underground_1.png?a845f","map":"dungeons","x":0.652,"y":0.565},
+    {"answer":"Fiery Forge","url":"https://minecraft.wiki/images/thumb/MCD_Fiery_Forge_Outdoors_1.png/1920px-MCD_Fiery_Forge_Outdoors_1.png?acd9c","map":"dungeons","x":0.622,"y":0.225},
+    {"answer":"Highblock Halls","url":"https://minecraft.wiki/images/MCD_Secret_Room.png?80584","map":"dungeons","x":0.754,"y":0.435}
+  ]
+}

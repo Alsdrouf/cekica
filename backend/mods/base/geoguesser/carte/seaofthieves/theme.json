@@ -5,7 +5,10 @@
     "seaofthieves": {
       "name": "Sea of Thieves",
       "url": "https://seaofthieves.wiki.gg/images/World_Map.jpg",
-      "ratio": 0.8106543138390272
+      "ratio": 0.8106543138390272,
+      "games": [
+        "Sea of Thieves"
+      ]
     }
   },
   "items": [

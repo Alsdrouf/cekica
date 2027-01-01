@@ -38,6 +38,8 @@ export type ModMap = {
   name: string;
   ratio: number;
   near: number;
+  /** Le nom du jeu, puis les autres qu'on accepte. */
+  games?: readonly string[];
   /** Change avec l'image, pour ne pas garder l'ancienne. */
   version: string;
 } & ({ url: string } | { file: ModFile });
@@ -386,7 +388,14 @@ class Loader {
     theme: Theme,
     home: string,
     key: string,
-    { name, file, url, ratio, near }: NonNullable<ThemeEntry["maps"]>[string],
+    {
+      name,
+      file,
+      url,
+      ratio,
+      near,
+      games,
+    }: NonNullable<ThemeEntry["maps"]>[string],
   ): Promise<ModMap> {
     // Celles du jeu de base sont déjà dans les questions de l'admin sous ce nom court.
     const id = this.#isBase ? key : `${theme.id.replaceAll("/", ".")}.${key}`;
@@ -394,6 +403,7 @@ class Loader {
       throw new Error("il y a déjà une carte avec ce nom");
     }
     let map: ModMap;
+    const shape = { id, name, ratio, near, ...(games && { games }) };
     if (url !== undefined && file === undefined) {
       checkSite(url, "image");
       // Comme avant les mods, pour garder les cartes déjà prises.
@@ -401,7 +411,7 @@ class Loader {
         .update(url)
         .digest("hex")
         .slice(0, 8);
-      map = { id, name, ratio, near, version, url };
+      map = { ...shape, version, url };
     } else if (file !== undefined && url === undefined) {
       const inside: ModFile = { home, path: file };
       await checkFile(inside, "image");
@@ -410,7 +420,7 @@ class Loader {
         .update(`${id} ${file} ${String(size)} ${String(mtimeMs)}`)
         .digest("hex")
         .slice(0, 8);
-      map = { id, name, ratio, near, version, file: inside };
+      map = { ...shape, version, file: inside };
     } else throw new Error("il faut soit « file », soit « url »");
     this.#maps.push(map);
     return map;
@@ -546,8 +556,18 @@ class Loader {
     if (x === undefined || y === undefined) {
       throw new Error("il manque « x » et « y »");
     }
-    const { id, name, ratio, near } = map;
-    return { kind: "geo", ...from, map: id, mapName: name, ratio, near, x, y };
+    const { id, name, ratio, near, games } = map;
+    return {
+      kind: "geo",
+      ...from,
+      map: id,
+      mapName: name,
+      ratio,
+      near,
+      ...(games && { games }),
+      x,
+      y,
+    };
   }
 
   /** Prévient quand un thème n'a pas de quoi proposer quatre réponses. */

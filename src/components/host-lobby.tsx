@@ -756,6 +756,19 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
             }
           />
         )}
+        {allThemes.some(
+          ({ id, kind }) => kind === "geo" && themes.includes(id),
+        ) && (
+          <Choice
+            label={t("Géoguesser")}
+            value={settings.geo}
+            data={[
+              { value: "game", label: t("Le jeu, puis l'endroit") },
+              { value: "spot", label: t("Juste l'endroit") },
+            ]}
+            onChange={(geo): void => changeSettings({ geo })}
+          />
+        )}
         <Switch
           size="md"
           label={t("Jouer à distance")}

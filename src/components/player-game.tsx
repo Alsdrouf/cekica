@@ -3,7 +3,9 @@
 import {
   BUZZ_LOSS,
   DOUBLE_LOSS,
+  HEATS,
   REACTIONS,
+  STEP_TRIES,
   type MapView,
   type MeView,
   type PlayerView,
@@ -233,7 +235,8 @@ function Answering(props: PartProps): ReactElement {
   const { t } = useTranslation();
   const { room, me, player } = props;
   const { question } = room;
-  if (question?.map) return <Placing {...props} map={question.map} />;
+  if (question?.map)
+    return <Placing key={question.step} {...props} map={question.map} />;
   const buzzer: boolean = question?.isBuzzed ?? false;
   const hasHand: boolean = !buzzer || room.buzz?.playerId === me.id;
   const isTyped: boolean = !question?.choices;
@@ -326,6 +329,43 @@ const allyPins = ({ room, me }: PartProps): Mark[] =>
     return [{ id, spot: pin, content }];
   });
 
+/** De plus en plus loin, comme HEATS. */
+const HEAT_LABELS = [
+  "C'est brûlant !",
+  "C'est chaud !",
+  "C'est tiède.",
+  "C'est froid.",
+] as const;
+const HEAT_COLORS = ["red", "orange", "yellow", "blue"] as const;
+
+/** Ce qu'il sait après avoir cherché le jeu, puis après chaque essai. */
+function SpotNews({ room, me }: PartProps): ReactElement {
+  const { t } = useTranslation();
+  const heat = me.heat === null ? null : Math.min(me.heat, HEATS.length);
+  const tries = me.tries ?? 0;
+  return (
+    <Stack gap={2} aria-live="polite">
+      <Text ta="center">
+        {t(me.foundGame ? "Bien vu, c'est" : "C'était")}{" "}
+        <strong>{room.question?.map?.name}</strong>
+      </Text>
+      <Text ta="center" size="sm" c="dimmed">
+        {heat !== null && (
+          <Text span fw={700} c={HEAT_COLORS[heat]}>
+            {t(HEAT_LABELS[heat] ?? "")}{" "}
+          </Text>
+        )}
+        {triesText(t, tries)}
+      </Text>
+    </Stack>
+  );
+}
+
+const triesText = (t: TFunction, tries: number): string =>
+  tries === 1
+    ? t("Dernier essai.")
+    : t("Il te reste {{tries}} essais.", { tries });
+
 /** Géoguesser : on vise, puis on confirme. */
 function Placing({
   map,
@@ -334,8 +374,10 @@ function Placing({
   const { t } = useTranslation();
   const { room, me, player } = props;
   const [aimed, setAimed] = useState<Spot | null>(null);
-  const spot = me.pin ?? aimed;
   const isDone: boolean = player.hasAnswered;
+  const hasSteps: boolean = room.question?.step === "spot";
+  // Avec plusieurs essais, on vise à nouveau sans perdre le meilleur point.
+  const spot = isDone ? me.pin : (aimed ?? me.pin);
   return (
     <>
       <TimeBlocks of="round" />
@@ -345,6 +387,7 @@ function Placing({
         </div>
       )}
       {room.question && <Hints hints={room.question.hints} />}
+      {hasSteps && !isDone && <SpotNews {...props} />}
       <div className={classes["phoneMap"]}>
         <GameMap
           map={map}
@@ -369,15 +412,29 @@ function Placing({
           {t("C'est noté. On attend les autres…")}
         </Text>
       ) : (
-        <Button
-          size="lg"
-          disabled={!aimed || room.isPaused}
-          onClick={(): void => {
-            if (aimed) send({ type: "pin", ...aimed });
-          }}
-        >
-          {aimed ? t("C'est ici !") : t("Touche la carte pour viser")}
-        </Button>
+        <Stack gap="xs">
+          <Button
+            size="lg"
+            disabled={!aimed || room.isPaused}
+            onClick={(): void => {
+              if (!aimed) return;
+              send({ type: "pin", ...aimed });
+              if (hasSteps) setAimed(null);
+            }}
+          >
+            {aimed ? t("C'est ici !") : t("Touche la carte pour viser")}
+          </Button>
+          {hasSteps && me.pin && !aimed && (
+            <Button
+              size="lg"
+              variant="default"
+              disabled={room.isPaused}
+              onClick={(): void => send({ type: "keep" })}
+            >
+              {t("Garder mon point")}
+            </Button>
+          )}
+        </Stack>
       )}
       {!isDone && (me.hasDouble || player.isDoubling) && (
         <DoubleButton {...props} />
@@ -427,6 +484,7 @@ function Buzzer({ room, player }: PartProps): ReactElement {
 function Typing({ room, me, player }: PartProps): ReactElement {
   const { t } = useTranslation();
   const [text, setText] = useState<string>("");
+  const isGame: boolean = room.question?.step === "game";
 
   function guess(event: SyntheticEvent): void {
     event.preventDefault();
@@ -447,10 +505,18 @@ function Typing({ room, me, player }: PartProps): ReactElement {
   if (player.hasAnswered) {
     return (
       <Paper withBorder className={classes["message"] ?? ""}>
-        <Title order={1} c="green">
-          {t("Trouvé !")}
-        </Title>
-        <Text c="dimmed">{t("Chut, laisse chercher les autres.")}</Text>
+        {isGame && !me.foundGame ? (
+          <Title order={1}>{t("Plus d'essais")}</Title>
+        ) : (
+          <Title order={1} c="green">
+            {t("Trouvé !")}
+          </Title>
+        )}
+        <Text c="dimmed">
+          {isGame
+            ? t("La carte arrive quand tout le monde a fini.")
+            : t("Chut, laisse chercher les autres.")}
+        </Text>
       </Paper>
     );
   }
@@ -485,12 +551,17 @@ function Typing({ room, me, player }: PartProps): ReactElement {
             ? me.miss.isClose
               ? t("« {{text}} » : tu chauffes !", { text: me.miss.text })
               : t("« {{text}} », non. Essaie encore.", { text: me.miss.text })
-            : room.settings.answers === "judged"
-              ? t("Un seul envoi. L'hôte corrige à la fin.")
-              : room.question?.isBuzzed
-                ? t("Un seul essai, mais les fautes passent.")
-                : t("Autant d'essais que tu veux, les fautes passent.")}
+            : isGame
+              ? t("Les fautes et les abréviations passent.")
+              : room.settings.answers === "judged"
+                ? t("Un seul envoi. L'hôte corrige à la fin.")
+                : room.question?.isBuzzed
+                  ? t("Un seul essai, mais les fautes passent.")
+                  : t("Autant d'essais que tu veux, les fautes passent.")}
         </Text>
+        {isGame && (
+          <Text size="sm">{triesText(t, me.tries ?? STEP_TRIES)}</Text>
+        )}
         <Button type="submit" size="lg">
           {t("Envoyer")}
         </Button>
@@ -522,6 +593,8 @@ function outcome(
 ): { title: string; mood: "right" | "wrong" | undefined } {
   if (wasRight) return { title: t("Bien vu"), mood: "right" };
   if (question?.map) {
+    if (me?.foundGame && me.distance === null)
+      return { title: t("Le jeu, mais pas l'endroit"), mood: undefined };
     if (me?.distance === null)
       return { title: t("Pas de point"), mood: "wrong" };
     if (delta > 0) return { title: t("Pas si loin"), mood: undefined };

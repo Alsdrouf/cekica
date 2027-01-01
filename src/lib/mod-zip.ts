@@ -328,6 +328,7 @@ export async function fromZip(zip: Blob): Promise<OwnMod> {
           url: text(map["url"]),
           ratio: number(map["ratio"]),
           near: number(map["near"]),
+          games: textList(map["games"]),
         }),
       };
     }

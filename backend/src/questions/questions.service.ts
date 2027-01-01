@@ -65,6 +65,13 @@ const entryOf = ({
 const REAL_THEME = /^(?:ia|maison\/real|[^/]+\/real-or-fake\/.+)$/;
 
 /** Les questions des mods et celles de l'admin. */
+/** Une de chaque pile, puis la suivante, tant qu'il en reste. */
+const inTurns = (piles: readonly Question[][]): Question[] =>
+  Array.from(
+    { length: Math.max(0, ...piles.map((pile) => pile.length)) },
+    (_, index) => piles.flatMap((pile) => pile[index] ?? []),
+  ).flat();
+
 @Injectable()
 export class QuestionsService {
   readonly #library: LibraryService;
@@ -182,15 +189,18 @@ export class QuestionsService {
       ...Map.groupBy(allowed, (question) => question.in.root).values(),
     ]).map((questions): Question[] => {
       const pile: Question[] = shuffle(questions);
+      // Sans ça, un jeu de vingt lieux ne sortirait jamais à côté d'un de cinq cents.
+      const isPlace = pile[0]?.in.kind === "geo";
+      const order = (part: Question[]): Question[] =>
+        isPlace
+          ? inTurns([...Map.groupBy(part, ({ theme }) => theme).values()])
+          : part;
       return [
-        ...pile.filter(({ id }) => !seen.has(id)),
-        ...pile.filter(({ id }) => seen.has(id)),
+        ...order(pile.filter(({ id }) => !seen.has(id))),
+        ...order(pile.filter(({ id }) => seen.has(id))),
       ];
     });
-    const longest: number = Math.max(0, ...piles.map((pile) => pile.length));
-    const deck: Question[] = Array.from({ length: longest }, (_, index) =>
-      piles.flatMap((pile) => pile[index] ?? []),
-    ).flat();
+    const deck = inTurns(piles);
     const answers = new Set<string>();
     const firsts = new Set(
       deck.filter(({ id, in: theme, answer }) => {

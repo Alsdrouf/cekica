@@ -4,28 +4,52 @@
   "maps": {
     "olympus": {
       "name": "Apex Legends, Olympus",
-      "url": "https://apexlegends.wiki.gg/images/Olympus_MU2_REV1.png"
+      "url": "https://apexlegends.wiki.gg/images/Olympus_MU2_REV1.png",
+      "games": [
+        "Apex Legends",
+        "Apex"
+      ]
     },
     "stormpoint": {
       "name": "Apex Legends, Storm Point",
-      "url": "https://apexlegends.wiki.gg/images/Storm_Point_MU2.png"
+      "url": "https://apexlegends.wiki.gg/images/Storm_Point_MU2.png",
+      "games": [
+        "Apex Legends",
+        "Apex"
+      ]
     },
     "worldsedge": {
       "name": "Apex Legends, World's Edge",
-      "url": "https://apexlegends.wiki.gg/images/World%27s_Edge_MU4.png"
+      "url": "https://apexlegends.wiki.gg/images/World%27s_Edge_MU4.png",
+      "games": [
+        "Apex Legends",
+        "Apex"
+      ]
     },
     "kingscanyon": {
       "name": "Apex Legends, Kings Canyon",
       "url": "https://apexlegends.wiki.gg/images/Kings_Canyon_MU4.png",
-      "ratio": 0.98046875
+      "ratio": 0.98046875,
+      "games": [
+        "Apex Legends",
+        "Apex"
+      ]
     },
     "brokenmoon": {
       "name": "Apex Legends, Broken Moon",
-      "url": "https://apexlegends.wiki.gg/images/Broken_Moon_MU1.png"
+      "url": "https://apexlegends.wiki.gg/images/Broken_Moon_MU1.png",
+      "games": [
+        "Apex Legends",
+        "Apex"
+      ]
     },
     "edistrict": {
       "name": "Apex Legends, E-District",
-      "url": "https://apexlegends.wiki.gg/images/E-District.png"
+      "url": "https://apexlegends.wiki.gg/images/E-District.png",
+      "games": [
+        "Apex Legends",
+        "Apex"
+      ]
     }
   },
   "items": [

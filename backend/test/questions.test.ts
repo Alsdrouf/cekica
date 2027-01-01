@@ -190,7 +190,11 @@ void test("les parts annoncées sont celles des parties", () => {
   const settings = {
     ...everything,
     // Un petit thème à côté de gros, et deux sous-thèmes de tailles différentes.
-    themes: [named("ia"), named("film"), named("anim"), named("sport")],
+    themes: [
+      ...["ia", "film", "anim", "sport"],
+      // Et des jeux, qui passent chacun leur tour.
+      ...["fallout", "palworld", "mafia"],
+    ].map(named),
     rounds: 20 as const,
   };
   const shares = sharesOf(service.catalog, mods.themes, settings);

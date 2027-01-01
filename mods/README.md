@@ -145,6 +145,10 @@ Il faut un seul de `file`, `url`, `deezer` (le numéro d'une piste) ou `logo` (u
 `near`, facultatif, dit à quelle part de la largeur un point compte comme trouvé : `0.1` d'habitude,
 moins pour une carte du monde.
 
+`games`, facultatif, est le nom du jeu suivi des autres qu'on accepte :
+`"games": ["Elden Ring", "ER"]`. Si l'hôte le choisit, il faut alors trouver le jeu avant de voir la
+carte. Le `name` de la carte ne s'affiche qu'à ce moment-là.
+
 ## Les fichiers
 
 - `file` est un chemin **depuis le dossier du thème**, avec des `/`. Pas de `..`, pas de chemin

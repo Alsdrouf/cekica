@@ -1,0 +1,60 @@
+{
+  "name": "Guild Wars 2",
+  "order": 11,
+  "maps": {
+    "tyria": {
+      "name": "Guild Wars 2",
+      "url": "https://wiki.guildwars2.com/images/4/46/Tyria_map_%28clean%29.jpg",
+      "ratio": 1.4000244140625,
+      "near": 0.06,
+      "games": [
+        "Guild Wars 2",
+        "GW2",
+        "Guild Wars"
+      ]
+    }
+  },
+  "items": [
+    {"answer":"Heart of the Bear","origin":"us","url":"https://wiki.guildwars2.com/images/4/45/Heart_of_the_Bear_destroyed.jpg","map":"tyria","x":0.6804,"y":0.2712},
+    {"answer":"Hoelbrak","origin":"us","url":"https://wiki.guildwars2.com/images/9/96/Bear_Lodge.jpg","map":"tyria","x":0.6516,"y":0.2662},
+    {"answer":"Heart of the Forge","origin":"us","url":"https://wiki.guildwars2.com/images/1/1e/Glint%27s_Trials_forge.jpg","map":"tyria","x":0.6907,"y":0.3065},
+    {"answer":"Bjora Marches","origin":"us","url":"https://wiki.guildwars2.com/images/0/08/Whisper_in_the_Dark_01.jpg","map":"tyria","x":0.6976,"y":0.1575},
+    {"answer":"Eye of the North","origin":"us","url":"https://wiki.guildwars2.com/images/7/7d/Eye_of_the_North_%28GW%29.jpg","map":"tyria","x":0.7078,"y":0.1908},
+    {"answer":"Drizzlewood Coast","origin":"us","url":"https://wiki.guildwars2.com/images/e/e5/No_Quarter_01.jpg","map":"tyria","x":0.6252,"y":0.1748},
+    {"answer":"Wolf's Crossing Bridge","origin":"us","url":"https://wiki.guildwars2.com/images/1/1b/Wolf%27s_Crossing_Bridge_%28frozen%29.jpg","map":"tyria","x":0.6263,"y":0.1789},
+    {"answer":"Petraj's Rest","origin":"us","url":"https://wiki.guildwars2.com/images/thumb/8/8e/Petraj%27s_Rest_2.jpg/1920px-Petraj%27s_Rest_2.jpg","map":"tyria","x":0.6235,"y":0.1849},
+    {"answer":"Noxious Castrum","origin":"us","url":"https://wiki.guildwars2.com/images/2/2c/Noxious_Castrum_2.jpg","map":"tyria","x":0.7227,"y":0.2279},
+    {"answer":"Imperator Ruinbringer's Office","origin":"us","url":"https://wiki.guildwars2.com/images/thumb/2/27/Bad_Blood_%28Bound_by_Blood%29_loading_screen.jpg/1920px-Bad_Blood_%28Bound_by_Blood%29_loading_screen.jpg","map":"tyria","x":0.735,"y":0.1677},
+    {"answer":"Aurene's Grace","origin":"us","url":"https://wiki.guildwars2.com/images/5/57/Aurene%27s_Crystals.jpg","map":"tyria","x":0.7583,"y":0.1708},
+    {"answer":"Unity's Beacon","origin":"us","url":"https://wiki.guildwars2.com/images/4/45/Burning_effigy.jpg","map":"tyria","x":0.747,"y":0.1581},
+    {"answer":"Grothmar Valley","origin":"us","url":"https://wiki.guildwars2.com/images/c/c7/Grothmar_Valley_teaser_1.jpeg","map":"tyria","x":0.7445,"y":0.1638},
+    {"answer":"War Room","origin":"us","url":"https://wiki.guildwars2.com/images/e/e6/War_Room_Portal.jpg","map":"tyria","x":0.734,"y":0.1667},
+    {"answer":"Lasciate Gateway","origin":"us","url":"https://wiki.guildwars2.com/images/7/7d/Lasciate_Gateway_%28east%29.jpg","map":"tyria","x":0.5947,"y":0.3565},
+    {"answer":"Winterknell Labyrinth","origin":"us","url":"https://wiki.guildwars2.com/images/4/4b/Winterknell_Labyrinth_entrance.jpg","map":"tyria","x":0.5359,"y":0.373},
+    {"answer":"Shelter's Gate","origin":"us","url":"https://wiki.guildwars2.com/images/3/3a/Shelter%27s_Gate_%28Risen_control%29.jpg","map":"tyria","x":0.5431,"y":0.3749},
+    {"answer":"Kitah Manse","origin":"us","url":"https://wiki.guildwars2.com/images/c/c6/Kitah_Manse_1.jpg","map":"tyria","x":0.5753,"y":0.3551},
+    {"answer":"Shelter Docks","origin":"us","url":"https://wiki.guildwars2.com/images/0/02/Shelter_Docks_2.jpg","map":"tyria","x":0.5714,"y":0.3553},
+    {"answer":"Watchman's Roost","origin":"us","url":"https://wiki.guildwars2.com/images/7/7d/Watchman%27s_Roost.jpg","map":"tyria","x":0.5916,"y":0.37},
+    {"answer":"Blackhold Mine Camp","origin":"us","url":"https://wiki.guildwars2.com/images/b/b4/Blackhold_Mine.jpg","map":"tyria","x":0.5924,"y":0.2341},
+    {"answer":"Divinity's Reach","origin":"us","url":"https://wiki.guildwars2.com/images/3/38/Dwayna_High_Road.jpg","map":"tyria","x":0.5367,"y":0.2366},
+    {"answer":"Queen's Heart Orphanage","origin":"us","url":"https://wiki.guildwars2.com/images/2/21/Queen%27s_Heart_Orphanage_%28The_Hospital_in_Jeopardy%29.jpg","map":"tyria","x":0.5405,"y":0.2342},
+    {"answer":"Uzolan's Hideout","origin":"us","url":"https://wiki.guildwars2.com/images/2/26/Uzolan%27s_Hideout_1.jpg","map":"tyria","x":0.5558,"y":0.2676},
+    {"answer":"Lion's Arch","origin":"us","url":"https://wiki.guildwars2.com/images/0/08/Escape_from_Lion%27s_Arch_1.jpg","map":"tyria","x":0.6008,"y":0.2746},
+    {"answer":"Moran Memorial","origin":"us","url":"https://wiki.guildwars2.com/images/b/b6/Moran_Memorial_%28old%29.jpg","map":"tyria","x":0.5937,"y":0.2746},
+    {"answer":"Coriolis Plaza","origin":"us","url":"https://wiki.guildwars2.com/images/9/99/Coriolis_Plaza_%28old%29.jpg","map":"tyria","x":0.603,"y":0.2715},
+    {"answer":"Phoenix Roost","origin":"us","url":"https://wiki.guildwars2.com/images/c/c6/Lion%27s_Gate_%28point_of_interest%29.jpg","map":"tyria","x":0.5947,"y":0.2797},
+    {"answer":"The Vaults","origin":"us","url":"https://wiki.guildwars2.com/images/thumb/3/36/The_Vaults.jpg/1920px-The_Vaults.jpg","map":"tyria","x":0.6015,"y":0.27},
+    {"answer":"Lion's Court","origin":"us","url":"https://wiki.guildwars2.com/images/9/91/Lion%27s_Court_%28original%29.jpg","map":"tyria","x":0.5994,"y":0.2721},
+    {"answer":"Vigil Centerhouse","origin":"us","url":"https://wiki.guildwars2.com/images/f/fb/Vigil_Centerhouse_interior.jpg","map":"tyria","x":0.6044,"y":0.2787},
+    {"answer":"Black Lion Trading Company HQ","origin":"us","url":"https://wiki.guildwars2.com/images/6/6c/Black_Lion_Trading_Company_HQ_%28old%29.jpg","map":"tyria","x":0.5966,"y":0.2718},
+    {"answer":"Macha's Landing","origin":"us","url":"https://wiki.guildwars2.com/images/5/56/Old_Macha%27s_Landing.jpg","map":"tyria","x":0.5953,"y":0.2748},
+    {"answer":"Guild Initiative Headquarters","origin":"us","url":"https://wiki.guildwars2.com/images/8/81/Guild_Initiative_Headquarters_entrance.jpg","map":"tyria","x":0.6102,"y":0.2721},
+    {"answer":"Queen's Throne Room","origin":"us","url":"https://wiki.guildwars2.com/images/e/ea/Queen%27s_Throne_Room_entrance_hall.jpg","map":"tyria","x":0.5367,"y":0.2366},
+    {"answer":"Vigil Headquarters","origin":"us","url":"https://wiki.guildwars2.com/images/thumb/f/fc/Vigil_Headquarters_East.jpg/1920px-Vigil_Headquarters_East.jpg","map":"tyria","x":0.5898,"y":0.2589},
+    {"answer":"Lion's Arch Aerodrome","origin":"us","url":"https://wiki.guildwars2.com/images/2/21/Lion%27s_Arch_Aerodrome_Exterior.jpg","map":"tyria","x":0.6003,"y":0.2753},
+    {"answer":"Chieftain's Hollow","origin":"us","url":"https://wiki.guildwars2.com/images/d/d1/Chieftain%27s_Hollow.jpg","map":"tyria","x":0.5607,"y":0.2256},
+    {"answer":"Fisherman's Ship","origin":"us","url":"https://wiki.guildwars2.com/images/9/91/Fisherman%27s_Ship_corrupted.jpg","map":"tyria","x":0.5532,"y":0.2413},
+    {"answer":"Splorg Metamystics Lab","origin":"us","url":"https://wiki.guildwars2.com/images/e/e0/Splorg_Metamystics_Lab_2.jpg","map":"tyria","x":0.4987,"y":0.3177},
+    {"answer":"The Grove","origin":"us","url":"https://wiki.guildwars2.com/images/8/8a/Great_Helix.jpg","map":"tyria","x":0.5273,"y":0.327}
+  ]
+}

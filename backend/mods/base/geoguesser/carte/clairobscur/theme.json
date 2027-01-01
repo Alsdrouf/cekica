@@ -4,7 +4,13 @@
   "maps": {
     "clairobscur": {
       "name": "Le Continent (Clair Obscur)",
-      "url": "https://clairobscur.wiki.gg/images/T_UI_MiniMap.jpg"
+      "url": "https://clairobscur.wiki.gg/images/T_UI_MiniMap.jpg",
+      "games": [
+        "Clair Obscur: Expedition 33",
+        "Clair Obscur",
+        "Expedition 33",
+        "Expédition 33"
+      ]
     }
   },
   "items": [

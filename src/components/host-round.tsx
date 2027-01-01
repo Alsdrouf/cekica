@@ -52,6 +52,9 @@ function heading(t: TFunction, { answer, question }: RoomView): string {
   if (answer) return answer.text;
   // La question est déjà en grand à la place de l'image.
   if (question?.theme.kind === "quiz") return packName(t, question.theme);
+  // Le jeu vient d'être dévoilé.
+  if (question?.step === "spot" && question.map)
+    return t("{{game}} : c'est où ?", { game: question.map.name });
   return question?.prompt ?? "";
 }
 
@@ -91,6 +94,12 @@ function advice(
 ): string {
   const right = players.filter(({ wasRight }) => wasRight);
   const total = players.length;
+  if (question?.step === "game") {
+    return t(
+      "Trois essais pour trouver le jeu, puis la carte s'affiche. {{done}} sur {{total}} ont fini.",
+      { done: players.filter(({ hasAnswered }) => hasAnswered).length, total },
+    );
+  }
   if (question?.map) {
     const placed = players.filter(({ hasAnswered }) => hasAnswered).length;
     if (!answer) {
@@ -150,7 +159,8 @@ export function HostRound({ room }: { room: RoomView }): ReactElement {
           <Text c="dimmed" size="lg" mih="1.6em">
             {room.isPaused
               ? t("En pause")
-              : (answer?.detail ?? (answer ? null : question.map?.name))}
+              : (answer?.detail ??
+                (answer || question.step ? null : question.map?.name))}
           </Text>
         </div>
         {question.map && answer ? (

@@ -28,6 +28,7 @@ import {
   type ThemeId,
 } from "./themes.mts";
 import { places } from "./places.mts";
+import { moreWorlds } from "./worlds-more.mts";
 import { worlds } from "./worlds.mts";
 import { COMMONS, logos, shots } from "./real.mts";
 import { clips } from "./clips.mts";
@@ -386,7 +387,7 @@ for (const { theme, map, list: text } of earth) {
   }
 }
 
-for (const { map, base, list: text } of worlds) {
+for (const { map, base, list: text } of [...worlds, ...moreWorlds]) {
   const [theme] = MAPS[map].themes;
   if (!theme) continue;
   for (const [name = "", x, y, path = ""] of rows(text)) {
@@ -568,10 +569,16 @@ function mapsOf(
   isWanted: (map: (typeof MAPS)[MapId]) => boolean,
 ): Record<string, object> | undefined {
   const found = MAP_IDS.filter((id) => isWanted(MAPS[id])).map((id) => {
-    const { name, url, ratio, near } = MAPS[id];
+    const { name, url, ratio, near, games } = MAPS[id];
     return [
       id,
-      { name: say(name), url, ...(ratio && { ratio }), ...(near && { near }) },
+      {
+        name: say(name),
+        url,
+        ...(ratio && { ratio }),
+        ...(near && { near }),
+        ...(games && { games }),
+      },
     ] as const;
   });
   return found.length > 0 ? Object.fromEntries(found) : undefined;

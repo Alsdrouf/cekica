@@ -33,6 +33,8 @@ export type OwnMap = {
   url?: string;
   ratio?: number;
   near?: number;
+  /** Le nom du jeu, puis les autres qu'on accepte. */
+  games?: string[];
 };
 export type OwnTheme = {
   key: string;

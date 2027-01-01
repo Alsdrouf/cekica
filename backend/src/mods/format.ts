@@ -43,6 +43,8 @@ const mapSchema = z.strictObject({
   ratio: z.number().min(0.1).max(10).default(1),
   /** À quelle part de la largeur un point compte comme trouvé. */
   near: z.number().min(0.005).max(0.5).default(NEAR),
+  /** Le nom du jeu, puis les autres qu'on accepte. */
+  games: z.array(answer).min(1).max(20).optional(),
 });
 export type MapEntry = z.infer<typeof mapSchema>;
 

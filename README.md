@@ -53,19 +53,21 @@ Un conteneur ne connaît pas l'adresse Wi-Fi de la machine : `npm run docker:pro
 Il faut Internet : tout est lu chez la source au moment de jouer, et le projet ne contient que des
 adresses.
 
-| Quoi                                                              | D'où                                                                                            |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Stars, logos, vraies photos et IA, lieux et cartes du monde       | Wikipédia et Wikimedia Commons                                                                  |
-| Musiques                                                          | Deezer, extraits de 30 secondes                                                                 |
-| Jaquettes et lieux de jeux                                        | Steam et Wikipédia                                                                              |
-| Objets de jeux                                                    | Le wiki de chaque jeu, et PokéAPI                                                               |
-| Affiches et personnages de séries                                 | [TVmaze](https://www.tvmaze.com), CC BY-SA                                                      |
-| Extraits vidéo et clips                                           | Apple, bandes-annonces et aperçus                                                               |
-| Bandes-annonces de jeux                                           | Steam                                                                                           |
-| Cartes d'Elden Ring, Apex Legends, Sea of Thieves et Clair Obscur | [wiki.gg](https://wiki.gg), CC BY-SA                                                            |
-| Carte et vues de Zelda                                            | [Zelda Wiki](https://zeldawiki.wiki), points relevés sur [objmap](https://objmap.zeldamods.org) |
-| Cartes et vues des GTA                                            | [Grand Theft Wiki](https://www.grandtheftwiki.com)                                              |
-| Cartes et vues des Fallout                                        | [The Fallout Wiki](https://fallout.wiki)                                                        |
+| Quoi                                                                      | D'où                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stars, logos, vraies photos et IA, lieux et cartes du monde               | Wikipédia et Wikimedia Commons                                                                                                                                                                                 |
+| Musiques                                                                  | Deezer, extraits de 30 secondes                                                                                                                                                                                |
+| Jaquettes et lieux de jeux                                                | Steam et Wikipédia                                                                                                                                                                                             |
+| Objets de jeux                                                            | Le wiki de chaque jeu, et PokéAPI                                                                                                                                                                              |
+| Affiches et personnages de séries                                         | [TVmaze](https://www.tvmaze.com), CC BY-SA                                                                                                                                                                     |
+| Extraits vidéo et clips                                                   | Apple, bandes-annonces et aperçus                                                                                                                                                                              |
+| Bandes-annonces de jeux                                                   | Steam                                                                                                                                                                                                          |
+| Cartes et vues d'ARK, Mafia, Palworld, PUBG, World of Warcraft…           | Le wiki de chaque jeu sur [wiki.gg](https://wiki.gg), CC BY-SA                                                                                                                                                 |
+| Old School RuneScape, Guild Wars 2, Final Fantasy XIV, Minecraft Dungeons | [OSRS Wiki](https://oldschool.runescape.wiki), [Guild Wars 2 Wiki](https://wiki.guildwars2.com), [Final Fantasy XIV Online Wiki](https://ffxiv.consolegameswiki.com), [Minecraft Wiki](https://minecraft.wiki) |
+| Cartes d'Elden Ring, Apex Legends, Sea of Thieves et Clair Obscur         | [wiki.gg](https://wiki.gg), CC BY-SA                                                                                                                                                                           |
+| Carte et vues de Zelda                                                    | [Zelda Wiki](https://zeldawiki.wiki), points relevés sur [objmap](https://objmap.zeldamods.org)                                                                                                                |
+| Cartes et vues des GTA                                                    | [Grand Theft Wiki](https://www.grandtheftwiki.com)                                                                                                                                                             |
+| Cartes et vues des Fallout                                                | [The Fallout Wiki](https://fallout.wiki)                                                                                                                                                                       |
 
 ## Ajouter ses questions
 

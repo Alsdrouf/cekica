@@ -155,6 +155,34 @@ export function CreateTheme({
               onChange={(next): void => edit({ fixedChoices: next })}
             />
           )}
+          {kind === "geo" &&
+            Object.entries(theme.maps).map(([id, map]) => (
+              <TagsInput
+                key={id}
+                label={t("Le jeu de la carte « {{map}} »", { map: map.name })}
+                description={t(
+                  "Facultatif. Le nom à deviner avant de voir la carte, puis ses abréviations.",
+                )}
+                value={map.games ?? []}
+                maxLength={ANSWER_LENGTH}
+                acceptValueOnBlur
+                onChange={(names): void =>
+                  onChange((now) => {
+                    const rest = { ...(now.maps[id] ?? map) };
+                    delete rest.games;
+                    return {
+                      ...now,
+                      maps: {
+                        ...now.maps,
+                        // Une liste vide serait refusée en lisant le mod.
+                        [id]:
+                          names.length > 0 ? { ...rest, games: names } : rest,
+                      },
+                    };
+                  })
+                }
+              />
+            ))}
           {kind === "image" && (
             <Switch
               label={t("Ce sont des gens")}
