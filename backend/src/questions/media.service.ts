@@ -19,8 +19,11 @@ export type LoadedMedia = {
 };
 
 const MAX_BYTES = 12_000_000;
-/** Le début d'une bande-annonce suffit : elle se lit sans la fin. */
-const VIDEO_BYTES = 15_000_000;
+/**
+ * Le début d'une bande-annonce suffit : elle se lit sans la fin. Un clip de 30 secondes
+ * en haute définition tient juste dedans.
+ */
+const VIDEO_BYTES = 23_000_000;
 const VIDEO_TIMEOUT_MS = 30_000;
 
 /**
@@ -50,6 +53,7 @@ export class MediaService {
 
   async load(question: Question): Promise<LoadedMedia> {
     const { source } = question;
+    if (source.kind === "quiz") return { media: "", tiles: null };
     const [{ type, bytes, answer }, tiles] = await Promise.all([
       this.draw(question),
       // La carte doit être prête avant la manche.
@@ -64,6 +68,7 @@ export class MediaService {
     source,
     in: theme,
   }: Question): Promise<Media & { answer?: string }> {
+    if (source.kind === "quiz") throw new Error("Rien à montrer");
     if (source.kind !== "logo") return this.read(source);
     const svg = await (await requestKnown(source.url, "image")).text();
     const { bytes, place } = await drawLogo(svg, source.twists);
@@ -73,7 +78,7 @@ export class MediaService {
   }
 
   async read(
-    source: Exclude<QuestionSource, { kind: "logo" }>,
+    source: Exclude<QuestionSource, { kind: "logo" | "quiz" }>,
   ): Promise<Media> {
     if ("file" in source) {
       if (source.file.startsWith(MOD_FILE)) {

@@ -1,14 +1,16 @@
 "use client";
 
-import { CATEGORIES, KINDS, type ModView } from "@api/contract";
+import { CATEGORIES, KINDS, MOD_BYTES, type ModView } from "@api/contract";
 import {
   Alert,
   Anchor,
   Badge,
   Button,
   Center,
+  FileButton,
   Group,
   Loader,
+  Modal,
   Paper,
   Spoiler,
   Stack,
@@ -16,7 +18,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { admin, errorText } from "@/lib/admin-api";
@@ -26,10 +28,12 @@ function ModCard({
   mod,
   isBusy,
   onSwitch,
+  onRemove,
 }: {
   mod: ModView;
   isBusy: boolean;
   onSwitch: (isEnabled: boolean) => void;
+  onRemove: () => void;
 }): ReactElement {
   const { t } = useTranslation();
   const { language } = useLanguage();
@@ -87,6 +91,19 @@ function ModCard({
             {languages.join(", ").toUpperCase()}
           </Text>
         )}
+        {mod.isInstalled && (
+          <Button
+            ml="auto"
+            size="compact-md"
+            variant="subtle"
+            color="red"
+            disabled={isBusy}
+            aria-label={t("Supprimer {{answer}}", { answer: name })}
+            onClick={onRemove}
+          >
+            {t("Supprimer")}
+          </Button>
+        )}
       </Group>
       {problemCount > 0 && (
         <Alert
@@ -127,6 +144,8 @@ export function AdminMods({
   const [mods, setMods] = useState<ModView[] | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<ModView | null>(null);
+  const reset = useRef<() => void>(null);
 
   useEffect((): void => {
     admin
@@ -165,16 +184,49 @@ export function AdminMods({
             </Title>
             <Text c="dimmed" size="sm">
               {t(
-                "Pose le dossier d'un mod dans « mods », à côté du jeu, puis relis le dossier. mods/README.md explique comment en faire un.",
+                "Installe le .zip d'un mod, et ses questions tombent dès la prochaine partie. Un mod du même nom est remplacé.",
               )}
             </Text>
           </div>
+          <FileButton
+            resetRef={reset}
+            accept=".zip,application/zip"
+            onChange={(file): void => {
+              if (!file) return;
+              void change(async () => {
+                if (file.size > MOD_BYTES) {
+                  throw new Error("Ce mod dépasse 150 Mo.");
+                }
+                await admin.installMod(file);
+                return admin.mods();
+              });
+              // Pour pouvoir reprendre le même fichier.
+              reset.current?.();
+            }}
+          >
+            {(props) => (
+              <Button {...props} size="md" loading={isBusy}>
+                {t("Installer un mod")}
+              </Button>
+            )}
+          </FileButton>
+        </Group>
+        <Group gap="xs" mt="sm">
           <Button
-            variant="default"
-            loading={isBusy}
+            component="a"
+            href="/create"
+            size="compact-md"
+            variant="light"
+          >
+            {t("Créer un mod")}
+          </Button>
+          <Button
+            size="compact-md"
+            variant="subtle"
+            disabled={isBusy}
             onClick={(): void => void change(admin.reloadMods)}
           >
-            {t("Relire le dossier")}
+            {t("Relire le dossier « mods »")}
           </Button>
         </Group>
       </Paper>
@@ -190,8 +242,41 @@ export function AdminMods({
               return admin.mods();
             })
           }
+          onRemove={(): void => setRemoving(mod)}
         />
       ))}
+      <Modal
+        opened={removing !== null}
+        onClose={(): void => setRemoving(null)}
+        title={t("Supprimer ce mod ?")}
+        centered
+      >
+        <Text>
+          {t(
+            "« {{name}} » et ses questions quittent ce serveur. Garde son .zip si tu veux le remettre un jour.",
+            { name: removing?.name },
+          )}
+        </Text>
+        <Group justify="flex-end" mt="lg">
+          <Button variant="default" onClick={(): void => setRemoving(null)}>
+            {t("Annuler")}
+          </Button>
+          <Button
+            color="red"
+            onClick={(): void => {
+              if (removing) {
+                void change(async () => {
+                  await admin.uninstallMod(removing.id);
+                  return admin.mods();
+                });
+              }
+              setRemoving(null);
+            }}
+          >
+            {t("Supprimer")}
+          </Button>
+        </Group>
+      </Modal>
     </Stack>
   );
 }

@@ -37,11 +37,12 @@ export type ModMap = {
   id: string;
   name: string;
   ratio: number;
+  near: number;
   /** Change avec l'image, pour ne pas garder l'ancienne. */
   version: string;
 } & ({ url: string } | { file: ModFile });
 export type LoadedMod = {
-  view: Omit<ModView, "isEnabled">;
+  view: Omit<ModView, "isEnabled" | "isInstalled">;
   themes: Theme[];
   questions: Question[];
   maps: ModMap[];
@@ -72,13 +73,14 @@ const DEFAULTS: Readonly<
   video: { question: "Ça vient d'où ?", color: "red" },
   geo: { question: "C'est où ?", color: "teal" },
   real: { question: "C'est réel ?", color: "indigo" },
+  quiz: { question: "Quelle est la bonne réponse ?", color: "violet" },
 };
 
 const hash = (text: string): string =>
   createHash("sha256").update(text).digest("base64url").slice(0, 16);
 
 /** « Jeux vidéo ! » devient « jeux-video ». */
-const slugOf = (name: string): string =>
+export const slugOf = (name: string): string =>
   name
     .normalize("NFD")
     .toLowerCase()
@@ -384,7 +386,7 @@ class Loader {
     theme: Theme,
     home: string,
     key: string,
-    { name, file, url, ratio }: NonNullable<ThemeEntry["maps"]>[string],
+    { name, file, url, ratio, near }: NonNullable<ThemeEntry["maps"]>[string],
   ): Promise<ModMap> {
     // Celles du jeu de base sont déjà dans les questions de l'admin sous ce nom court.
     const id = this.#isBase ? key : `${theme.id.replaceAll("/", ".")}.${key}`;
@@ -399,7 +401,7 @@ class Loader {
         .update(url)
         .digest("hex")
         .slice(0, 8);
-      map = { id, name, ratio, version, url };
+      map = { id, name, ratio, near, version, url };
     } else if (file !== undefined && url === undefined) {
       const inside: ModFile = { home, path: file };
       await checkFile(inside, "image");
@@ -408,7 +410,7 @@ class Loader {
         .update(`${id} ${file} ${String(size)} ${String(mtimeMs)}`)
         .digest("hex")
         .slice(0, 8);
-      map = { id, name, ratio, version, file: inside };
+      map = { id, name, ratio, near, version, file: inside };
     } else throw new Error("il faut soit « file », soit « url »");
     this.#maps.push(map);
     return map;
@@ -454,7 +456,9 @@ class Loader {
     const origin =
       "url" in source && source.kind !== "logo"
         ? source.url
-        : JSON.stringify(source);
+        : source.kind === "quiz"
+          ? (prompt ?? "")
+          : JSON.stringify(source);
     // Dans le jeu de base, l'identifiant d'avant les mods : l'admin en a peut-être masqué.
     return hash(
       this.#isBase
@@ -480,6 +484,17 @@ class Loader {
     const { kind } = theme;
     const { file, url, deezer, logo, title = "", artist = "" } = item;
     const given = [file, url, deezer, logo].filter((one) => one !== undefined);
+    if (kind === "quiz") {
+      if (given.length > 0) {
+        throw new Error("une question de quiz n'a ni image ni son");
+      }
+      if (item.question === undefined)
+        throw new Error("il manque « question »");
+      return {
+        kind,
+        ...(item.detail !== undefined && { detail: item.detail }),
+      };
+    }
     if (given.length !== 1) {
       throw new Error(
         "il faut un seul de « file », « url », « deezer » ou « logo »",
@@ -513,17 +528,11 @@ class Loader {
         file: await this.#keep(theme, { home, path: file ?? "" }, media),
       };
     }
+    const detail = item.detail !== undefined && { detail: item.detail };
     if (kind === "video") {
-      return { kind: "video", ...from, start: item.start ?? 0 };
+      return { kind: "video", ...from, start: item.start ?? 0, ...detail };
     }
-    if (kind !== "geo") {
-      const { detail } = item;
-      return {
-        kind: "image",
-        ...from,
-        ...(detail !== undefined && { detail }),
-      };
-    }
+    if (kind !== "geo") return { kind: "image", ...from, ...detail };
     const { x, y } = item;
     const only = maps.size === 1 ? [...maps.values()][0] : undefined;
     const map = item.map === undefined ? only : maps.get(item.map);
@@ -537,8 +546,8 @@ class Loader {
     if (x === undefined || y === undefined) {
       throw new Error("il manque « x » et « y »");
     }
-    const { id, name, ratio } = map;
-    return { kind: "geo", ...from, map: id, mapName: name, ratio, x, y };
+    const { id, name, ratio, near } = map;
+    return { kind: "geo", ...from, map: id, mapName: name, ratio, near, x, y };
   }
 
   /** Prévient quand un thème n'a pas de quoi proposer quatre réponses. */

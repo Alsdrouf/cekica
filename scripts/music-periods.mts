@@ -323,8 +323,8 @@ export const periodMusic: readonly Music[] = [
 2010 | Black Eyed Peas | | the time
 2009 | Selena Gomez | | naturally
 2019 | Selena Gomez | | lose you to love me
-2008 | Pussycat Dolls | | when i grow up
-2005 | Pussycat Dolls | | buttons
+2008 | The Pussycat Dolls | pussycat dolls | when i grow up
+2005 | The Pussycat Dolls | pussycat dolls | buttons
 2011 | Demi Lovato | | give your heart a break
 2015 | Demi Lovato | | cool for the summer
 2013 | John Newman | | love me again

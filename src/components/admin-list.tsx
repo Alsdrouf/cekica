@@ -157,7 +157,9 @@ export function AdminList({
               className={classes["item"]}
               data-hidden={isHidden || undefined}
             >
-              {source.kind === "audio" ? (
+              {source.kind === "quiz" ? (
+                <span className={classes["film"]}>?</span>
+              ) : source.kind === "audio" ? (
                 <ListenButton url={mediaUrl(question)} />
               ) : (
                 <UnstyledButton
@@ -177,8 +179,9 @@ export function AdminList({
                   {answer}
                 </Text>
                 <Text size="sm" c="dimmed" truncate>
-                  {themeName(question.theme)} ·{" "}
-                  {t(ORIGIN_LABELS[question.origin])}
+                  {source.kind === "quiz"
+                    ? question.prompt
+                    : `${themeName(question.theme)} · ${t(ORIGIN_LABELS[question.origin])}`}
                   {isHidden && ` · ${t("Masquée")}`}
                 </Text>
               </div>
@@ -235,7 +238,9 @@ export function AdminList({
         </Button>
       )}
       <ImageViewer
-        images={found.filter(({ source }) => source.kind !== "audio")}
+        images={found.filter(
+          ({ source: { kind } }) => kind !== "audio" && kind !== "quiz",
+        )}
         themeName={themeName}
         shown={viewing}
         onShow={setViewing}

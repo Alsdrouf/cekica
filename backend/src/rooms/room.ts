@@ -199,9 +199,9 @@ function detailOf(source: QuestionSource): string | null {
     case "logo":
       return source.brand;
     case "image":
-      return ("detail" in source && source.detail) || null;
     case "video":
-      return null;
+    case "quiz":
+      return ("detail" in source && source.detail) || null;
   }
 }
 
@@ -774,7 +774,10 @@ export class Room {
     const source = this.#current?.question.source;
     if (source?.kind !== "geo" || !this.#canAnswer(player)) return;
     player.pin = { x, y };
-    player.distance = Math.hypot(x - source.x, (y - source.y) * source.ratio);
+    const { ratio, near = NEAR } = source;
+    // Ramenée à NEAR : mille kilomètres sont peu de chose sur une carte du monde.
+    player.distance =
+      (Math.hypot(x - source.x, (y - source.y) * ratio) * NEAR) / near;
     this.#answer(player, player.distance <= NEAR);
   }
 
@@ -912,6 +915,13 @@ export class Room {
     return translate(question.words, this.#settings.language, text);
   }
 
+  #prompt(question: Question): string {
+    const { prompt, source, in: theme } = question;
+    // Un quiz commence quand on lit la question.
+    const isEarly = source.kind === "quiz" && this.#phase === "intro";
+    return this.#say(question, (isEarly ? null : prompt) ?? theme.question);
+  }
+
   #hints(question: Question): string[] {
     if (this.#phase !== "question") return [];
     const { left, total } = this.#clock;
@@ -941,12 +951,9 @@ export class Room {
       buzz: this.#buzzView(),
       question: this.#current && {
         theme: this.#look(this.#current.question),
-        prompt: this.#say(
-          this.#current.question,
-          this.#current.question.prompt ?? this.#current.question.in.question,
-        ),
+        prompt: this.#prompt(this.#current.question),
         hints: this.#hints(this.#current.question),
-        media: `/api/media/${this.#current.media}`,
+        media: this.#current.media && `/api/media/${this.#current.media}`,
         start:
           this.#current.question.source.kind === "video"
             ? this.#current.question.source.start

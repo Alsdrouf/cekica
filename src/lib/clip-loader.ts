@@ -18,7 +18,7 @@ export function loadClip(url: string): Promise<string> {
   return address;
 }
 
-/** Libère la mémoire : un extrait pèse jusqu'à 15 Mo. */
+/** Libère la mémoire : un extrait pèse jusqu'à 23 Mo. */
 export function forgetClip(): void {
   loaded?.address.then(
     (address): void => URL.revokeObjectURL(address),

@@ -330,6 +330,26 @@
   object-fit: contain;
 }
 
+/* La question d'un quiz, lisible du fond du salon et sur un téléphone. */
+.quiz {
+  display: grid;
+  width: min(100cqw, 1000px);
+  min-height: min(60cqh, 320px);
+  max-height: 100cqh;
+  margin: 0;
+  padding: clamp(12px, 4cqw, 40px);
+  overflow: auto;
+  border: 2px solid;
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+  font-size: clamp(1.15rem, min(5cqw, 12cqh), 3rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  place-items: center;
+}
+
 /* --- Cartes */
 
 .map {

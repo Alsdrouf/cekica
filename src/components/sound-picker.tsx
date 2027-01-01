@@ -17,7 +17,8 @@ import classes from "@/components/admin.module.css";
 import { ClipCutter } from "@/components/clip-cutter";
 import { ListenButton } from "@/components/listen-button";
 import { SearchField } from "@/components/search-field";
-import { admin, errorText, previewUrl } from "@/lib/admin-api";
+import { errorText } from "@/lib/admin-api";
+import { useMediaHome } from "@/lib/media-home";
 import { stopListening } from "@/lib/listen";
 import { openSound } from "@/lib/shrink";
 
@@ -37,6 +38,7 @@ export function SoundPicker({
   onPick: (source: QuestionSource | null, names?: string[]) => void;
 }): ReactElement {
   const { t } = useTranslation();
+  const home = useMediaHome();
   const [found, setFound] = useState<TrackSearch | null>(null);
   const [busy, setBusy] = useState<"search" | "file" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -51,7 +53,18 @@ export function SoundPicker({
     setBusy("search");
     setProblem(null);
     try {
-      setFound(await admin.tracks(text));
+      if (home.tracks) setFound(await home.tracks(text));
+      else {
+        const [, track] =
+          /deezer\.com\/(?:\w+\/)?track\/(\d+)/.exec(text) ?? [];
+        if (track === undefined) {
+          throw new Error("Ce n'est pas le lien d'un morceau sur Deezer.");
+        }
+        onPick(
+          { kind: "audio", track: Number(track), title: "", artist: "" },
+          [],
+        );
+      }
     } catch (error) {
       setFound(null);
       setProblem(errorText(error));
@@ -74,7 +87,7 @@ export function SoundPicker({
   }
 
   async function send(clip: Blob): Promise<void> {
-    const id = await admin.upload(clip);
+    const id = await home.upload(clip);
     // Le morceau que Deezer n'avait pas, avec ce que YouTube en disait.
     const video = found?.tracks.length === 0 ? found.video : null;
     const { title = "", author = "" } = video ?? {};
@@ -89,10 +102,13 @@ export function SoundPicker({
     return (
       <Stack gap="sm">
         <Group wrap="nowrap">
-          <ListenButton url={previewUrl(source)} />
+          {home.preview(source) !== "" && (
+            <ListenButton url={home.preview(source)} />
+          )}
           <div className={classes["words"]}>
             <Text fw={600} truncate>
-              {source.title || t("Ton extrait")}
+              {source.title ||
+                ("track" in source ? t("Extrait de Deezer") : t("Ton extrait"))}
             </Text>
             <Text size="sm" c="dimmed" truncate>
               {source.artist}
@@ -108,7 +124,7 @@ export function SoundPicker({
             {t("Changer")}
           </Button>
         </Group>
-        {"file" in source && (
+        {("file" in source || !home.tracks) && (
           <Group grow>
             <TextInput
               label={t("Titre du morceau")}
@@ -146,8 +162,16 @@ export function SoundPicker({
   return (
     <Stack gap="sm">
       <SearchField
-        label={t("Chercher une musique, ou coller un lien YouTube")}
-        placeholder={t("Titre, artiste ou lien")}
+        label={
+          home.tracks
+            ? t("Chercher une musique, ou coller un lien YouTube")
+            : t("Coller le lien d'un morceau sur Deezer")
+        }
+        placeholder={
+          home.tracks
+            ? t("Titre, artiste ou lien")
+            : "https://www.deezer.com/track/…"
+        }
         isBusy={busy === "search"}
         onSearch={(text): void => void search(text)}
       />
@@ -168,7 +192,7 @@ export function SoundPicker({
             const next = { kind: "audio", track, title, artist } as const;
             return (
               <Group key={track} wrap="nowrap" gap="sm">
-                <ListenButton url={previewUrl(next)} />
+                <ListenButton url={home.preview(next)} />
                 <div className={classes["words"]}>
                   <Text fw={600} truncate>
                     {title}

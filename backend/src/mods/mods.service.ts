@@ -1,11 +1,13 @@
-import { join } from "node:path";
+import { rm } from "node:fs/promises";
+import { basename, join } from "node:path";
 
 import { AI_CHOICES, KINDS, homeTheme } from "../contract.js";
 import type { MapChoice, MediaKind, ModView, Theme } from "../contract.js";
-import type { Config } from "../config.js";
+import { IN_MEMORY, type Config } from "../config.js";
 import { LibraryService } from "../library/library.service.js";
 import type { Question } from "../questions/question.js";
 import { readModFile, type FileKind } from "./files.js";
+import { idOf, install, unpack } from "./install.js";
 import {
   BASE_ID,
   foldersIn,
@@ -23,6 +25,7 @@ const HOME_QUESTIONS: Readonly<Record<MediaKind, string>> = {
   video: "Ça vient d'où ?",
   geo: "C'est où ?",
   real: "Vraie photo ou image IA ?",
+  quiz: "Quelle est la bonne réponse ?",
 };
 
 /** Un thème par catégorie pour les questions de l'admin, même sans aucun mod. */
@@ -49,10 +52,13 @@ const OLD_HOMES: ReadonlyMap<string, string> = new Map([
   ["cartemaison", homeTheme("geo")],
 ]);
 
-/** Le jeu de base, et ceux du dossier des mods. */
+/** Le jeu de base, ceux du dossier des mods, et ceux que l'admin a installés. */
 export class ModsService {
   readonly #library: LibraryService;
   readonly #folder: string;
+  /** À côté des questions de l'admin. Null pour les tests. */
+  readonly #installed: string | null;
+  #installedIds: ReadonlySet<string> = new Set();
   readonly #listeners = new Set<() => void>();
   #mods: LoadedMod[] = [];
   #disabled: ReadonlySet<string> = new Set();
@@ -60,9 +66,13 @@ export class ModsService {
   #maps = new Map<string, ModMap>();
   #loading: Promise<void> | null = null;
 
-  constructor(library: LibraryService, { modsDir }: Pick<Config, "modsDir">) {
+  constructor(
+    library: LibraryService,
+    { modsDir, dataDir }: Pick<Config, "modsDir" | "dataDir">,
+  ) {
     this.#library = library;
     this.#folder = modsDir;
+    this.#installed = dataDir === IN_MEMORY ? null : join(dataDir, "mods");
   }
 
   /** Relit tous les dossiers. Deux demandes à la fois n'en font qu'une. */
@@ -81,7 +91,39 @@ export class ModsService {
     return this.#mods.map(({ view }) => ({
       ...view,
       isEnabled: !this.#disabled.has(view.id),
+      isInstalled: this.#installedIds.has(view.id),
     }));
+  }
+
+  /** Ajoute le mod de ce .zip, ou remplace celui du même nom. Renvoie son identifiant. */
+  async install(bytes: Uint8Array): Promise<string> {
+    const home = this.#installed;
+    if (home === null) throw new Error("Ce serveur ne garde pas les mods.");
+    const unpacked = unpack(bytes);
+    const id = idOf(unpacked);
+    const isTaken =
+      id === BASE_ID ||
+      id === "maison" ||
+      (this.#mods.some(({ view }) => view.id === id) &&
+        !this.#installedIds.has(id));
+    if (isTaken) {
+      throw new Error("Il y a déjà un mod de ce nom dans le dossier « mods ».");
+    }
+    await install(home, id, unpacked.files, async (folder) => {
+      const { view } = await loadMod(folder);
+      if (view.version === "") throw new Error(view.problems[0]);
+    });
+    await this.load();
+    return id;
+  }
+
+  /** Faux si ce n'est pas un mod installé d'ici. */
+  async uninstall(id: string): Promise<boolean> {
+    if (this.#installed === null || !this.#installedIds.has(id)) return false;
+    await rm(join(this.#installed, id), { recursive: true, force: true });
+    this.#library.enableMod(id, true);
+    await this.load();
+    return true;
   }
 
   /** Faux si ce mod n'existe pas. */
@@ -151,10 +193,18 @@ export class ModsService {
   }
 
   async #read(): Promise<void> {
-    const added = await foldersIn(this.#folder).catch((): string[] => []);
+    const inside = async (home: string | null): Promise<string[]> =>
+      home === null
+        ? []
+        : (await foldersIn(home).catch((): string[] => [])).map((folder) =>
+            join(home, folder),
+          );
+    const added = await inside(this.#folder);
+    const installed = await inside(this.#installed);
+    const installedIds = new Set<string>();
     const mods: LoadedMod[] = [await loadMod(BASE_DIR)];
-    for (const folder of added) {
-      const mod = await loadMod(join(this.#folder, folder));
+    for (const folder of [...added, ...installed]) {
+      const mod = await loadMod(folder);
       const { id } = mod.view;
       // Deux dossiers ne peuvent pas se faire passer l'un pour l'autre.
       if (id === "maison" || mods.some(({ view }) => view.id === id)) {
@@ -163,18 +213,22 @@ export class ModsService {
             ...mod.view,
             id: `${id}-${String(mods.length)}`,
             problems: [
-              `Le dossier « ${folder} » doit changer de nom : il est déjà pris.`,
+              `Le dossier « ${basename(folder)} » doit changer de nom : il est déjà pris.`,
             ],
             problemCount: 1,
-            counts: { image: 0, audio: 0, video: 0, geo: 0, real: 0 },
+            counts: { image: 0, audio: 0, video: 0, geo: 0, real: 0, quiz: 0 },
           },
           themes: [],
           questions: [],
           maps: [],
           files: new Map(),
         });
-      } else mods.push(mod);
+      } else {
+        mods.push(mod);
+        if (installed.includes(folder)) installedIds.add(id);
+      }
     }
+    this.#installedIds = installedIds;
     this.#mods = mods;
     this.#maps = new Map(
       mods.flatMap(({ maps }) => maps.map((map) => [map.id, map])),
@@ -196,7 +250,7 @@ export class ModsService {
 /** Nest attend que tout soit lu avant d'ouvrir. */
 export async function openMods(
   library: LibraryService,
-  config: Pick<Config, "modsDir">,
+  config: Pick<Config, "modsDir" | "dataDir">,
 ): Promise<ModsService> {
   const mods = new ModsService(library, config);
   await mods.load();

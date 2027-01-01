@@ -31,7 +31,9 @@ export function distance(a: string, b: string): number {
   return row[b.length] ?? 0;
 }
 
-const digits = (text: string): string => text.replace(/\D/g, "");
+/** Les chiffres, romains aussi : « Louis XV » n'est pas « Louis XVI ». */
+const digits = (text: string): string =>
+  (text.match(/\d|\b[ivx]{2,}\b/g) ?? []).join("");
 const typosAllowed = (length: number): number =>
   length <= 4 ? 0 : length <= 7 ? 1 : 2;
 
@@ -54,8 +56,14 @@ export type Verdict = "right" | "close" | "wrong";
 
 export function judge(question: Question, text: string): Verdict {
   const guess = normalize(text);
+  const accepts = acceptedAnswers(question);
+  // « Vitamine A » n'est pas une faute de frappe de « Vitamine D ».
+  const isTrap =
+    !accepts.includes(guess) &&
+    question.wrong.some((wrong) => normalize(wrong) === guess);
+  if (isTrap) return "wrong";
   let isClose = false;
-  for (const accepted of acceptedAnswers(question)) {
+  for (const accepted of accepts) {
     const typos = distance(guess, accepted);
     const allowed = typosAllowed(accepted.length);
     // « GTA 5 » n'est pas une faute de frappe de « GTA 4 ».

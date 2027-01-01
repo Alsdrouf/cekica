@@ -2,7 +2,7 @@
   "name": "IA ou pas",
   "question": "Vraie photo ou image IA ?",
   "color": "indigo",
-  "order": 10,
+  "order": 14,
   "fixedChoices": [
     "Vraie photo",
     "Image IA"

@@ -6,6 +6,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
 
 import type { Origin, QuestionSource } from "../backend/src/contract.ts";
+import { earth, photoUrl, pointOn } from "./earth.mts";
 import { english } from "./english.mts";
 import { games } from "./games.mts";
 import { moreGames } from "./games-more.mts";
@@ -29,6 +30,9 @@ import {
 import { places } from "./places.mts";
 import { worlds } from "./worlds.mts";
 import { COMMONS, logos, shots } from "./real.mts";
+import { clips } from "./clips.mts";
+import { TRAILERS, trailers } from "./trailers.mts";
+import { QUIZ_ENGLISH, quiz } from "./quiz.mts";
 import { characters, shows } from "./shows.mts";
 import { VIDEOS, videos } from "./videos.mts";
 
@@ -56,6 +60,8 @@ type PackedQuestion = {
   group: string;
   year?: number;
   prompt?: string;
+  /** Les mauvais choix. Sans eux, ceux des autres questions du même groupe. */
+  wrong?: readonly string[];
   source: Exclude<QuestionSource, { file: string }>;
 };
 
@@ -308,16 +314,56 @@ for (const { theme, origin, list: text } of videos) {
   }
 }
 
+for (const { theme, origin, list: text } of clips) {
+  for (const [year, answer = "", others, title = "", path = ""] of rows(text)) {
+    questions.push({
+      pack: THEMES[theme].pack,
+      theme,
+      origin,
+      answer,
+      aliases: list(others),
+      group: theme,
+      ...dated(year),
+      source: {
+        kind: "video",
+        url: `${VIDEOS}${path}`,
+        start: 0,
+        detail: title,
+      },
+    });
+  }
+}
+
+for (const { origin, list: text } of trailers) {
+  for (const [year, answer = "", others, start = "", id = ""] of rows(text)) {
+    questions.push({
+      pack: "videojeu",
+      theme: "videojeu",
+      origin,
+      answer,
+      aliases: list(others),
+      group: "videojeu",
+      ...dated(year),
+      source: {
+        kind: "video",
+        url: `${TRAILERS}${id}/movie480.mp4`,
+        start: Number(start),
+      },
+    });
+  }
+}
+
 function addPlace(
+  theme: ThemeId,
   map: MapId,
   answer: string,
   x: number,
   y: number,
   url: string,
 ): void {
-  const { theme, origin, name: mapName, ratio = 1 } = MAPS[map];
+  const { origin, name: mapName, ratio = 1 } = MAPS[map];
   questions.push({
-    pack: "carte",
+    pack: THEMES[theme].pack,
     theme,
     origin,
     answer,
@@ -328,12 +374,23 @@ function addPlace(
 }
 
 for (const map of MAP_IDS) {
-  for (const place of places[map] ?? []) addPlace(map, ...place);
+  const [theme] = MAPS[map].themes;
+  if (!theme) continue;
+  for (const place of places[map] ?? []) addPlace(theme, map, ...place);
+}
+
+for (const { theme, map, list: text } of earth) {
+  for (const [name = "", latitude, longitude, photo = ""] of rows(text)) {
+    const [x, y] = pointOn(map, Number(latitude), Number(longitude));
+    addPlace(theme, map, name, x, y, photoUrl(photo));
+  }
 }
 
 for (const { map, base, list: text } of worlds) {
+  const [theme] = MAPS[map].themes;
+  if (!theme) continue;
   for (const [name = "", x, y, path = ""] of rows(text)) {
-    addPlace(map, name, Number(x), Number(y), `${base}${path}`);
+    addPlace(theme, map, name, Number(x), Number(y), `${base}${path}`);
   }
 }
 
@@ -381,6 +438,22 @@ for (const { brand, url, twists } of logos) {
   });
 }
 
+for (const { theme, group, rows } of quiz) {
+  for (const { prompt, answer, aliases, wrong } of rows) {
+    questions.push({
+      pack: THEMES[theme].pack,
+      theme,
+      origin: "world",
+      answer,
+      aliases: [...aliases],
+      group,
+      prompt,
+      ...(wrong && { wrong }),
+      source: { kind: "quiz" },
+    });
+  }
+}
+
 async function findTrack(
   search: string,
   isRight: (track: Track) => boolean,
@@ -416,6 +489,7 @@ const CATEGORY_FOLDERS = {
   video: "videos",
   geo: "geoguesser",
   real: "real-or-fake",
+  quiz: "quiz",
 } as const;
 
 /** Une ligne par question, pour s'y retrouver dans les changements. */
@@ -440,6 +514,7 @@ function toItem({
   group,
   year,
   prompt,
+  wrong,
   source,
 }: PackedQuestion): object {
   const common = {
@@ -449,6 +524,7 @@ function toItem({
     ...(origin !== "world" && { origin }),
     ...(group !== theme && source.kind !== "geo" && { set: group }),
     ...(prompt !== undefined && { question: prompt }),
+    ...(wrong && { choices: wrong }),
   };
   switch (source.kind) {
     case "audio": {
@@ -462,11 +538,18 @@ function toItem({
         ...(source.detail !== undefined && { detail: source.detail }),
       };
     case "video":
-      return { ...common, url: source.url, start: source.start };
+      return {
+        ...common,
+        url: source.url,
+        start: source.start,
+        ...(source.detail !== undefined && { detail: source.detail }),
+      };
     case "logo": {
       const { url, brand, twists } = source;
       return { ...common, logo: url, brand, twists };
     }
+    case "quiz":
+      return common;
     case "geo": {
       const { url, map, x, y } = source;
       return { ...common, url, map, x, y };
@@ -481,35 +564,52 @@ const say = (text: string): string => {
   return text;
 };
 
+function mapsOf(
+  isWanted: (map: (typeof MAPS)[MapId]) => boolean,
+): Record<string, object> | undefined {
+  const found = MAP_IDS.filter((id) => isWanted(MAPS[id])).map((id) => {
+    const { name, url, ratio, near } = MAPS[id];
+    return [
+      id,
+      { name: say(name), url, ...(ratio && { ratio }), ...(near && { near }) },
+    ] as const;
+  });
+  return found.length > 0 ? Object.fromEntries(found) : undefined;
+}
+
 await rm(BASE, { recursive: true, force: true });
 for (const [order, pack] of PACK_IDS.entries()) {
   const { kind, label, question, color, people: isPeople } = PACKS[pack];
   const inside = THEME_IDS.filter((theme) => THEMES[theme].pack === pack);
   const home = `${CATEGORY_FOLDERS[kind]}/${pack}`;
+  const shared = mapsOf(
+    ({ themes }) =>
+      themes.length > 1 && themes.some((theme) => inside.includes(theme)),
+  );
   const root = {
     name: say(label),
     question: say(question),
     color,
     order,
     ...(isPeople && { people: true }),
+    ...(shared && { maps: shared }),
   };
   for (const [place, theme] of inside.entries()) {
     const own = questions.filter((question) => question.theme === theme);
     const { label: name, question, choices, isClosed } = THEMES[theme];
-    const maps = Object.fromEntries(
-      MAP_IDS.filter((map) => MAPS[map].theme === theme).map((map) => {
-        const { name, url, ratio } = MAPS[map];
-        return [map, { name: say(name), url, ...(ratio && { ratio }) }];
-      }),
+    // Une carte pour plusieurs sous-thèmes se range chez leur parent.
+    const maps = mapsOf(
+      ({ themes }) => themes.length === 1 && themes[0] === theme,
     );
     const details = {
       ...(question !== undefined && { question: say(question) }),
       ...(choices && { fixedChoices: choices.map(say) }),
       ...(isClosed && { closed: true }),
-      ...(Object.keys(maps).length > 0 && { maps }),
+      ...(maps && { maps }),
     };
-    for (const { answer, prompt, source } of own) {
+    for (const { answer, prompt, wrong, source } of own) {
       say(answer);
+      wrong?.forEach(say);
       if (prompt !== undefined) say(prompt);
       if (source.kind === "image" && source.detail) say(source.detail);
     }
@@ -544,11 +644,22 @@ await write(
 
 texts.add(DESCRIPTION);
 const sorted = [...texts].sort((a, b) => a.localeCompare(b, "fr"));
+// Un mot du quiz peut aussi être le nom d'un film ou d'une star, qui se traduit autrement.
+for (const { theme, answer } of questions) {
+  const inQuiz = QUIZ_ENGLISH.get(answer);
+  if (inQuiz === undefined || PACKS[THEMES[theme].pack].kind === "quiz") {
+    continue;
+  }
+  const usual = english(answer) ?? answer;
+  if (usual !== inQuiz) {
+    console.warn("DEUX SENS :", theme, answer, "|", usual, "|", inQuiz);
+  }
+}
 const inFrench = Object.fromEntries(sorted.map((text) => [text, text]));
 const inEnglish = Object.fromEntries(
   sorted.flatMap((text) => {
-    const found = english(text);
-    return found === undefined ? [] : [[text, found]];
+    const found = QUIZ_ENGLISH.get(text) ?? english(text);
+    return found === undefined || found === text ? [] : [[text, found]];
   }),
 );
 await write("locales/fr.json", toJson(inFrench, []));

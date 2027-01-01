@@ -7,10 +7,11 @@ rejoignent avec leur téléphone, par QR code ou avec un code de quatre lettres.
   des personnages de séries et d'animés. L'image devient nette petit à petit, plus vite = plus de points,
   et l'hôte choisit à quel point elle est pixelisée au départ.
 - **Musique** : films, séries et animés, jeux vidéo, gros tubes.
-- **Vidéo** : un court extrait de film, de série ou d'animé.
-- **Géoguesser** : une vue d'un jeu (Zelda, GTA, Fallout, Elden Ring, Apex, Sea of Thieves, Clair Obscur), et un
+- **Vidéo** : un court extrait de film, de série ou d'animé, un clip, ou la bande-annonce d'un jeu.
+- **Géoguesser** : un vrai lieu du monde ou de France, ou une vue d'un jeu (Zelda, GTA, Fallout, Elden Ring, Apex, Sea of Thieves, Clair Obscur), et un
   point à poser sur sa carte. Plus près = plus de points.
 - **Est-ce réel ?** : vraie photo ou image IA, vrai ou faux logo, et le bon logo parmi quatre.
+- **Quiz** : une question écrite, du calcul mental à la culture générale.
 - **Quatre choix**, **au clavier**, ou **l'hôte corrige** : chacun écrit, et l'hôte accepte ou refuse
   les réponses à la fin de la partie.
 - **Tout le monde répond**, ou **au buzzer** : le premier répond, et une erreur rend la main.
@@ -19,8 +20,9 @@ rejoignent avec leur téléphone, par QR code ou avec un code de quatre lettres.
 - **Au choix** : les thèmes et quatre origines (français, américain, japonais, reste du monde),
   pour jouer par exemple avec du français uniquement.
 - **Tes questions** : tes photos, tes sons, tes vidéos et tes cartes, sur la page `/admin`.
-- **Mods** : tout le jeu de base en est un. Pose les tiens dans `mods/`, et coupe ceux que tu ne veux
-  pas dans `/admin`. [Comment en faire un](mods/README.md).
+- **Mods** : fabrique le tien sur `/create`, sans code ni fichier à écrire, puis installe son `.zip`
+  dans `/admin`. Tout le jeu de base en est un aussi, et chacun se coupe.
+  [Comment en faire un](mods/README.md).
 - **En français ou en anglais**, avec les petits drapeaux des réglages.
 - **Quitte ou double** et **50/50** (ou un indice au clavier), une fois par partie.
 - Séries, dernière manche à points doublés, podium et récompenses.
@@ -53,12 +55,13 @@ adresses.
 
 | Quoi                                                              | D'où                                                                                            |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Stars, logos, vraies photos et IA                                 | Wikipédia et Wikimedia Commons                                                                  |
+| Stars, logos, vraies photos et IA, lieux et cartes du monde       | Wikipédia et Wikimedia Commons                                                                  |
 | Musiques                                                          | Deezer, extraits de 30 secondes                                                                 |
 | Jaquettes et lieux de jeux                                        | Steam et Wikipédia                                                                              |
 | Objets de jeux                                                    | Le wiki de chaque jeu, et PokéAPI                                                               |
 | Affiches et personnages de séries                                 | [TVmaze](https://www.tvmaze.com), CC BY-SA                                                      |
-| Extraits vidéo                                                    | Apple, bandes-annonces et aperçus                                                               |
+| Extraits vidéo et clips                                           | Apple, bandes-annonces et aperçus                                                               |
+| Bandes-annonces de jeux                                           | Steam                                                                                           |
 | Cartes d'Elden Ring, Apex Legends, Sea of Thieves et Clair Obscur | [wiki.gg](https://wiki.gg), CC BY-SA                                                            |
 | Carte et vues de Zelda                                            | [Zelda Wiki](https://zeldawiki.wiki), points relevés sur [objmap](https://objmap.zeldamods.org) |
 | Cartes et vues des GTA                                            | [Grand Theft Wiki](https://www.grandtheftwiki.com)                                              |

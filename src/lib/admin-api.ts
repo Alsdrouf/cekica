@@ -77,6 +77,12 @@ export const admin = {
   enableMod: async (id: string, isEnabled: boolean): Promise<void> => {
     await call("PUT", `mods/${enc(id)}`, { isEnabled });
   },
+  installMod: async (zip: Blob): Promise<void> => {
+    await call("POST", "mods/installed", zip);
+  },
+  uninstallMod: async (id: string): Promise<void> => {
+    await call("DELETE", `mods/installed/${enc(id)}`);
+  },
   list: (): Promise<AdminQuestion[]> => read(call("GET", "questions")),
   add: async (draft: QuestionDraft): Promise<void> => {
     await call("POST", "questions", draft);
@@ -101,7 +107,7 @@ export const admin = {
 
 /** L'image, le son ou la vidéo d'une question, par le serveur. */
 export function previewUrl(
-  source: Exclude<QuestionSource, { kind: "logo" }>,
+  source: Exclude<QuestionSource, { kind: "logo" | "quiz" }>,
 ): string {
   if ("file" in source) return fileUrl(source.file);
   switch (source.kind) {
@@ -120,6 +126,7 @@ export const fileUrl = (file: string): string =>
 /** Le jeu dessine lui-même les logos, et garde les fichiers des mods. */
 export const mediaUrl = ({ id, source }: AdminQuestion): string =>
   source.kind === "logo" ||
+  source.kind === "quiz" ||
   ("file" in source && source.file.startsWith(MOD_FILE))
     ? `/api/admin/questions/${enc(id)}/media`
     : previewUrl(source);

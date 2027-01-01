@@ -48,8 +48,10 @@ function Intro({ room }: { room: RoomView }): ReactElement {
   );
 }
 
-function heading({ answer, question }: RoomView): string {
+function heading(t: TFunction, { answer, question }: RoomView): string {
   if (answer) return answer.text;
+  // La question est déjà en grand à la place de l'image.
+  if (question?.theme.kind === "quiz") return packName(t, question.theme);
   return question?.prompt ?? "";
 }
 
@@ -143,7 +145,7 @@ export function HostRound({ room }: { room: RoomView }): ReactElement {
       <Paper withBorder className={classes["show"] ?? ""}>
         <div className={classes["heading"]} aria-live="polite">
           <Title order={1} className={classes["question"] ?? ""}>
-            {heading(room)}
+            {heading(t, room)}
           </Title>
           <Text c="dimmed" size="lg" mih="1.6em">
             {room.isPaused

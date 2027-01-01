@@ -65,7 +65,8 @@ export function HostJudging({ room }: { room: RoomView }): ReactElement {
             {answer?.text}
           </Title>
           <Text c="dimmed" size="lg" mih="1.6em">
-            {answer?.detail ?? question?.prompt}
+            {answer?.detail ??
+              (question?.theme.kind === "quiz" ? null : question?.prompt)}
           </Text>
         </div>
         {question && <Stage question={question} />}

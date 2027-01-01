@@ -22,7 +22,8 @@ import { useTranslation } from "react-i18next";
 import classes from "@/components/admin.module.css";
 import { GameMap, Pin } from "@/components/game-map";
 import { PhotoPicker } from "@/components/photo-picker";
-import { admin, errorText, fileUrl } from "@/lib/admin-api";
+import { errorText } from "@/lib/admin-api";
+import { useMediaHome } from "@/lib/media-home";
 import { shrinkPhoto } from "@/lib/shrink";
 
 type Photo = Extract<QuestionSource, { kind: "image" }>;
@@ -51,9 +52,9 @@ export function PlacePicker({
   onPick: (source: QuestionSource | null, names?: string[]) => void;
 }): ReactElement {
   const { t } = useTranslation();
+  const home = useMediaHome();
   const isKnown = (map: string): boolean => maps.some(({ id }) => id === map);
-  const mapUrl = (map: string): string =>
-    isKnown(map) ? `/api/maps/${map}` : fileUrl(map);
+  const mapUrl = (map: string): string => home.map(map, isKnown(map));
   const [photo, setPhoto] = useState<Photo | null>(() => {
     if (source?.kind !== "geo") return null;
     return "file" in source
@@ -141,7 +142,7 @@ export function PlacePicker({
           onChange={(file): void => {
             if (!file) return;
             void open(async () => [
-              await admin.upload(await shrinkPhoto(file, MAP_SIDE)),
+              await home.upload(await shrinkPhoto(file, MAP_SIDE)),
               file.name.replace(/\.[^.]+$/, "").slice(0, ANSWER_LENGTH),
             ]);
           }}

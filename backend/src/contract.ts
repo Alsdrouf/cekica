@@ -2,7 +2,14 @@
 
 export const APP_NAME = "Cékiça";
 
-export const KINDS = ["image", "audio", "video", "geo", "real"] as const;
+export const KINDS = [
+  "image",
+  "audio",
+  "video",
+  "geo",
+  "real",
+  "quiz",
+] as const;
 export type MediaKind = (typeof KINDS)[number];
 
 /** Les grandes catégories, selon ce qu'il faut reconnaître. */
@@ -17,9 +24,10 @@ export const CATEGORIES: Readonly<
   video: { label: "Vidéo", description: "Un court extrait" },
   geo: {
     label: "Géoguesser",
-    description: "Une vue du jeu, et un point à poser sur sa carte",
+    description: "Une photo, et un point à poser sur la carte",
   },
   real: { label: "Est-ce réel ?", description: "Des images à démasquer" },
+  quiz: { label: "Quiz", description: "Une question, sans image ni son" },
 };
 
 /** Les langues du site. Un mod peut traduire ses textes dans chacune. */
@@ -117,6 +125,16 @@ export type MapChoice = { id: string; name: string };
 /** Ce que les menus de la page d'admin proposent. */
 export type AdminChoices = { themes: Theme[]; maps: MapChoice[] };
 
+/** Le dossier de chaque catégorie dans un mod. */
+export const MOD_FOLDERS: Readonly<Record<MediaKind, string>> = {
+  image: "pictures",
+  audio: "music",
+  video: "videos",
+  geo: "geoguesser",
+  real: "real-or-fake",
+  quiz: "quiz",
+};
+
 /** Un mod, sur la page d'admin. */
 export type ModView = {
   /** Le nom de son dossier. */
@@ -137,6 +155,8 @@ export type ModView = {
   /** Il peut y en avoir plus que dans `problems`. */
   problemCount: number;
   languages: Language[];
+  /** Installé depuis la page d'admin, donc elle peut aussi le supprimer. */
+  isInstalled: boolean;
 };
 
 /** Un point d'une carte, de 0 à 1 depuis le coin en haut à gauche. */
@@ -148,6 +168,8 @@ export type GeoPlace = Spot & {
   mapName: string;
   /** Hauteur de la carte divisée par sa largeur. */
   ratio: number;
+  /** À quelle part de la largeur un point compte comme trouvé. Absent : NEAR. */
+  near?: number;
 };
 
 /** Une retouche : chaque texte trouvé dans le SVG est remplacé par l'autre. */
@@ -164,12 +186,14 @@ export type QuestionSource =
   | { kind: "audio"; track: number; title: string; artist: string }
   | { kind: "audio"; file: string; title: string; artist: string }
   /** `start` : la seconde où l'extrait commence. */
-  | { kind: "video"; url: string; start: number }
-  | { kind: "video"; file: string; start: number }
+  | { kind: "video"; url: string; start: number; detail?: string }
+  | { kind: "video"; file: string; start: number; detail?: string }
   | ({ kind: "geo"; url: string } & GeoPlace)
   | ({ kind: "geo"; file: string } & GeoPlace)
   /** `twists` : aucune retouche pour le vrai, une pour un faux, trois pour en montrer quatre. */
-  | { kind: "logo"; url: string; brand: string; twists: readonly LogoTwist[] };
+  | { kind: "logo"; url: string; brand: string; twists: readonly LogoTwist[] }
+  /** Tout est dans la question. */
+  | { kind: "quiz"; detail?: string };
 
 /** Ce que l'admin remplit. */
 export type QuestionDraft = {
@@ -208,6 +232,10 @@ export type TrackSearch = {
 };
 
 export const ANSWER_LENGTH = 60;
+/** Une question de quiz se lit sur le grand écran. */
+export const PROMPT_LENGTH = 160;
+/** Le .zip d'un mod. */
+export const MOD_BYTES = 150_000_000;
 /** À envoyer avec chaque changement, pour qu'un autre site ne puisse pas en faire. */
 export const ADMIN_HEADER = "x-cekica";
 
@@ -274,9 +302,9 @@ export type Settings = {
   onPhones: boolean;
 };
 
-/** Une carte ou une image IA ne vient d'aucun pays : le choix des origines les ignore. */
+/** Une carte, une image IA ou un calcul ne vient d'aucun pays : le choix des origines les ignore. */
 export const hasOrigin = (kind: MediaKind): boolean =>
-  kind !== "geo" && kind !== "real";
+  kind !== "geo" && kind !== "real" && kind !== "quiz";
 
 export type Filters = Pick<Settings, "themes" | "origins" | "years">;
 
@@ -398,6 +426,7 @@ export type QuestionView = {
   prompt: string;
   /** Ceux du mod, qui arrivent l'un après l'autre. */
   hints: string[];
+  /** Vide pour un quiz. */
   media: string;
   /** Où commencer la vidéo, en secondes. */
   start: number;

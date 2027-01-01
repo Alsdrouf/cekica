@@ -12,6 +12,7 @@ import {
 } from "../src/contract.js";
 import { LibraryService } from "../src/library/library.service.js";
 import { openMods } from "../src/mods/mods.service.js";
+import { judge } from "../src/questions/text.js";
 import { QuestionsService } from "../src/questions/questions.service.js";
 
 const config = {
@@ -232,4 +233,19 @@ void test("les années se coupent à l'année près, d'un côté ou des deux", (
   assert.ok(isInYears(1930, [null, 1985]));
   assert.ok(!isInYears(1986, [null, 1985]));
   assert.ok(isInYears(null, [1985, 1985]));
+});
+
+void test("un quiz propose quatre réponses différentes, dans les deux langues", () => {
+  const quiz = mods.questions.filter(({ source }) => source.kind === "quiz");
+  assert.ok(quiz.length > 400);
+  for (const question of quiz) {
+    for (const language of ["fr", "en"] as const) {
+      const choices = service.choices(question, { ...everything, language });
+      assert.equal(new Set(choices).size, 4, question.prompt ?? "");
+    }
+    assert.equal(judge(question, question.answer), "right");
+    for (const wrong of question.wrong) {
+      assert.notEqual(judge(question, wrong), "right", question.prompt ?? "");
+    }
+  }
 });

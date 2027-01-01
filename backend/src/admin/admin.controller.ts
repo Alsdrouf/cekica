@@ -21,6 +21,7 @@ import {
 import type { Request } from "express";
 
 import {
+  MOD_BYTES,
   sourceKindOf,
   type AdminChoices,
   type AdminQuestion,
@@ -105,6 +106,27 @@ export class AdminController {
     }
   }
 
+  /** Le .zip est tout le corps de la requête. */
+  @Post("mods/installed")
+  async installMod(@Req() request: Request): Promise<{ id: string }> {
+    const bytes = await readBody(request, MOD_BYTES);
+    try {
+      return { id: await this.#mods.install(bytes) };
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  }
+
+  @Delete("mods/installed/:id")
+  @HttpCode(204)
+  async uninstallMod(@Param("id") id: string): Promise<void> {
+    if (!(await this.#mods.uninstall(id))) {
+      throw new NotFoundException("Ce mod n'existe plus.");
+    }
+  }
+
   @Get("questions")
   list(): AdminQuestion[] {
     return this.#questions.list();
@@ -147,16 +169,7 @@ export class AdminController {
   /** Le fichier est tout le corps de la requête. Lu ici, donc après la vérification. */
   @Post("files")
   async upload(@Req() request: Request): Promise<{ id: string }> {
-    const parts: Buffer[] = [];
-    let size = 0;
-    for await (const part of request as AsyncIterable<Buffer>) {
-      size += part.length;
-      if (size > MAX_BYTES) {
-        throw new PayloadTooLargeException("Ce fichier est trop gros.");
-      }
-      parts.push(part);
-    }
-    const bytes: Buffer = Buffer.concat(parts);
+    const bytes = await readBody(request, MAX_BYTES);
     const type = readType(bytes);
     if (type === null || !UPLOADS.includes(type)) {
       throw new BadRequestException(
@@ -232,6 +245,9 @@ export class AdminController {
         "Ce thème n'accepte pas ce genre de fichier.",
       );
     }
+    if (source.kind === "quiz" && draft.prompt === null) {
+      throw new BadRequestException("Il manque la question.");
+    }
     if (theme.choices && !theme.choices.includes(answer)) {
       throw new BadRequestException(
         "Cette réponse n'est pas possible dans ce thème.",
@@ -244,6 +260,19 @@ export class AdminController {
     }
     return draft;
   }
+}
+
+async function readBody(request: Request, max: number): Promise<Buffer> {
+  const parts: Buffer[] = [];
+  let size = 0;
+  for await (const part of request as AsyncIterable<Buffer>) {
+    size += part.length;
+    if (size > max) {
+      throw new PayloadTooLargeException("Ce fichier est trop gros.");
+    }
+    parts.push(part);
+  }
+  return Buffer.concat(parts);
 }
 
 async function orUnreachable<T>(name: string, asked: Promise<T>): Promise<T> {

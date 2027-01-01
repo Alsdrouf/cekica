@@ -83,6 +83,15 @@ function Home(): ReactElement {
               >
                 {t("Héberger une partie")}
               </Button>
+              <Button
+                component="a"
+                // Une vraie page : elle a le droit de chercher des photos sur Wikipédia.
+                href="/create"
+                variant="subtle"
+                fullWidth
+              >
+                {t("Créer un mod avec tes propres questions")}
+              </Button>
             </Stack>
           </Paper>
         </div>

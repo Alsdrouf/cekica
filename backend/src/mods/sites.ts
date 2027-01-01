@@ -30,7 +30,10 @@ const IMAGES: readonly string[] = [
   "www.poewiki.net",
   "i1.theportalwiki.net",
 ];
-const VIDEOS: readonly string[] = ["video-ssl.itunes.apple.com"];
+const VIDEOS: readonly string[] = [
+  "video-ssl.itunes.apple.com",
+  "video.akamai.steamstatic.com",
+];
 
 const MAX_LENGTH = 1000;
 

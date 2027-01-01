@@ -15,17 +15,19 @@ import { useTranslation } from "react-i18next";
 
 import classes from "@/components/admin.module.css";
 import { SearchField } from "@/components/search-field";
-import { admin, errorText, previewUrl } from "@/lib/admin-api";
+import { errorText } from "@/lib/admin-api";
+import { useMediaHome } from "@/lib/media-home";
 import { shrinkPhoto } from "@/lib/shrink";
 
 export function PhotoPicker({
   source,
   onPick,
 }: {
-  source: Exclude<QuestionSource, { kind: "logo" }> | null;
+  source: Exclude<QuestionSource, { kind: "logo" | "quiz" }> | null;
   onPick: (source: QuestionSource | null, names: string[]) => void;
 }): ReactElement {
   const { t } = useTranslation();
+  const home = useMediaHome();
   const [found, setFound] = useState<PhotoResult[] | null>(null);
   const [asked, setAsked] = useState("");
   const [busy, setBusy] = useState<"search" | "file" | null>(null);
@@ -36,7 +38,7 @@ export function PhotoPicker({
     setBusy("search");
     setProblem(null);
     try {
-      setFound(await admin.photos(text));
+      setFound(await home.photos(text));
       setAsked(text);
     } catch (error) {
       setProblem(errorText(error));
@@ -49,7 +51,7 @@ export function PhotoPicker({
     setBusy("file");
     setProblem(null);
     try {
-      const id = await admin.upload(await shrinkPhoto(file));
+      const id = await home.upload(await shrinkPhoto(file));
       onPick({ kind: "image", file: id }, []);
     } catch (error) {
       setProblem(errorText(error));
@@ -65,7 +67,7 @@ export function PhotoPicker({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           className={classes["picked"]}
-          src={previewUrl(source)}
+          src={home.preview(source)}
           alt={t("La photo choisie")}
         />
         <Button variant="default" onClick={(): void => onPick(null, [])}>
@@ -105,7 +107,7 @@ export function PhotoPicker({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={previewUrl({ kind: "image", url: photo.url })}
+                src={home.preview({ kind: "image", url: photo.url })}
                 alt=""
                 loading="lazy"
                 // Une photo que Wikimedia refuse ne se chargerait pas non plus en partie.

@@ -6,7 +6,8 @@ import { useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import classes from "@/components/admin.module.css";
-import { admin, errorText, previewUrl } from "@/lib/admin-api";
+import { errorText } from "@/lib/admin-api";
+import { useMediaHome } from "@/lib/media-home";
 
 const MAX_BYTES = 60_000_000;
 
@@ -23,6 +24,7 @@ export function VideoPicker({
   onPick: (source: QuestionSource | null) => void;
 }): ReactElement {
   const { t } = useTranslation();
+  const home = useMediaHome();
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -36,7 +38,7 @@ export function VideoPicker({
     } else {
       setIsBusy(true);
       try {
-        const id = await admin.upload(file);
+        const id = await home.upload(file);
         onPick({ kind: "video", file: id, start: 0 });
       } catch (error) {
         setProblem(errorText(error));
@@ -54,7 +56,7 @@ export function VideoPicker({
         <video
           ref={video}
           className={classes["large"]}
-          src={previewUrl(source)}
+          src={home.preview(source)}
           controls
           playsInline
           onLoadedMetadata={({ currentTarget }): void => {

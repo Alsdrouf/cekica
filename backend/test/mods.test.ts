@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { locate, readType } from "../src/mods/files.js";
 import { loadMod, type LoadedMod } from "../src/mods/loader.js";
@@ -257,4 +258,11 @@ void test("traduit la question d'un thème qui n'en a pas", () => {
   assert.equal(translate({}, "fr", "C'est réel ?"), "C'est réel ?");
   const words = { en: new Map([["C'est où ?", "Which island?"]]) };
   assert.equal(translate(words, "en", "C'est où ?"), "Which island?");
+});
+
+void test("le jeu de base se lit sans une question sautée", async () => {
+  const base = await loadMod(
+    fileURLToPath(new URL("../../mods/base", import.meta.url)),
+  );
+  assert.deepEqual(base.view.problems, []);
 });

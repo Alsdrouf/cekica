@@ -10,21 +10,23 @@ const isDev: boolean = process.env.NODE_ENV === "development";
  */
 const apiUrl = process.env.API_URL ?? "http://127.0.0.1:4000";
 
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  // Les pages sont prérendues, leurs scripts ne peuvent pas porter de nonce.
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
-  // L'extrait qu'on vient de couper, avant de l'envoyer.
-  "media-src 'self' blob:",
-  "font-src 'self'",
-  "connect-src 'self' ws: wss:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join("; ");
+/** `wiki` : la page « Créer un mod » cherche ses photos sans passer par le serveur. */
+const policy = (wiki: boolean): string =>
+  [
+    "default-src 'self'",
+    // Les pages sont prérendues, leurs scripts ne peuvent pas porter de nonce.
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' blob: data:${wiki ? " https://*.wikimedia.org" : ""}`,
+    // L'extrait qu'on vient de couper, avant de l'envoyer.
+    `media-src 'self' blob:${wiki ? " https://video-ssl.itunes.apple.com https://video.akamai.steamstatic.com" : ""}`,
+    "font-src 'self'",
+    `connect-src 'self' ws: wss:${wiki ? " https://fr.wikipedia.org https://commons.wikimedia.org" : ""}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
 
 const nextConfig: NextConfig = {
   output: process.env.STANDALONE ? "standalone" : undefined,
@@ -36,8 +38,8 @@ const nextConfig: NextConfig = {
   ),
   experimental: {
     optimizePackageImports: ["@mantine/core", "@mantine/hooks"],
-    // L'admin envoie des vidéos jusqu'à 60 Mo, et Next coupe à 10 sans ça.
-    proxyClientMaxBodySize: "64mb",
+    // L'admin installe des mods jusqu'à 150 Mo, et Next coupe à 10 sans ça.
+    proxyClientMaxBodySize: "155mb",
   },
   rewrites: () => [
     { source: "/api/:path*", destination: `${apiUrl}/api/:path*` },
@@ -46,7 +48,7 @@ const nextConfig: NextConfig = {
     {
       source: "/:path*",
       headers: [
-        { key: "Content-Security-Policy", value: contentSecurityPolicy },
+        { key: "Content-Security-Policy", value: policy(false) },
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Referrer-Policy", value: "no-referrer" },
@@ -55,6 +57,11 @@ const nextConfig: NextConfig = {
           value: "camera=(), microphone=(), geolocation=()",
         },
       ],
+    },
+    // Après l'autre : à clé égale, Next garde la dernière.
+    {
+      source: "/create",
+      headers: [{ key: "Content-Security-Policy", value: policy(true) }],
     },
   ],
 };

@@ -122,14 +122,21 @@ function Canvas({ question }: StageProps): ReactElement {
 
 type StageProps = { question: NonNullable<RoomView["question"]> };
 
-/** Ce qu'il faut reconnaître : une image, une musique ou un extrait vidéo. */
+/** Ce qu'il faut reconnaître : une image, une musique, un extrait vidéo, ou la question d'un quiz. */
 export function Stage({ question }: StageProps): ReactElement {
   const { media, theme, prompt } = question;
   const { kind } = theme;
   // Tout neuf à chaque manche, sinon la réponse d'avant reste affichée.
   return (
-    <div className={classes["stage"]} key={media}>
-      {kind === "video" ? (
+    <div className={classes["stage"]} key={media || prompt}>
+      {kind === "quiz" ? (
+        <p
+          className={classes["quiz"]}
+          style={{ borderColor: `var(--mantine-color-${theme.color}-5)` }}
+        >
+          {prompt}
+        </p>
+      ) : kind === "video" ? (
         <Clip question={question} />
       ) : kind === "geo" || kind === "real" ? (
         // eslint-disable-next-line @next/next/no-img-element

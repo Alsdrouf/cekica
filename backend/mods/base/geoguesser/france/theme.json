@@ -1,0 +1,14 @@
+{
+  "name": "La France",
+  "question": "C'est où ?",
+  "color": "indigo",
+  "order": 12,
+  "maps": {
+    "france": {
+      "name": "La France",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f7/France_relief_location_map.jpg",
+      "ratio": 0.961,
+      "near": 0.08
+    }
+  }
+}

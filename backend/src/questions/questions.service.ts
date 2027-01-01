@@ -194,8 +194,8 @@ export class QuestionsService {
     const answers = new Set<string>();
     const firsts = new Set(
       deck.filter(({ id, in: theme, answer }) => {
-        // « Image IA » est une réponse à la moitié des questions.
-        const name = theme.choices ? id : answer;
+        // « Image IA » est une réponse à la moitié des questions, et 12 à plusieurs calculs.
+        const name = theme.choices || theme.kind === "quiz" ? id : answer;
         const isNew = !answers.has(name);
         answers.add(name);
         return isNew;

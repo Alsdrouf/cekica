@@ -1,18 +1,23 @@
 /** Ce qu'on peut écrire dans les fichiers d'un mod. mods/README.md l'explique. */
 import { z } from "zod";
 
-import { ANSWER_LENGTH, COLORS, ORIGINS, type MediaKind } from "../contract.js";
+import {
+  ANSWER_LENGTH,
+  COLORS,
+  NEAR,
+  ORIGINS,
+  PROMPT_LENGTH,
+  type MediaKind,
+  KINDS,
+  MOD_FOLDERS,
+} from "../contract.js";
 
 z.config(z.locales.fr());
 
 /** Le dossier de chaque catégorie. */
-export const FOLDERS: Readonly<Record<string, MediaKind>> = {
-  pictures: "image",
-  music: "audio",
-  videos: "video",
-  geoguesser: "geo",
-  "real-or-fake": "real",
-};
+export const FOLDERS = Object.fromEntries(
+  KINDS.map((kind) => [MOD_FOLDERS[kind], kind]),
+) as Readonly<Record<string, MediaKind>>;
 
 const text = (max: number): z.ZodString => z.string().trim().min(1).max(max);
 const answer = text(ANSWER_LENGTH);
@@ -36,6 +41,8 @@ const mapSchema = z.strictObject({
   url: text(1000).optional(),
   /** Hauteur divisée par largeur. */
   ratio: z.number().min(0.1).max(10).default(1),
+  /** À quelle part de la largeur un point compte comme trouvé. */
+  near: z.number().min(0.005).max(0.5).default(NEAR),
 });
 export type MapEntry = z.infer<typeof mapSchema>;
 
@@ -67,7 +74,7 @@ export const itemSchema = z.strictObject({
     .array(z.strictObject({ at: z.number().min(0).max(100), text: text(120) }))
     .max(10)
     .default([]),
-  question: text(ANSWER_LENGTH).optional(),
+  question: text(PROMPT_LENGTH).optional(),
   detail: text(200).optional(),
   year: z.int().min(0).max(2100).optional(),
   origin: z.enum(ORIGINS).default("world"),

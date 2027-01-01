@@ -85,6 +85,8 @@ void test("tout est fermé sans le code", async () => {
     ["GET", "mods"],
     ["POST", "mods"],
     ["PUT", "mods/base"],
+    ["POST", "mods/installed"],
+    ["DELETE", "mods/installed/base"],
   ] as const) {
     const { status } = await ask(
       method,

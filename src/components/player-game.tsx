@@ -242,11 +242,12 @@ function Answering(props: PartProps): ReactElement {
   return (
     <>
       <TimeBlocks of={buzzer && hasHand ? "buzz" : "round"} />
-      {room.settings.onPhones && room.question && (
-        <div className={classes["phoneStage"]}>
-          <Stage question={room.question} />
-        </div>
-      )}
+      {question &&
+        (room.settings.onPhones || question.theme.kind === "quiz") && (
+          <div className={classes["phoneStage"]}>
+            <Stage question={question} />
+          </div>
+        )}
       {question && <Hints hints={question.hints} />}
       {!hasHand ? (
         <Buzzer {...props} />
@@ -457,7 +458,11 @@ function Typing({ room, me, player }: PartProps): ReactElement {
     <Paper withBorder p="md" component="form" onSubmit={guess}>
       <Stack gap="sm">
         <TextInput
-          label={room.question?.prompt}
+          label={
+            room.question?.theme.kind === "quiz"
+              ? t("Ta réponse")
+              : room.question?.prompt
+          }
           size="lg"
           value={text}
           autoFocus

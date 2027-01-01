@@ -4,6 +4,7 @@ import {
   ANSWER_LENGTH,
   ORIGIN_LABELS,
   ORIGINS,
+  PROMPT_LENGTH,
   hasOrigin,
   homeTheme,
   type AdminChoices,
@@ -22,6 +23,7 @@ import {
   Select,
   Stack,
   TagsInput,
+  Textarea,
   TextInput,
   Title,
 } from "@mantine/core";
@@ -78,6 +80,11 @@ export function AdminForm({
   const kind: MediaKind = chosen?.kind ?? "image";
   const usual = chosen?.question ?? "";
   const fixed = chosen?.choices;
+  const isQuiz = kind === "quiz";
+  const isReady =
+    source !== null &&
+    answer.trim() !== "" &&
+    (!isQuiz || (prompt.trim() !== "" && (fixed || wrong.length === 3)));
 
   /**
    * `names` : ce que la réponse pourrait être, le plus probable d'abord. Absent quand
@@ -102,7 +109,7 @@ export function AdminForm({
 
   async function save(event: SyntheticEvent): Promise<void> {
     event.preventDefault();
-    if (!source || answer.trim() === "") return;
+    if (!source || !isReady) return;
     stopListening();
     setIsBusy(true);
     setProblem(null);
@@ -121,7 +128,11 @@ export function AdminForm({
       // Le thème, l'origine et la question restent, pour en ajouter plusieurs de suite.
       setAdded(draft.answer);
       setCount(count + 1);
-      setSource(null);
+      setSource(isQuiz ? source : null);
+      if (isQuiz) {
+        setPrompt("");
+        setWrong([]);
+      }
       setAnswer("");
       setAliases([]);
       setIdeas([]);
@@ -162,16 +173,29 @@ export function AdminForm({
             { value: "video", label: t("Vidéo") },
             { value: "geo", label: t("Carte") },
             { value: "real", label: t("IA ou pas") },
+            { value: "quiz", label: t("Quiz") },
           ]}
           onChange={(next): void => {
             stopListening();
             setTheme(homeTheme(next));
-            setSource(null);
+            setSource(next === "quiz" ? { kind: "quiz" } : null);
+            setPrompt("");
             setAnswer("");
             setIdeas([]);
           }}
         />
-        {kind === "audio" ? (
+        {isQuiz ? (
+          <Textarea
+            label={t("La question")}
+            placeholder={t("Combien de cœurs a une pieuvre ?")}
+            size="md"
+            autosize
+            minRows={2}
+            value={prompt}
+            maxLength={PROMPT_LENGTH}
+            onChange={(event): void => setPrompt(event.currentTarget.value)}
+          />
+        ) : kind === "audio" ? (
           <SoundPicker source={source} onPick={choose} />
         ) : kind === "video" ? (
           <VideoPicker source={source} onPick={choose} />
@@ -185,7 +209,9 @@ export function AdminForm({
           />
         ) : (
           <PhotoPicker
-            source={source?.kind === "logo" ? null : source}
+            source={
+              source?.kind === "logo" || source?.kind === "quiz" ? null : source
+            }
             onPick={choose}
           />
         )}
@@ -229,10 +255,12 @@ export function AdminForm({
           <div>
             <TextInput
               label={t("La bonne réponse")}
-              description={t(
-                "Ce que les joueurs verront avec « {{question}} »",
-                { question: prompt.trim() || usual },
-              )}
+              description={
+                !isQuiz &&
+                t("Ce que les joueurs verront avec « {{question}} »", {
+                  question: prompt.trim() || usual,
+                })
+              }
               size="md"
               value={answer}
               maxLength={ANSWER_LENGTH}
@@ -257,6 +285,18 @@ export function AdminForm({
             )}
           </div>
         )}
+        {!fixed && isQuiz && (
+          <TagsInput
+            label={t("Mauvais choix")}
+            description={t("Il en faut trois, avec Entrée entre chaque.")}
+            size="md"
+            value={wrong}
+            maxTags={3}
+            maxLength={ANSWER_LENGTH}
+            acceptValueOnBlur
+            onChange={setWrong}
+          />
+        )}
         {!fixed && kind !== "geo" && (
           <div>
             <Button
@@ -269,27 +309,31 @@ export function AdminForm({
             </Button>
             <Collapse expanded={hasMore}>
               <Stack gap="md" pt="md">
-                <TextInput
-                  label={t("Une autre question")}
-                  description={t("Par exemple « C'est quelle ville ? »")}
-                  placeholder={usual}
-                  value={prompt}
-                  maxLength={ANSWER_LENGTH}
-                  onChange={(event): void =>
-                    setPrompt(event.currentTarget.value)
-                  }
-                />
-                <TagsInput
-                  label={t("Mauvais choix")}
-                  description={t(
-                    "Jusqu'à trois, avec Entrée entre chaque. Le jeu trouve ceux qui manquent.",
-                  )}
-                  value={wrong}
-                  maxTags={3}
-                  maxLength={ANSWER_LENGTH}
-                  acceptValueOnBlur
-                  onChange={setWrong}
-                />
+                {!isQuiz && (
+                  <>
+                    <TextInput
+                      label={t("Une autre question")}
+                      description={t("Par exemple « C'est quelle ville ? »")}
+                      placeholder={usual}
+                      value={prompt}
+                      maxLength={ANSWER_LENGTH}
+                      onChange={(event): void =>
+                        setPrompt(event.currentTarget.value)
+                      }
+                    />
+                    <TagsInput
+                      label={t("Mauvais choix")}
+                      description={t(
+                        "Jusqu'à trois, avec Entrée entre chaque. Le jeu trouve ceux qui manquent.",
+                      )}
+                      value={wrong}
+                      maxTags={3}
+                      maxLength={ANSWER_LENGTH}
+                      acceptValueOnBlur
+                      onChange={setWrong}
+                    />
+                  </>
+                )}
                 <TagsInput
                   label={t("Autres réponses acceptées")}
                   description={t(
@@ -312,12 +356,7 @@ export function AdminForm({
               {t("Annuler")}
             </Button>
           )}
-          <Button
-            type="submit"
-            size="lg"
-            loading={isBusy}
-            disabled={!source || answer.trim() === ""}
-          >
+          <Button type="submit" size="lg" loading={isBusy} disabled={!isReady}>
             {editing ? t("Enregistrer") : t("Ajouter la question")}
           </Button>
         </Group>

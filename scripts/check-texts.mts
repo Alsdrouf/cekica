@@ -26,9 +26,9 @@ const isSentence = (text: string): boolean =>
   // Un tracé SVG commence aussi par une majuscule.
   !/^M-?\d/.test(text) && /^[«\p{Lu}].*(?:[éèêàçù' ]|e$|es$)/u.test(text);
 
-async function readTexts(folder: string): Promise<void> {
+async function readTexts(folder: string, only = /\.tsx?$/): Promise<void> {
   const files = await readdir(new URL(folder, ROOT), { recursive: true });
-  for (const file of files.filter((name) => /\.tsx?$/.test(name))) {
+  for (const file of files.filter((name) => only.test(name))) {
     const path = `${folder}${file.replaceAll("\\", "/")}`;
     const source = ts.createSourceFile(
       path,
@@ -67,10 +67,14 @@ async function readTexts(folder: string): Promise<void> {
 await readTexts("src/");
 await readTexts("backend/src/admin/");
 await readTexts("backend/src/rooms/");
+// Les autres ne parlent qu'à celui qui écrit un mod à la main.
+await readTexts("backend/src/mods/", /^(?:install|mods\.service)\.ts$/);
 
 // L'en-tête d'un fichier WAV, et ce que la page dit avant de connaître la langue.
 for (const text of [
+  "",
   "WAVEfmt ",
+  "Fichier supprimé",
   "Héberger",
   "Quiz pixelisé et blind test entre amis, avec vos téléphones comme manettes",
 ]) {

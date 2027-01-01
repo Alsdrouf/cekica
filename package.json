@@ -22,6 +22,7 @@
   "dependencies": {
     "@mantine/core": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
+    "fflate": "^0.8.4",
     "i18next": "^27.2.17",
     "next": "16.5.3",
     "qrcode.react": "^4.2.0",

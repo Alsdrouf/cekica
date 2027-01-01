@@ -1,7 +1,12 @@
 import { BadRequestException } from "@nestjs/common";
 import { z } from "zod";
 
-import { ANSWER_LENGTH, ORIGINS, type QuestionDraft } from "../contract.js";
+import {
+  ANSWER_LENGTH,
+  ORIGINS,
+  PROMPT_LENGTH,
+  type QuestionDraft,
+} from "../contract.js";
 import { isKnownSite } from "../mods/sites.js";
 
 const text = (max: number): z.ZodString =>
@@ -42,6 +47,7 @@ const place = {
 };
 
 const sourceSchema = z.union([
+  z.object({ kind: z.literal("quiz") }),
   z.object({ kind: z.literal("video"), url: videoUrl, start }),
   z.object({ kind: z.literal("video"), file: z.uuid(), start }),
   z.object({ kind: z.literal("geo"), url: photoUrl, ...place }),
@@ -69,7 +75,7 @@ export const draftSchema: z.ZodType<QuestionDraft> = z.object({
   answer: text(ANSWER_LENGTH),
   aliases: z.array(text(ANSWER_LENGTH)).max(12),
   wrong: z.array(text(ANSWER_LENGTH)).max(3),
-  prompt: text(ANSWER_LENGTH).nullable(),
+  prompt: text(PROMPT_LENGTH).nullable(),
   source: sourceSchema,
 });
 

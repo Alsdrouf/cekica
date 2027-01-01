@@ -1,0 +1,14 @@
+{
+  "name": "Le monde",
+  "question": "C'est où ?",
+  "color": "blue",
+  "order": 11,
+  "maps": {
+    "monde": {
+      "name": "Le monde",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/World_location_map_%28equirectangular_180%29.svg/3840px-World_location_map_%28equirectangular_180%29.svg.png",
+      "ratio": 0.49973958333333335,
+      "near": 0.03
+    }
+  }
+}
