@@ -58,14 +58,11 @@ Derrière un [Traefik](https://traefik.io) déjà installé, prends plutôt
 le nom `.env` et mets-y tes valeurs :
 
 ```bash
-docker network create traefik-cekica
-docker network connect traefik-cekica traefik   # le nom du conteneur de Traefik
 docker compose -f docker-compose.traefik.yml up -d
 ```
 
-Un réseau par application évite qu'elles se voient entre elles : seul Traefik est sur tous. Ajoute aussi
-`traefik-cekica` aux réseaux (`external: true`) du compose de Traefik, sinon il le quitte quand son
-conteneur est recréé.
+Seul le site rejoint le réseau de Traefik, qui existe déjà. L'API reste à part : les autres applications
+de ce réseau ne la joignent pas.
 
 Ouvre http://localhost:3000 sur le grand écran, puis « Héberger une partie ». Les téléphones
 doivent être sur le même Wi-Fi. Si Windows demande d'autoriser Node.js ou Docker sur le
