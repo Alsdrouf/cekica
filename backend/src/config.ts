@@ -9,6 +9,8 @@ export type Config = {
   lanAddress: string | null;
   /** Où l'admin range ses questions, ou IN_MEMORY pour les tests. */
   dataDir: string;
+  /** Le dossier où déposer des mods. Celui du jeu de base est à part. */
+  modsDir: string;
   /** Null : le serveur en invente un et l'affiche au démarrage. */
   adminCode: string | null;
 };
@@ -28,6 +30,7 @@ export async function readConfig(env: NodeJS.ProcessEnv): Promise<Config> {
         ? env["LAN_ADDRESS"] || null
         : await findLanAddress(),
     dataDir: env["DATA_DIR"] ?? "storage",
+    modsDir: env["MODS_DIR"] ?? "../mods",
     adminCode,
   };
 }

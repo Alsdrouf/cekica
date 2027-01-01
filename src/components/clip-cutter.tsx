@@ -2,6 +2,7 @@
 
 import { Alert, Button, Group, Slider, Stack, Text } from "@mantine/core";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/admin.module.css";
 import { ListenButton } from "@/components/listen-button";
@@ -26,6 +27,7 @@ export function ClipCutter({
   onCut: (clip: Blob) => Promise<void>;
   onCancel: () => void;
 }): ReactElement {
+  const { t } = useTranslation();
   const [from, setFrom] = useState(0);
   const [url, setUrl] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
@@ -77,7 +79,7 @@ export function ClipCutter({
       </div>
       {last > 0 && (
         <Slider
-          aria-label="Début de l'extrait"
+          aria-label={t("Début de l'extrait")}
           thumbSize={24}
           min={0}
           max={last}
@@ -92,13 +94,16 @@ export function ClipCutter({
       <Group wrap="nowrap">
         {url !== null && <ListenButton url={url} />}
         <Text size="sm" c="dimmed">
-          De {clock(from)} à {clock(until)}
+          {t("De {{from}} à {{until}}", {
+            from: clock(from),
+            until: clock(until),
+          })}
         </Text>
       </Group>
       {problem !== null && <Alert color="red">{problem}</Alert>}
       <Group>
         <Button loading={isBusy} onClick={(): void => void keep()}>
-          Garder cet extrait
+          {t("Garder cet extrait")}
         </Button>
         <Button
           variant="default"
@@ -107,7 +112,7 @@ export function ClipCutter({
             onCancel();
           }}
         >
-          Annuler
+          {t("Annuler")}
         </Button>
       </Group>
     </Stack>

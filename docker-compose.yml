@@ -20,9 +20,12 @@ services:
       LAN_ADDRESS: ${LAN_ADDRESS:-}
       # Vide : le serveur invente un code et l'écrit dans « docker compose logs api ».
       ADMIN_CODE: ${ADMIN_CODE:-}
+      MODS_DIR: /app/added-mods
     volumes:
       # Les questions ajoutées par l'admin, qui restent quand le conteneur change.
       - storage:/app/storage
+      # Les mods ajoutés, que le jeu ne peut que lire.
+      - ./mods:/app/added-mods:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
       interval: 10s

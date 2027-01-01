@@ -2,6 +2,7 @@
 
 import type { RoomView } from "@api/contract";
 import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import { loadClip } from "@/lib/clip-loader";
 import { timeLeft, useGame } from "@/lib/game-store";
@@ -17,6 +18,7 @@ export function Clip({
 }: {
   question: NonNullable<RoomView["question"]>;
 }): ReactElement {
+  const { t } = useTranslation();
   const video = useRef<HTMLVideoElement>(null);
   const [address, setAddress] = useState<string | null>(null);
   const isMuted = useSound(({ isMuted }) => isMuted);
@@ -67,7 +69,7 @@ export function Clip({
       src={address ?? undefined}
       playsInline
       preload="auto"
-      aria-label="Extrait vidéo"
+      aria-label={t("Extrait vidéo")}
       onClick={({ currentTarget }): void => {
         unlockSound();
         currentTarget.muted = isMuted;

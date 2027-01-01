@@ -4,16 +4,13 @@ import {
   ANSWER_LENGTH,
   ORIGIN_LABELS,
   ORIGINS,
-  THEMES,
   hasOrigin,
-  kindOf,
-  questionOf,
-  themeMenu,
+  homeTheme,
+  type AdminChoices,
   type AdminQuestion,
   type MediaKind,
   type Origin,
   type QuestionSource,
-  type ThemeId,
 } from "@api/contract";
 import {
   Alert,
@@ -30,6 +27,7 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { useState, type ReactElement, type SyntheticEvent } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/admin.module.css";
 import { PhotoPicker } from "@/components/photo-picker";
@@ -37,27 +35,24 @@ import { PlacePicker } from "@/components/place-picker";
 import { SoundPicker } from "@/components/sound-picker";
 import { VideoPicker } from "@/components/video-picker";
 import { admin, errorText } from "@/lib/admin-api";
+import { useLanguage } from "@/lib/i18n";
+import { themeMenu } from "@/lib/themes";
 import { stopListening } from "@/lib/listen";
-
-const FIRST_THEME: Readonly<Record<MediaKind, ThemeId>> = {
-  image: "maison",
-  audio: "film",
-  video: "videomaison",
-  geo: "cartemaison",
-  real: "ia",
-};
 
 export function AdminForm({
   editing,
+  choices,
   onSaved,
   onCancel,
 }: {
   /** Null pour une nouvelle question. */
   editing: AdminQuestion | null;
+  choices: AdminChoices;
   onSaved: () => Promise<void>;
   onCancel: () => void;
 }): ReactElement {
-  const [theme, setTheme] = useState<ThemeId>(editing?.theme ?? "maison");
+  const { t } = useTranslation();
+  const [theme, setTheme] = useState(editing?.theme ?? homeTheme("image"));
   const [origin, setOrigin] = useState<Origin>(editing?.origin ?? "fr");
   const [source, setSource] = useState<QuestionSource | null>(
     editing?.source ?? null,
@@ -75,9 +70,14 @@ export function AdminForm({
   const [hasMore, more] = useDisclosure(
     aliases.length > 0 || wrong.length > 0 || prompt !== "",
   );
-  const kind = kindOf(theme);
-  const usual = questionOf(theme);
-  const fixed = THEMES[theme].choices;
+  const { language } = useLanguage();
+  const chosen =
+    choices.themes.find(({ id }) => id === theme) ??
+    // Son mod vient d'être coupé.
+    choices.themes.find(({ id }) => id === homeTheme("image"));
+  const kind: MediaKind = chosen?.kind ?? "image";
+  const usual = chosen?.question ?? "";
+  const fixed = chosen?.choices;
 
   /**
    * `names` : ce que la réponse pourrait être, le plus probable d'abord. Absent quand
@@ -142,28 +142,30 @@ export function AdminForm({
     >
       <Stack gap="lg">
         <Title order={1} size="h3">
-          {editing ? "Modifier la question" : "Nouvelle question"}
+          {editing ? t("Modifier la question") : t("Nouvelle question")}
         </Title>
         {added !== null && (
           <Alert color="green">
-            « {added} » est ajoutée. Elle peut déjà tomber en partie.
+            {t("« {{answer}} » est ajoutée. Elle peut déjà tomber en partie.", {
+              answer: added,
+            })}
           </Alert>
         )}
         <SegmentedControl
           fullWidth
           size="md"
-          aria-label="Genre de question"
+          aria-label={t("Genre de question")}
           value={kind}
           data={[
-            { value: "image", label: "Image" },
-            { value: "audio", label: "Son" },
-            { value: "video", label: "Vidéo" },
-            { value: "geo", label: "Carte" },
-            { value: "real", label: "IA ou pas" },
+            { value: "image", label: t("Image") },
+            { value: "audio", label: t("Son") },
+            { value: "video", label: t("Vidéo") },
+            { value: "geo", label: t("Carte") },
+            { value: "real", label: t("IA ou pas") },
           ]}
           onChange={(next): void => {
             stopListening();
-            setTheme(FIRST_THEME[next]);
+            setTheme(homeTheme(next));
             setSource(null);
             setAnswer("");
             setIdeas([]);
@@ -178,6 +180,7 @@ export function AdminForm({
             // Repart de zéro après chaque ajout.
             key={count}
             source={source}
+            maps={choices.maps}
             onPick={choose}
           />
         ) : (
@@ -188,22 +191,22 @@ export function AdminForm({
         )}
         <Group grow>
           <Select
-            label="Thème"
+            label={t("Thème")}
             size="md"
-            data={themeMenu([kind], true)}
-            value={theme}
+            data={themeMenu(choices.themes, language, t, [kind], true)}
+            value={chosen?.id ?? null}
             allowDeselect={false}
             onChange={(next): void => {
               if (next) setTheme(next);
             }}
           />
-          {hasOrigin(theme) && (
+          {hasOrigin(kind) && (
             <Select
-              label="Origine"
+              label={t("Origine")}
               size="md"
               data={ORIGINS.map((value) => ({
                 value,
-                label: ORIGIN_LABELS[value],
+                label: t(ORIGIN_LABELS[value]),
               }))}
               value={origin}
               allowDeselect={false}
@@ -217,7 +220,7 @@ export function AdminForm({
           <SegmentedControl
             fullWidth
             size="md"
-            aria-label="La bonne réponse"
+            aria-label={t("La bonne réponse")}
             value={answer}
             data={[...fixed]}
             onChange={setAnswer}
@@ -225,8 +228,11 @@ export function AdminForm({
         ) : (
           <div>
             <TextInput
-              label="La bonne réponse"
-              description={`Ce que les joueurs verront avec « ${prompt.trim() || usual} »`}
+              label={t("La bonne réponse")}
+              description={t(
+                "Ce que les joueurs verront avec « {{question}} »",
+                { question: prompt.trim() || usual },
+              )}
               size="md"
               value={answer}
               maxLength={ANSWER_LENGTH}
@@ -259,13 +265,13 @@ export function AdminForm({
               aria-expanded={hasMore}
               onClick={more.toggle}
             >
-              {hasMore ? "Moins d'options" : "Plus d'options"}
+              {hasMore ? t("Moins d'options") : t("Plus d'options")}
             </Button>
             <Collapse expanded={hasMore}>
               <Stack gap="md" pt="md">
                 <TextInput
-                  label="Une autre question"
-                  description="Par exemple « C'est quelle ville ? »"
+                  label={t("Une autre question")}
+                  description={t("Par exemple « C'est quelle ville ? »")}
                   placeholder={usual}
                   value={prompt}
                   maxLength={ANSWER_LENGTH}
@@ -274,8 +280,10 @@ export function AdminForm({
                   }
                 />
                 <TagsInput
-                  label="Mauvais choix"
-                  description="Jusqu'à trois, avec Entrée entre chaque. Le jeu trouve ceux qui manquent."
+                  label={t("Mauvais choix")}
+                  description={t(
+                    "Jusqu'à trois, avec Entrée entre chaque. Le jeu trouve ceux qui manquent.",
+                  )}
                   value={wrong}
                   maxTags={3}
                   maxLength={ANSWER_LENGTH}
@@ -283,8 +291,10 @@ export function AdminForm({
                   onChange={setWrong}
                 />
                 <TagsInput
-                  label="Autres réponses acceptées"
-                  description="Quand on répond au clavier : un surnom, un sigle…"
+                  label={t("Autres réponses acceptées")}
+                  description={t(
+                    "Quand on répond au clavier : un surnom, un sigle…",
+                  )}
                   value={aliases}
                   maxTags={12}
                   maxLength={ANSWER_LENGTH}
@@ -299,7 +309,7 @@ export function AdminForm({
         <Group grow>
           {editing && (
             <Button size="lg" variant="default" onClick={onCancel}>
-              Annuler
+              {t("Annuler")}
             </Button>
           )}
           <Button
@@ -308,7 +318,7 @@ export function AdminForm({
             loading={isBusy}
             disabled={!source || answer.trim() === ""}
           >
-            {editing ? "Enregistrer" : "Ajouter la question"}
+            {editing ? t("Enregistrer") : t("Ajouter la question")}
           </Button>
         </Group>
       </Stack>

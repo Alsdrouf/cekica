@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  ORIGIN_LABELS,
-  THEMES,
-  themeMenu,
-  type AdminQuestion,
-} from "@api/contract";
+import { ORIGIN_LABELS, type AdminQuestion, type Theme } from "@api/contract";
 import {
   Button,
   Group,
@@ -20,11 +15,14 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/admin.module.css";
 import { ImageViewer } from "@/components/image-viewer";
 import { ListenButton } from "@/components/listen-button";
 import { admin, errorText, mediaUrl } from "@/lib/admin-api";
+import { useLanguage } from "@/lib/i18n";
+import { nameOf, themeMenu } from "@/lib/themes";
 
 type Shown = "mine" | "all" | "hidden";
 const PAGE = 30;
@@ -46,17 +44,20 @@ const EMPTY: Readonly<Record<Shown, string>> = {
 
 export function AdminList({
   questions,
+  themes,
   editing,
   onEdit,
   onChanged,
   onProblem,
 }: {
   questions: AdminQuestion[];
+  themes: Theme[];
   editing: AdminQuestion | null;
   onEdit: (question: AdminQuestion) => void;
   onChanged: () => Promise<void>;
   onProblem: (problem: string) => void;
 }): ReactElement {
+  const { t } = useTranslation();
   const [shown, setShown] = useState<Shown>("mine");
   const [search, setSearch] = useState("");
   const [theme, setTheme] = useState<string | null>(null);
@@ -66,6 +67,11 @@ export function AdminList({
 
   const count = (which: Shown): string =>
     String(questions.filter(isShown[which]).length);
+  const { language } = useLanguage();
+  const names = new Map(
+    themes.map((theme) => [theme.id, nameOf(theme, language)]),
+  );
+  const themeName = (id: string): string => names.get(id) ?? "";
   const wanted = plain(search.trim());
   const found = questions.filter(
     (question) =>
@@ -88,16 +94,25 @@ export function AdminList({
   return (
     <Paper withBorder p="lg">
       <Title order={2} size="h3">
-        Dans le jeu
+        {t("Dans le jeu")}
       </Title>
       <Stack gap="sm" mt="md">
         <SegmentedControl
-          aria-label="Questions à montrer"
+          aria-label={t("Questions à montrer")}
           value={shown}
           data={[
-            { value: "mine", label: `À moi (${count("mine")})` },
-            { value: "all", label: `Toutes (${count("all")})` },
-            { value: "hidden", label: `Masquées (${count("hidden")})` },
+            {
+              value: "mine",
+              label: t("À moi ({{total}})", { total: count("mine") }),
+            },
+            {
+              value: "all",
+              label: t("Toutes ({{total}})", { total: count("all") }),
+            },
+            {
+              value: "hidden",
+              label: t("Masquées ({{total}})", { total: count("hidden") }),
+            },
           ]}
           onChange={(next): void => {
             setShown(next);
@@ -106,8 +121,8 @@ export function AdminList({
         />
         <Group grow>
           <TextInput
-            aria-label="Chercher une réponse"
-            placeholder="Chercher une réponse"
+            aria-label={t("Chercher une réponse")}
+            placeholder={t("Chercher une réponse")}
             type="search"
             value={search}
             onChange={(event): void => {
@@ -116,10 +131,10 @@ export function AdminList({
             }}
           />
           <Select
-            aria-label="Thème"
-            placeholder="Tous les thèmes"
+            aria-label={t("Thème")}
+            placeholder={t("Tous les thèmes")}
             clearable
-            data={themeMenu()}
+            data={themeMenu(themes, language, t)}
             value={theme}
             onChange={(next): void => {
               setTheme(next);
@@ -130,7 +145,7 @@ export function AdminList({
       </Stack>
       {found.length === 0 && (
         <Text c="dimmed" mt="lg">
-          {EMPTY[wanted === "" && theme === null ? shown : "all"]}
+          {t(EMPTY[wanted === "" && theme === null ? shown : "all"])}
         </Text>
       )}
       <div className={classes["list"]}>
@@ -146,7 +161,7 @@ export function AdminList({
                 <ListenButton url={mediaUrl(question)} />
               ) : (
                 <UnstyledButton
-                  aria-label={`Agrandir ${answer}`}
+                  aria-label={t("Agrandir {{answer}}", { answer })}
                   onClick={(): void => setViewing(id)}
                 >
                   {source.kind === "video" ? (
@@ -162,9 +177,9 @@ export function AdminList({
                   {answer}
                 </Text>
                 <Text size="sm" c="dimmed" truncate>
-                  {THEMES[question.theme].label} ·{" "}
-                  {ORIGIN_LABELS[question.origin]}
-                  {isHidden && " · Masquée"}
+                  {themeName(question.theme)} ·{" "}
+                  {t(ORIGIN_LABELS[question.origin])}
+                  {isHidden && ` · ${t("Masquée")}`}
                 </Text>
               </div>
               <Group gap={4} wrap="nowrap">
@@ -173,20 +188,24 @@ export function AdminList({
                     size="compact-md"
                     variant="subtle"
                     disabled={editing?.id === id}
-                    aria-label={`Modifier ${answer}`}
+                    aria-label={t("Modifier {{answer}}", { answer })}
                     onClick={(): void => onEdit(question)}
                   >
-                    Modifier
+                    {t("Modifier")}
                   </Button>
                 )}
                 <Button
                   size="compact-md"
                   variant="subtle"
                   color="gray"
-                  aria-label={`${isHidden ? "Remettre" : "Masquer"} ${answer}`}
+                  aria-label={
+                    isHidden
+                      ? t("Remettre {{answer}}", { answer })
+                      : t("Masquer {{answer}}", { answer })
+                  }
                   onClick={(): void => void change(admin.hide(id, !isHidden))}
                 >
-                  {isHidden ? "Remettre" : "Masquer"}
+                  {isHidden ? t("Remettre") : t("Masquer")}
                 </Button>
                 {isCustom && (
                   <Button
@@ -194,10 +213,10 @@ export function AdminList({
                     variant="subtle"
                     color="red"
                     disabled={editing?.id === id}
-                    aria-label={`Supprimer ${answer}`}
+                    aria-label={t("Supprimer {{answer}}", { answer })}
                     onClick={(): void => setRemoving(question)}
                   >
-                    Supprimer
+                    {t("Supprimer")}
                   </Button>
                 )}
               </Group>
@@ -212,11 +231,12 @@ export function AdminList({
           mt="md"
           onClick={(): void => setLimit(limit + PAGE)}
         >
-          Voir la suite ({found.length - limit})
+          {t("Voir la suite ({{total}})", { total: found.length - limit })}
         </Button>
       )}
       <ImageViewer
         images={found.filter(({ source }) => source.kind !== "audio")}
+        themeName={themeName}
         shown={viewing}
         onShow={setViewing}
         onHide={({ id, isHidden }): void =>
@@ -227,16 +247,18 @@ export function AdminList({
       <Modal
         opened={removing !== null}
         onClose={(): void => setRemoving(null)}
-        title="Supprimer la question ?"
+        title={t("Supprimer la question ?")}
         centered
       >
         <Text>
-          « {removing?.answer} » et son fichier seront effacés pour de bon. Pour
-          la retirer un moment, masque-la plutôt.
+          {t(
+            "« {{answer}} » et son fichier seront effacés pour de bon. Pour la retirer un moment, masque-la plutôt.",
+            { answer: removing?.answer },
+          )}
         </Text>
         <Group justify="flex-end" mt="lg">
           <Button variant="default" onClick={(): void => setRemoving(null)}>
-            Annuler
+            {t("Annuler")}
           </Button>
           <Button
             color="red"
@@ -245,7 +267,7 @@ export function AdminList({
               setRemoving(null);
             }}
           >
-            Supprimer
+            {t("Supprimer")}
           </Button>
         </Group>
       </Modal>

@@ -1,6 +1,7 @@
 import type { PlayerView, RoomView, TeamView } from "@api/contract";
 import { Text } from "@mantine/core";
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/game.module.css";
 import { PixelAvatar } from "@/components/pixel-avatar";
@@ -31,6 +32,7 @@ function Status({
   player: PlayerView;
   phase: RoomView["phase"];
 }): ReactElement | null {
+  const { t } = useTranslation();
   if (phase === "reveal") return <Delta value={player.delta} />;
   if (phase !== "question" || !(player.hasAnswered || player.isOut)) {
     return null;
@@ -39,7 +41,9 @@ function Status({
     <span
       className={classes["ready"]}
       data-out={player.isOut || undefined}
-      aria-label={player.isOut ? "Éliminé pour cette manche" : "A répondu"}
+      aria-label={
+        player.isOut ? t("Éliminé pour cette manche") : t("A répondu")
+      }
     />
   );
 }
@@ -51,6 +55,7 @@ function PlayerRow({
   player: PlayerView;
   phase: RoomView["phase"];
 }): ReactElement {
+  const { t } = useTranslation();
   return (
     <>
       <Text size="sm" c="dimmed" w={18} ta="right">
@@ -64,8 +69,8 @@ function PlayerRow({
         {(player.isDoubling || player.streak >= 2) && (
           <Text size="xs" c="orange" fw={600} lh={1.2}>
             {player.isDoubling
-              ? "Quitte ou double"
-              : `Série de ${String(player.streak)}`}
+              ? t("Quitte ou double")
+              : t("Série de {{streak}}", { streak: player.streak })}
           </Text>
         )}
       </div>
@@ -84,13 +89,14 @@ function TeamRow({
   view: TeamView;
   phase: RoomView["phase"];
 }): ReactElement {
+  const { t } = useTranslation();
   return (
     <div
       className={classes["teamRow"]}
       style={{ background: `var(--mantine-color-${teamColor(team)}-filled)` }}
     >
       <span>{rank}</span>
-      <span className={classes["who"]}>{teamName(team)}</span>
+      <span className={classes["who"]}>{t(teamName(team))}</span>
       {phase === "reveal" && <span>{signed(delta)}</span>}
       <span>{score}</span>
     </div>

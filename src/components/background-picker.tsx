@@ -3,6 +3,7 @@
 import { SimpleGrid, Stack, Switch, Text, UnstyledButton } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
 import type { ChangeEvent, ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/background-picker.module.css";
 import { BackgroundPreview } from "@/components/background-preview";
@@ -35,6 +36,7 @@ const TEXTS: Readonly<
 
 /** What is behind the boxes of the page. */
 export function BackgroundPicker(): ReactElement {
+  const { t } = useTranslation();
   const { background, isInteractive } = useBackground();
   const color = useBackgroundColor();
   const { chosen: accent } = useAccent();
@@ -47,8 +49,8 @@ export function BackgroundPicker(): ReactElement {
   }
 
   return (
-    <Stack gap="xs" role="group" aria-label="Fond">
-      <Text size="md">Fond</Text>
+    <Stack gap="xs" role="group" aria-label={t("Fond")}>
+      <Text size="md">{t("Fond")}</Text>
       <SimpleGrid cols={3} spacing={6}>
         {BACKGROUNDS.map((value: Background): ReactElement => (
           <UnstyledButton
@@ -62,11 +64,11 @@ export function BackgroundPicker(): ReactElement {
               background={value}
               isInteractive={isInteractive && !wantsLessMotion}
             />
-            <span className={classes["label"]}>{TEXTS[value].label}</span>
+            <span className={classes["label"]}>{t(TEXTS[value].label)}</span>
           </UnstyledButton>
         ))}
       </SimpleGrid>
-      <div role="group" aria-label="Couleur du fond">
+      <div role="group" aria-label={t("Couleur du fond")}>
         <ColorRow
           colors={BACKGROUND_COLORS}
           chosen={color.chosen ?? usualBackgroundColor(chosen, accent)}
@@ -78,11 +80,11 @@ export function BackgroundPicker(): ReactElement {
       </div>
       <Switch
         size="md"
-        label="Interactif"
+        label={t("Interactif")}
         description={
           wantsLessMotion
-            ? "Désactivé, car ton appareil demande moins d'animations."
-            : TEXTS[chosen].description
+            ? t("Désactivé, car ton appareil demande moins d'animations.")
+            : t(TEXTS[chosen].description)
         }
         checked={isInteractive && !wantsLessMotion}
         disabled={wantsLessMotion}

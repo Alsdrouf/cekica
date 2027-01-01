@@ -3,11 +3,14 @@
 import type { RoomView } from "@api/contract";
 import { Button, Group, Paper, SimpleGrid, Text } from "@mantine/core";
 import type { ReactElement } from "react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/game.module.css";
 import { Leaderboard } from "@/components/leaderboard";
 import { PixelAvatar } from "@/components/pixel-avatar";
 import { teamColor, teamName } from "@/components/team-badge";
+import { tell } from "@/lib/i18n";
 import { send } from "@/lib/game-store";
 
 const CONFETTI = 60;
@@ -42,7 +45,7 @@ type Winner = {
   color: string | null;
 };
 
-function winners({ players, teams }: RoomView): Winner[] {
+function winners(t: TFunction, { players, teams }: RoomView): Winner[] {
   if (teams.length === 0) {
     return players.map(({ id, name, avatar, rank, score }) => ({
       id,
@@ -55,7 +58,7 @@ function winners({ players, teams }: RoomView): Winner[] {
   }
   return teams.map(({ team, rank, score }) => ({
     id: String(team),
-    name: teamName(team),
+    name: t(teamName(team)),
     avatars: players
       .filter((player) => player.team === team)
       .map(({ avatar }) => avatar),
@@ -66,8 +69,9 @@ function winners({ players, teams }: RoomView): Winner[] {
 }
 
 export function HostPodium({ room }: { room: RoomView }): ReactElement {
+  const { t } = useTranslation();
   const { players, awards, teams } = room;
-  const [first, second, third] = winners(room);
+  const [first, second, third] = winners(t, room);
   // Le premier au milieu.
   const steps = [second, first, third];
   return (
@@ -108,7 +112,9 @@ export function HostPodium({ room }: { room: RoomView }): ReactElement {
                 }
               >
                 <span>{winner.rank}</span>
-                <Text fw={600}>{winner.score} points</Text>
+                <Text fw={600}>
+                  {t("{{score}} points", { score: winner.score })}
+                </Text>
               </div>
             </div>
           ) : null,
@@ -116,16 +122,17 @@ export function HostPodium({ room }: { room: RoomView }): ReactElement {
       </Paper>
       {awards.length > 0 && (
         <SimpleGrid cols={{ base: 1, sm: awards.length }}>
-          {awards.map(({ title, text, playerId }): ReactElement => {
+          {awards.map(({ title, text, values, playerId }): ReactElement => {
             const player = players.find(({ id }) => id === playerId);
             return (
               <Paper withBorder p="md" key={title}>
                 <Group wrap="nowrap">
                   {player && <PixelAvatar seed={player.avatar} size={44} />}
                   <div>
-                    <Text fw={700}>{title}</Text>
+                    <Text fw={700}>{t(title)}</Text>
                     <Text size="sm" c="dimmed">
-                      {player?.name}, {text}
+                      {player?.name},{" "}
+                      {tell(t, { text, ...(values && { values }) })}
                     </Text>
                   </div>
                 </Group>
@@ -145,14 +152,14 @@ export function HostPodium({ room }: { room: RoomView }): ReactElement {
           variant="default"
           onClick={(): void => send({ type: "lobby" })}
         >
-          Changer les réglages
+          {t("Changer les réglages")}
         </Button>
         <Button
           size="lg"
           disabled={players.length === 0}
           onClick={(): void => send({ type: "start" })}
         >
-          Rejouer
+          {t("Rejouer")}
         </Button>
       </Group>
     </>

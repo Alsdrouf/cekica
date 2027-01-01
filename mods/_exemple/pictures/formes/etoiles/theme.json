@@ -1,0 +1,13 @@
+{
+  "name": "Étoiles",
+  "themes": [
+    {
+      "name": "Petites",
+      "items": [{ "answer": "Une étoile à cinq branches", "file": "cinq.png" }]
+    },
+    {
+      "name": "Grandes",
+      "items": [{ "answer": "Une étoile à huit branches", "file": "huit.png" }]
+    }
+  ]
+}

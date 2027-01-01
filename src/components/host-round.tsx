@@ -1,42 +1,46 @@
 "use client";
 
-import { packName, PACKS, type RoomView } from "@api/contract";
+import type { RoomView } from "@api/contract";
 import { Loader, Paper, Text, Title } from "@mantine/core";
 import type { ReactElement } from "react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 
 import { Buzzed } from "@/components/buzzed";
 import { Choices } from "@/components/choices";
 import classes from "@/components/game.module.css";
 import { GameMap, Pin, type Mark } from "@/components/game-map";
+import { Hints } from "@/components/hints";
 import { Leaderboard } from "@/components/leaderboard";
 import { PixelAvatar } from "@/components/pixel-avatar";
 import { PixelWipe } from "@/components/pixel-wipe";
 import { Stage } from "@/components/stage";
 import { TimeBlocks } from "@/components/time-blocks";
+import { packName } from "@/lib/themes";
 
 function Intro({ room }: { room: RoomView }): ReactElement {
+  const { t } = useTranslation();
   if (room.phase === "loading" || !room.question) {
     return (
       <Paper withBorder className={classes["intro"] ?? ""}>
         <Loader />
-        <Text c="dimmed">On prépare la suite…</Text>
+        <Text c="dimmed">{t("On prépare la suite…")}</Text>
       </Paper>
     );
   }
-  const { prompt } = room.question;
-  const { color } = PACKS[room.question.pack];
+  const { prompt, theme } = room.question;
   const isFinal: boolean = room.round === room.rounds;
   return (
     <Paper withBorder className={classes["intro"] ?? ""} key={room.round}>
-      <PixelWipe color={color} />
+      <PixelWipe color={theme.color} />
       <div className={classes["introText"]}>
         <Text size="xl" fw={600}>
           {isFinal
-            ? "Dernière manche, points doublés"
-            : `Manche ${String(room.round)}`}
+            ? t("Dernière manche, points doublés")
+            : t("Manche {{round}}", { round: room.round })}
         </Text>
         <Title order={1} className={classes["introTitle"] ?? ""}>
-          {packName(room.question.pack)}
+          {packName(t, theme)}
         </Title>
         <Text size="xl">{prompt}</Text>
       </div>
@@ -79,38 +83,57 @@ function Pins({ room }: { room: RoomView }): ReactElement | null {
 }
 
 /** Quand il n'y a pas de choix à lire, ce qu'il faut faire. */
-function advice({ settings, answer, players, question }: RoomView): string {
+function advice(
+  t: TFunction,
+  { settings, answer, players, question }: RoomView,
+): string {
   const right = players.filter(({ wasRight }) => wasRight);
-  const total = String(players.length);
+  const total = players.length;
   if (question?.map) {
     const placed = players.filter(({ hasAnswered }) => hasAnswered).length;
     if (!answer) {
-      return `Posez votre point sur la carte de vos téléphones. ${String(placed)} sur ${total} l'ont fait.`;
+      return t(
+        "Posez votre point sur la carte de vos téléphones. {{placed}} sur {{total}} l'ont fait.",
+        { placed, total },
+      );
     }
     return right.length > 0
-      ? `En plein dans le mille : ${right.map(({ name }) => name).join(", ")}`
-      : "Personne n'est tombé tout près, mais ça rapporte quand même.";
+      ? t("En plein dans le mille : {{names}}", {
+          names: right.map(({ name }) => name).join(", "),
+        })
+      : t("Personne n'est tombé tout près, mais ça rapporte quand même.");
   }
   if (question?.isBuzzed) {
     if (answer) {
       const [winner] = right;
       return winner
-        ? `Bien joué ${winner.name}`
-        : "Personne n'a trouvé cette fois";
+        ? t("Bien joué {{name}}", { name: winner.name })
+        : t("Personne n'a trouvé cette fois");
     }
     return question.out.length || players.some(({ isOut }) => isOut)
-      ? "Raté ! La main est à prendre."
-      : "Buzzez sur vos téléphones dès que vous savez.";
+      ? t("Raté ! La main est à prendre.")
+      : t("Buzzez sur vos téléphones dès que vous savez.");
   }
-  if (answer) return `${String(right.length)} sur ${total} ont trouvé`;
+  if (answer)
+    return t("{{right}} sur {{total}} ont trouvé", {
+      right: right.length,
+      total,
+    });
   const found = players.filter(({ hasAnswered }) => hasAnswered).length;
   if (settings.answers === "judged") {
-    return `Écrivez votre réponse sur vos téléphones. ${String(found)} sur ${total} l'ont fait.`;
+    return t(
+      "Écrivez votre réponse sur vos téléphones. {{found}} sur {{total}} l'ont fait.",
+      { found, total },
+    );
   }
-  return `Tapez votre réponse sur vos téléphones. ${String(found)} sur ${total} ont trouvé.`;
+  return t(
+    "Tapez votre réponse sur vos téléphones. {{found}} sur {{total}} ont trouvé.",
+    { found, total },
+  );
 }
 
 export function HostRound({ room }: { room: RoomView }): ReactElement {
+  const { t } = useTranslation();
   const { phase, question, answer, settings } = room;
   if (phase === "loading" || phase === "intro" || !question) {
     return <Intro room={room} />;
@@ -124,7 +147,7 @@ export function HostRound({ room }: { room: RoomView }): ReactElement {
           </Title>
           <Text c="dimmed" size="lg" mih="1.6em">
             {room.isPaused
-              ? "En pause"
+              ? t("En pause")
               : (answer?.detail ?? (answer ? null : question.map?.name))}
           </Text>
         </div>
@@ -133,6 +156,7 @@ export function HostRound({ room }: { room: RoomView }): ReactElement {
         ) : (
           <Stage question={question} />
         )}
+        <Hints hints={question.hints} />
         <TimeBlocks />
         <Buzzed room={room} />
       </Paper>
@@ -144,7 +168,7 @@ export function HostRound({ room }: { room: RoomView }): ReactElement {
         data-steady={
           (question.isBuzzed &&
             (settings.answers === "choices" ||
-              PACKS[question.pack].kind === "real")) ||
+              question.theme.kind === "real")) ||
           undefined
         }
       >
@@ -153,7 +177,7 @@ export function HostRound({ room }: { room: RoomView }): ReactElement {
         ) : (
           <Paper withBorder p="md">
             <Text ta="center" size="lg">
-              {advice(room)}
+              {advice(t, room)}
             </Text>
           </Paper>
         )}

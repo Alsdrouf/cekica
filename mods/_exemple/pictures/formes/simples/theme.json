@@ -1,0 +1,27 @@
+{
+  "name": "Simples",
+  "items": [
+    {
+      "answer": "Un cercle",
+      "aliases": ["Un rond"],
+      "file": "cercle.png",
+      "choices": [
+        "Un ovale",
+        "Un carré",
+        "Un triangle",
+        "Un hexagone",
+        "Un losange"
+      ],
+      "hints": [
+        { "at": 30, "text": "Aucun angle" },
+        { "at": 60, "text": "Comme une roue" }
+      ]
+    },
+    {
+      "answer": "Un triangle",
+      "file": "triangle.png",
+      "hints": [{ "at": 50, "text": "Trois côtés" }]
+    },
+    { "answer": "Un hexagone", "file": "hexagone.png" }
+  ]
+}

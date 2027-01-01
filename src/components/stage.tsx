@@ -1,7 +1,8 @@
 "use client";
 
-import { PACKS, type RoomView } from "@api/contract";
+import type { RoomView } from "@api/contract";
 import { useEffect, useRef, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Clip } from "@/components/clip";
 import classes from "@/components/game.module.css";
@@ -92,9 +93,10 @@ function showLevels(canvas: HTMLCanvasElement): () => void {
 }
 
 function Canvas({ question }: StageProps): ReactElement {
+  const { t } = useTranslation();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { media, pack } = question;
-  const { kind, color, isWhole = false } = PACKS[pack];
+  const { media, theme } = question;
+  const { kind, color, isWhole } = theme;
 
   useEffect((): (() => void) | undefined => {
     if (!canvas.current) return undefined;
@@ -111,7 +113,9 @@ function Canvas({ question }: StageProps): ReactElement {
       height={kind === "image" ? IMAGE_SIZE : (IMAGE_SIZE / COLUMNS) * ROWS}
       style={{ color: `var(--mantine-color-${color}-5)` }}
       role="img"
-      aria-label={kind === "image" ? "Image pixelisée" : "Musique en cours"}
+      aria-label={
+        kind === "image" ? t("Image pixelisée") : t("Musique en cours")
+      }
     />
   );
 }
@@ -120,8 +124,8 @@ type StageProps = { question: NonNullable<RoomView["question"]> };
 
 /** Ce qu'il faut reconnaître : une image, une musique ou un extrait vidéo. */
 export function Stage({ question }: StageProps): ReactElement {
-  const { media, pack, prompt } = question;
-  const { kind } = PACKS[pack];
+  const { media, theme, prompt } = question;
+  const { kind } = theme;
   // Tout neuf à chaque manche, sinon la réponse d'avant reste affichée.
   return (
     <div className={classes["stage"]} key={media}>

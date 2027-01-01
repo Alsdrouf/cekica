@@ -22,108 +22,9 @@ export const CATEGORIES: Readonly<
   real: { label: "Est-ce réel ?", description: "Des images à démasquer" },
 };
 
-export const PACK_IDS = [
-  "film",
-  "serie",
-  "jeu",
-  "tube",
-  "stars",
-  "photojeu",
-  "photoserie",
-  "videofilm",
-  "videoserie",
-  "carte",
-  "ia",
-  "logo",
-] as const;
-export type PackId = (typeof PACK_IDS)[number];
-
-type Pack = {
-  kind: MediaKind;
-  label: string;
-  question: string;
-  /** Une couleur de Mantine. */
-  color: string;
-  /** Montrer toute l'image. Sinon elle est coupée en carré autour du visage. */
-  isWhole?: boolean;
-};
-
-export const PACKS: Readonly<Record<PackId, Pack>> = {
-  film: {
-    kind: "audio",
-    label: "Films",
-    question: "C'est quel film ?",
-    color: "red",
-  },
-  serie: {
-    kind: "audio",
-    label: "Séries et animés",
-    question: "C'est quelle série ?",
-    color: "grape",
-  },
-  jeu: {
-    kind: "audio",
-    label: "Jeux vidéo",
-    question: "C'est quel jeu ?",
-    color: "green",
-  },
-  tube: {
-    kind: "audio",
-    label: "Gros tubes",
-    question: "C'est quel artiste ?",
-    color: "cyan",
-  },
-  stars: {
-    kind: "image",
-    label: "Stars",
-    question: "C'est qui, ça ?",
-    color: "yellow",
-  },
-  photojeu: {
-    kind: "image",
-    label: "Jeux vidéo",
-    question: "C'est quel jeu ?",
-    color: "green",
-    isWhole: true,
-  },
-  photoserie: {
-    kind: "image",
-    label: "Séries et animés",
-    question: "C'est quelle série ?",
-    color: "grape",
-    isWhole: true,
-  },
-  videofilm: {
-    kind: "video",
-    label: "Films",
-    question: "C'est quel film ?",
-    color: "red",
-  },
-  videoserie: {
-    kind: "video",
-    label: "Séries et animés",
-    question: "C'est quelle série ?",
-    color: "grape",
-  },
-  carte: {
-    kind: "geo",
-    label: "Cartes de jeux",
-    question: "C'est où ?",
-    color: "teal",
-  },
-  ia: {
-    kind: "real",
-    label: "IA ou pas",
-    question: "Vraie photo ou image IA ?",
-    color: "indigo",
-  },
-  logo: {
-    kind: "real",
-    label: "Logos",
-    question: "Vrai ou faux logo ?",
-    color: "orange",
-  },
-};
+/** Les langues du site. Un mod peut traduire ses textes dans chacune. */
+export const LANGUAGES = ["fr", "en"] as const;
+export type Language = (typeof LANGUAGES)[number];
 
 export const ORIGINS = ["fr", "us", "jp", "world"] as const;
 export type Origin = (typeof ORIGINS)[number];
@@ -151,208 +52,105 @@ export const PERIOD_LABELS: Readonly<Record<Period, string>> = {
 export const periodOf = (year: number): Period =>
   PERIODS.findLast((start) => start <= year) ?? PERIODS[0];
 
-export const THEME_IDS = [
-  "cinema",
-  "musique",
-  "media",
-  "foot",
-  "sport",
-  "histoire",
-  "tech",
-  "maison",
-  "film",
-  "anim",
-  "serie",
-  "anime",
-  "enfance",
-  "jeurecent",
-  "jeuretro",
-  "variete",
-  "pop",
-  "rock",
-  "rap",
-  "jaquette",
-  "lieu",
-  "objet",
-  "affiche",
-  "affichedessin",
-  "perso",
-  "persodessin",
-  "videofilm",
-  "videoanim",
-  "videoserie",
-  "videoanime",
-  "videomaison",
-  "eldenring",
-  "apex",
-  "zelda",
-  "gta",
-  "fallout",
-  "seaofthieves",
-  "clairobscur",
-  "cartemaison",
-  "ia",
-  "fauxlogo",
-  "bonlogo",
-] as const;
-export type ThemeId = (typeof THEME_IDS)[number];
-
-type Theme = {
-  pack: PackId;
-  label: string;
-  /** À la place de la question du pack. */
-  question?: string;
-  /** Toujours les mêmes réponses, même quand on joue au clavier. */
-  choices?: readonly string[];
-  /** L'admin ne peut pas en ajouter. */
-  isClosed?: boolean;
-};
-
 export const AI_CHOICES = ["Vraie photo", "Image IA"] as const;
 
-/** Les parties d'un pack, que l'hôte peut choisir une par une. */
-export const THEMES: Readonly<Record<ThemeId, Theme>> = {
-  cinema: { pack: "stars", label: "Cinéma" },
-  musique: { pack: "stars", label: "Musique" },
-  media: { pack: "stars", label: "Télé et web" },
-  foot: { pack: "stars", label: "Foot" },
-  sport: { pack: "stars", label: "Autres sports" },
-  histoire: { pack: "stars", label: "Politique et histoire" },
-  tech: { pack: "stars", label: "Tech et business" },
-  maison: { pack: "stars", label: "Fait maison" },
-  film: { pack: "film", label: "Films" },
-  anim: { pack: "film", label: "Films d'animation" },
-  serie: { pack: "serie", label: "Séries" },
-  anime: { pack: "serie", label: "Animés" },
-  enfance: { pack: "serie", label: "Dessins animés" },
-  jeurecent: { pack: "jeu", label: "Depuis 2004" },
-  jeuretro: { pack: "jeu", label: "Rétro, avant 2004" },
-  variete: { pack: "tube", label: "Variété" },
-  pop: { pack: "tube", label: "Pop et dance" },
-  rock: { pack: "tube", label: "Rock" },
-  rap: { pack: "tube", label: "Rap" },
-  jaquette: { pack: "photojeu", label: "Jaquettes" },
-  lieu: { pack: "photojeu", label: "Lieux" },
-  objet: { pack: "photojeu", label: "Objets" },
-  affiche: { pack: "photoserie", label: "Affiches de séries" },
-  affichedessin: {
-    pack: "photoserie",
-    label: "Affiches d'animés et dessins animés",
-  },
-  perso: {
-    pack: "photoserie",
-    label: "Personnages de séries",
-    question: "C'est quel personnage ?",
-  },
-  persodessin: {
-    pack: "photoserie",
-    label: "Personnages animés",
-    question: "C'est quel personnage ?",
-  },
-  videofilm: { pack: "videofilm", label: "Films" },
-  videoanim: { pack: "videofilm", label: "Films d'animation" },
-  videoserie: { pack: "videoserie", label: "Séries" },
-  videoanime: { pack: "videoserie", label: "Animés et dessins animés" },
-  videomaison: {
-    pack: "videoserie",
-    label: "Fait maison",
-    question: "Ça vient d'où ?",
-  },
-  eldenring: { pack: "carte", label: "Elden Ring" },
-  apex: { pack: "carte", label: "Apex Legends" },
-  zelda: { pack: "carte", label: "Zelda, Breath of the Wild" },
-  gta: { pack: "carte", label: "GTA" },
-  fallout: { pack: "carte", label: "Fallout" },
-  seaofthieves: { pack: "carte", label: "Sea of Thieves" },
-  clairobscur: { pack: "carte", label: "Clair Obscur: Expedition 33" },
-  cartemaison: { pack: "carte", label: "Fait maison" },
-  ia: { pack: "ia", label: "IA ou pas", choices: AI_CHOICES },
-  fauxlogo: {
-    pack: "logo",
-    label: "Vrai ou faux",
-    choices: ["Vrai logo", "Faux logo"],
-    isClosed: true,
-  },
-  bonlogo: {
-    pack: "logo",
-    label: "Trouver le bon",
-    question: "Lequel est le vrai logo ?",
-    choices: ["Logo A", "Logo B", "Logo C", "Logo D"],
-    isClosed: true,
-  },
+/** Les couleurs de Mantine qu'un thème peut prendre. */
+export const COLORS = [
+  "red",
+  "pink",
+  "grape",
+  "violet",
+  "indigo",
+  "blue",
+  "cyan",
+  "teal",
+  "green",
+  "lime",
+  "yellow",
+  "orange",
+  "gray",
+] as const;
+export type Color = (typeof COLORS)[number];
+
+/**
+ * Un thème d'un mod. Il peut en contenir d'autres, autant qu'on veut. L'hôte choisit un
+ * par un ceux qui ont des questions.
+ */
+export type Theme = {
+  id: string;
+  parent: string | null;
+  /** Le thème tout en haut, lui-même s'il n'a pas de parent. */
+  root: string;
+  /** Les noms, du thème tout en haut jusqu'à lui. */
+  path: string[];
+  kind: MediaKind;
+  question: string;
+  color: Color;
+  /** Montrer toute l'image. Sinon elle est coupée en carré autour du visage. */
+  isWhole: boolean;
+  /** Toujours les mêmes réponses, même quand on joue au clavier. */
+  choices: string[] | null;
+  /** L'admin ne peut pas en ajouter. */
+  isClosed: boolean;
+  /** Faux pour un thème qui ne sert qu'à en ranger d'autres. */
+  isPlayable: boolean;
+  /** Null pour le jeu de base et les questions de l'admin. */
+  modName: string | null;
+  /** Les mêmes noms dans les langues où le mod les traduit. */
+  paths: Partial<Record<Language, string[]>>;
 };
 
-/** « Musique · Jeux vidéo » : un même nom sert à une musique et à une photo. */
-export const packName = (pack: PackId): string =>
-  `${CATEGORIES[PACKS[pack].kind].label} · ${PACKS[pack].label}`;
+/** Les noms d'un thème dans cette langue, ou tels que le mod les écrit. */
+export const pathOf = (
+  { path, paths }: Pick<Theme, "path" | "paths">,
+  language: Language,
+): string[] => paths[language] ?? path;
 
-export const kindOf = (theme: ThemeId): MediaKind =>
-  PACKS[THEMES[theme].pack].kind;
+/** Ce qu'on en voit pendant une manche. Jamais le sous-thème : il aiderait trop. */
+export type ThemeLook = Pick<Theme, "kind" | "color" | "isWhole"> & {
+  label: string;
+};
 
-export const questionOf = (theme: ThemeId): string =>
-  THEMES[theme].question ?? PACKS[THEMES[theme].pack].question;
+/** Ce que l'admin doit fournir pour ce genre de thème. */
+export const sourceKindOf = (kind: MediaKind): Exclude<MediaKind, "real"> =>
+  kind === "real" ? "image" : kind;
 
-/** Ce que l'admin doit fournir pour ce thème. */
-export function sourceKindOf(theme: ThemeId): Exclude<MediaKind, "real"> {
-  const kind = kindOf(theme);
-  return kind === "real" ? "image" : kind;
-}
+/** Où vont les questions de l'admin quand aucun mod n'a de place pour elles. */
+export const homeTheme = (kind: MediaKind): string => `maison/${kind}`;
 
-/** Les thèmes rangés par pack, pour les menus. `isOpen` : ceux que l'admin remplit. */
-export const themeMenu = (
-  kinds: readonly MediaKind[] = KINDS,
-  isOpen = false,
-): { group: string; items: { value: ThemeId; label: string }[] }[] =>
-  PACK_IDS.filter((pack) => kinds.includes(PACKS[pack].kind)).map((pack) => ({
-    group: packName(pack),
-    items: THEME_IDS.filter(
-      (theme) =>
-        THEMES[theme].pack === pack && !(isOpen && THEMES[theme].isClosed),
-    ).map((theme) => ({ value: theme, label: THEMES[theme].label })),
-  }));
+/** Une carte d'un mod, où l'admin peut placer ses propres questions. */
+export type MapChoice = { id: string; name: string };
 
-export const MAP_IDS = [
-  "elden",
-  "olympus",
-  "stormpoint",
-  "worldsedge",
-  "kingscanyon",
-  "brokenmoon",
-  "edistrict",
-  "botw",
-  "losantos",
-  "sanandreas",
-  "libertycity",
-  "commonwealth",
-  "mojave",
-  "seaofthieves",
-  "clairobscur",
-] as const;
-export type MapId = (typeof MAP_IDS)[number];
+/** Ce que les menus de la page d'admin proposent. */
+export type AdminChoices = { themes: Theme[]; maps: MapChoice[] };
 
-export const MAP_LABELS: Readonly<Record<MapId, string>> = {
-  elden: "Elden Ring",
-  olympus: "Apex Legends, Olympus",
-  stormpoint: "Apex Legends, Storm Point",
-  worldsedge: "Apex Legends, World's Edge",
-  kingscanyon: "Apex Legends, Kings Canyon",
-  brokenmoon: "Apex Legends, Broken Moon",
-  edistrict: "Apex Legends, E-District",
-  botw: "Zelda, Breath of the Wild",
-  losantos: "GTA V",
-  sanandreas: "GTA San Andreas",
-  libertycity: "GTA IV",
-  commonwealth: "Fallout 4",
-  mojave: "Fallout: New Vegas",
-  seaofthieves: "Sea of Thieves",
-  clairobscur: "Le Continent (Clair Obscur)",
+/** Un mod, sur la page d'admin. */
+export type ModView = {
+  /** Le nom de son dossier. */
+  id: string;
+  name: string;
+  version: string;
+  authors: string[];
+  description: string | null;
+  /** Sa description dans les langues où il la traduit. */
+  descriptions: Partial<Record<Language, string>>;
+  /** Seulement montrée : le jeu n'y va jamais. */
+  url: string | null;
+  isEnabled: boolean;
+  /** Combien de questions dans chaque catégorie. */
+  counts: Record<MediaKind, number>;
+  /** Ce qui a été laissé de côté, et pourquoi. */
+  problems: string[];
+  /** Il peut y en avoir plus que dans `problems`. */
+  problemCount: number;
+  languages: Language[];
 };
 
 /** Un point d'une carte, de 0 à 1 depuis le coin en haut à gauche. */
 export type Spot = { x: number; y: number };
 
 export type GeoPlace = Spot & {
-  /** Une carte du jeu, ou l'identifiant de celle que l'admin a envoyée. */
+  /** Une carte d'un mod, ou l'identifiant de celle que l'admin a envoyée. */
   map: string;
   mapName: string;
   /** Hauteur de la carte divisée par sa largeur. */
@@ -362,11 +160,14 @@ export type GeoPlace = Spot & {
 /** Une retouche : chaque texte trouvé dans le SVG est remplacé par l'autre. */
 export type LogoTwist = readonly (readonly [find: string, put: string])[];
 
-/** D'où vient l'image ou le son. `file` : envoyé par l'admin. */
+/** Devant le nom d'un fichier rangé dans un mod, et pas envoyé par l'admin. */
+export const MOD_FILE = "mod:";
+
+/** D'où vient l'image ou le son. `file` : envoyé par l'admin, ou rangé dans un mod. */
 export type QuestionSource =
   /** `detail` : ce qu'on apprend avec la réponse. */
   | { kind: "image"; url: string; detail?: string }
-  | { kind: "image"; file: string }
+  | { kind: "image"; file: string; detail?: string }
   | { kind: "audio"; track: number; title: string; artist: string }
   | { kind: "audio"; file: string; title: string; artist: string }
   /** `start` : la seconde où l'extrait commence. */
@@ -379,7 +180,8 @@ export type QuestionSource =
 
 /** Ce que l'admin remplit. */
 export type QuestionDraft = {
-  theme: ThemeId;
+  /** L'identifiant d'un thème. */
+  theme: string;
   origin: Origin;
   answer: string;
   /** Autres réponses acceptées quand on tape au clavier. */
@@ -418,8 +220,9 @@ export const ADMIN_HEADER = "x-cekica";
 
 /** Combien de questions il y a pour un thème et une origine. */
 export type CatalogEntry = {
-  theme: ThemeId;
-  origin: Origin;
+  theme: string;
+  /** Null pour une carte ou une image IA, qui ne viennent d'aucun pays. */
+  origin: Origin | null;
   /** Null quand on ne connaît pas l'année : une photo, ou une question de l'admin. */
   period: Period | null;
   count: number;
@@ -458,11 +261,13 @@ export const DOUBLE_LOSS = 300;
 export const BUZZ_LOSS = 200;
 
 export type Settings = {
-  /** Un pack est joué dès qu'un de ses thèmes est là. */
-  themes: ThemeId[];
+  /** Seulement ceux qui ont des questions, pas ceux qui les rangent. */
+  themes: string[];
   origins: Origin[];
   /** Pour les musiques et les jeux. */
   periods: Period[];
+  /** Celle des questions et des réponses. Chaque téléphone garde la sienne pour le reste. */
+  language: Language;
   rounds: number;
   seconds: number;
   answers: (typeof ANSWER_MODES)[number];
@@ -477,8 +282,8 @@ export type Settings = {
 };
 
 /** Une carte ou une image IA ne vient d'aucun pays : le choix des origines les ignore. */
-export const hasOrigin = (theme: ThemeId): boolean =>
-  !["geo", "real"].includes(kindOf(theme));
+export const hasOrigin = (kind: MediaKind): boolean =>
+  kind !== "geo" && kind !== "real";
 
 export type Filters = Pick<Settings, "themes" | "origins" | "periods">;
 
@@ -488,7 +293,7 @@ export const isAllowed = (
   { themes, origins, periods }: Filters,
 ): boolean =>
   themes.includes(theme) &&
-  (!hasOrigin(theme) || origins.includes(origin)) &&
+  (origin === null || origins.includes(origin)) &&
   (period === null || periods.includes(period));
 
 /** Combien de questions ces réglages laissent. */
@@ -557,8 +362,10 @@ export type MapView = {
 };
 
 export type QuestionView = {
-  pack: PackId;
+  theme: ThemeLook;
   prompt: string;
+  /** Ceux du mod, qui arrivent l'un après l'autre. */
+  hints: string[];
   media: string;
   /** Où commencer la vidéo, en secondes. */
   start: number;
@@ -582,9 +389,11 @@ export type AnswerView = {
   spot: Spot | null;
 };
 
-export type Award = { title: string; text: string; playerId: string };
+/** Une phrase du serveur, que la page traduit : « Il n'y a personne chez les {{team}}. » */
+export type Said = { text: string; values?: Record<string, string | number> };
 
-/** Ce que seul ce joueur voit. */
+export type Award = Said & { title: string; playerId: string };
+
 /** Ce que répond quelqu'un de la même équipe. */
 export type AllyView = {
   id: string;
@@ -594,6 +403,7 @@ export type AllyView = {
   pin: Spot | null;
 };
 
+/** Ce que seul ce joueur voit. */
 export type MeView = {
   id: string;
   choice: number | null;
@@ -641,14 +451,15 @@ export type ServerMessage =
       type: "hosting";
       key: string;
       lan: string | null;
+      themes: Theme[];
       catalog: CatalogEntry[];
     }
-  /** L'admin vient de changer les questions. */
-  | { type: "catalog"; catalog: CatalogEntry[] }
+  /** L'admin vient de changer les questions ou les mods. */
+  | { type: "catalog"; themes: Theme[]; catalog: CatalogEntry[] }
   | { type: "joined"; key: string }
   | { type: "reaction"; playerId: string; reaction: number }
   /** `isFinal` : la partie n'existe plus, ou on en est sorti. */
-  | { type: "problem"; text: string; isFinal: boolean };
+  | ({ type: "problem"; isFinal: boolean } & Said);
 
 export type ClientMessage =
   | { type: "host"; key?: string | undefined }

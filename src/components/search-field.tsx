@@ -2,6 +2,7 @@
 
 import { Button, TextInput } from "@mantine/core";
 import { useState, type KeyboardEvent, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 /** Un champ et son bouton. Pas un formulaire : il est déjà dans un autre. */
 export function SearchField({
@@ -15,6 +16,7 @@ export function SearchField({
   isBusy: boolean;
   onSearch: (text: string) => void;
 }): ReactElement {
+  const { t } = useTranslation();
   const [text, setText] = useState("");
   const isReady = text.trim() !== "";
   const search = (): void => {
@@ -42,7 +44,7 @@ export function SearchField({
           disabled={!isReady}
           onClick={search}
         >
-          Chercher
+          {t("Chercher")}
         </Button>
       }
     />

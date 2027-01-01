@@ -1,19 +1,41 @@
-import type { PackId, Period, QuestionDraft } from "../contract.js";
+import type { Language, Period, QuestionDraft, Theme } from "../contract.js";
+
+/** `at` : à quel pourcentage du temps l'indice se montre. */
+export type Hint = { at: number; text: string };
+
+/** Pour chaque langue, le texte d'origine et sa traduction. */
+export type Words = Partial<Record<Language, ReadonlyMap<string, string>>>;
 
 export type Question = QuestionDraft & {
   id: string;
-  pack: PackId;
+  in: Theme;
   /** Les mauvais choix viennent du même groupe, pour que ce soit crédible. */
   group: string;
   /** Seulement pour les musiques et les jeux. */
   period: Period | null;
+  hints: Hint[];
+  words: Words;
 };
 
-/** Une question des packs, telle que scripts/build-packs.mts l'écrit. */
-export type PackedQuestion = Omit<
-  Question,
-  "id" | "wrong" | "prompt" | "period"
-> & {
-  prompt?: string;
-  year?: number;
+/** Le texte dans cette langue, ou tel quel si le mod ne le traduit pas. */
+/** Les textes du serveur, pour un thème sans question et les questions de l'admin. */
+const OWN_WORDS: Words = {
+  en: new Map([
+    ["C'est quoi, ça ?", "What's this?"],
+    ["C'est quoi, cette musique ?", "What's this music?"],
+    ["Ça vient d'où ?", "Where is this from?"],
+    ["C'est où ?", "Where is this?"],
+    ["C'est réel ?", "Is this real?"],
+    ["C'est qui, ça ?", "Who's this?"],
+    ["Vraie photo ou image IA ?", "Real photo or AI image?"],
+    ["Vraie photo", "Real photo"],
+    ["Image IA", "AI image"],
+  ]),
 };
+
+export const translate = (
+  words: Words,
+  language: Language,
+  text: string,
+): string =>
+  words[language]?.get(text) ?? OWN_WORDS[language]?.get(text) ?? text;

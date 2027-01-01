@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import classes from "@/components/game.module.css";
 import { PixelAvatar } from "@/components/pixel-avatar";
 
-const LETTERS = ["A", "B", "C", "D"] as const;
+const LETTERS = ["A", "B", "C", "D", "E", "F"] as const;
 
 type ChoicesProps = {
   room: RoomView;

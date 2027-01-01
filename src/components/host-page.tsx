@@ -1,6 +1,6 @@
 "use client";
 
-import { packName, type RoomView } from "@api/contract";
+import type { RoomView } from "@api/contract";
 import {
   Alert,
   Button,
@@ -14,6 +14,7 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/game.module.css";
 import { HostJudging } from "@/components/host-judging";
@@ -23,11 +24,14 @@ import { HostRound } from "@/components/host-round";
 import { Reactions } from "@/components/reactions";
 import { TopBar } from "@/components/top-bar";
 import { connect, leave, savedSeat, send, useGame } from "@/lib/game-store";
+import { tell } from "@/lib/i18n";
+import { packName } from "@/lib/themes";
 import { followGame } from "@/lib/game-sounds";
 import { unlockOnTouch, unlockSound, useIsAudible } from "@/lib/sound";
 
 /** Le grand écran : une télé ou un ordinateur que tout le monde voit. */
 export function HostPage(): ReactElement {
+  const { t } = useTranslation();
   const router = useRouter();
   const { room, problem, isOnline, role } = useGame();
   const { isAudible } = useIsAudible();
@@ -50,13 +54,13 @@ export function HostPage(): ReactElement {
         {problem === null ? (
           <Stack align="center">
             <Loader />
-            <Text c="dimmed">Ouverture du salon…</Text>
+            <Text c="dimmed">{t("Ouverture du salon…")}</Text>
           </Stack>
         ) : (
           <Stack align="center">
-            <Text>{problem}</Text>
+            <Text>{tell(t, problem)}</Text>
             <Button onClick={(): void => connect({ type: "host" })}>
-              Ouvrir un nouveau salon
+              {t("Ouvrir un nouveau salon")}
             </Button>
           </Stack>
         )}
@@ -70,7 +74,7 @@ export function HostPage(): ReactElement {
       <TopBar place={<Place room={room} />}>
         {!isAudible && (
           <Button size="compact-md" variant="light" onClick={unlockSound}>
-            Activer le son
+            {t("Activer le son")}
           </Button>
         )}
         {isPlaying && (
@@ -84,7 +88,7 @@ export function HostPage(): ReactElement {
               onClick={(): void => send({ type: "pause" })}
               disabled={room.phase === "loading" || room.phase === "judging"}
             >
-              {room.isPaused ? "Reprendre" : "Pause"}
+              {room.isPaused ? t("Reprendre") : t("Pause")}
             </Button>
             <Button
               size="compact-md"
@@ -92,7 +96,7 @@ export function HostPage(): ReactElement {
               onClick={(): void => send({ type: "next" })}
               disabled={!["question", "reveal", "judging"].includes(room.phase)}
             >
-              Suivant
+              {t("Suivant")}
             </Button>
           </>
         )}
@@ -102,29 +106,29 @@ export function HostPage(): ReactElement {
           color="gray"
           onClick={leaving.open}
         >
-          Quitter
+          {t("Quitter")}
         </Button>
       </TopBar>
       {!isOnline && (
-        <Alert color="orange">Connexion perdue, nouvel essai…</Alert>
+        <Alert color="orange">{t("Connexion perdue, nouvel essai…")}</Alert>
       )}
-      {problem !== null && <Alert color="red">{problem}</Alert>}
+      {problem !== null && <Alert color="red">{tell(t, problem)}</Alert>}
       <Screen room={room} />
       <Reactions />
       <Modal
         opened={isLeaving}
         onClose={leaving.close}
-        title={isPlaying ? "Arrêter la partie ?" : "Fermer le salon ?"}
+        title={isPlaying ? t("Arrêter la partie ?") : t("Fermer le salon ?")}
         centered
       >
         <Text>
           {isPlaying
-            ? "Les scores seront perdus. Les joueurs restent dans le salon."
-            : "Le code ne marchera plus."}
+            ? t("Les scores seront perdus. Les joueurs restent dans le salon.")
+            : t("Le code ne marchera plus.")}
         </Text>
         <Group justify="flex-end" mt="lg">
           <Button variant="default" onClick={leaving.close}>
-            Annuler
+            {t("Annuler")}
           </Button>
           <Button
             color="red"
@@ -137,7 +141,7 @@ export function HostPage(): ReactElement {
               }
             }}
           >
-            {isPlaying ? "Arrêter la partie" : "Fermer le salon"}
+            {isPlaying ? t("Arrêter la partie") : t("Fermer le salon")}
           </Button>
         </Group>
       </Modal>
@@ -146,15 +150,22 @@ export function HostPage(): ReactElement {
 }
 
 function Place({ room }: { room: RoomView }): string {
-  if (room.phase === "lobby") return "Salon";
-  if (room.phase === "podium") return "Podium";
+  const { t } = useTranslation();
+  if (room.phase === "lobby") return t("Salon");
+  if (room.phase === "podium") return t("Podium");
   if (room.phase === "judging") {
-    return `Correction ${String(room.round)} sur ${String(room.rounds)}`;
+    return t("Correction {{round}} sur {{rounds}}", {
+      round: room.round,
+      rounds: room.rounds,
+    });
   }
-  const label = room.question ? ` · ${packName(room.question.pack)}` : "";
+  const label = room.question ? ` · ${packName(t, room.question.theme)}` : "";
   return room.round === 0
-    ? "C'est parti"
-    : `Manche ${String(room.round)} sur ${String(room.rounds)}${label}`;
+    ? t("C'est parti")
+    : t("Manche {{round}} sur {{rounds}}", {
+        round: room.round,
+        rounds: room.rounds,
+      }) + label;
 }
 
 function Screen({ room }: { room: RoomView }): ReactElement {

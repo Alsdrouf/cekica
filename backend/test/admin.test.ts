@@ -6,7 +6,9 @@ import { startApp, type RunningApp } from "../src/app.js";
 import { IN_MEMORY } from "../src/config.js";
 import {
   ADMIN_HEADER,
+  type AdminChoices,
   type AdminQuestion,
+  type ModView,
   type QuestionDraft,
 } from "../src/contract.js";
 
@@ -15,7 +17,7 @@ const PHOTO = Buffer.from("ffd8ffe000104a464946", "hex");
 const SOUND = Buffer.from("RIFF\0\0\0\0WAVEfmt ");
 
 const DRAFT: QuestionDraft = {
-  theme: "maison",
+  theme: "maison/image",
   origin: "fr",
   answer: "Tata Odette",
   aliases: ["Odette"],
@@ -35,6 +37,7 @@ before(async () => {
     port: 0,
     lanAddress: null,
     dataDir: IN_MEMORY,
+    modsDir: "",
     adminCode: CODE,
   });
 });
@@ -78,6 +81,10 @@ void test("tout est fermé sans le code", async () => {
     ["GET", "photos?q=a"],
     ["GET", "tracks?q=a"],
     ["GET", "preview?track=1"],
+    ["GET", "choices"],
+    ["GET", "mods"],
+    ["POST", "mods"],
+    ["PUT", "mods/base"],
   ] as const) {
     const { status } = await ask(
       method,
@@ -143,6 +150,33 @@ void test("masque aussi une question du jeu", async () => {
   assert.equal((await ask("DELETE", `questions/${target.id}`)).status, 404);
 });
 
+void test("coupe et rallume un mod", async () => {
+  const count = async (): Promise<number> =>
+    ((await (await ask("GET", "questions")).json()) as AdminQuestion[]).length;
+  const before = await count();
+  assert.ok(before > 12_000);
+  assert.equal(
+    (await ask("PUT", "mods/base", { isEnabled: false })).status,
+    204,
+  );
+  const [base] = (await (await ask("GET", "mods")).json()) as ModView[];
+  assert.equal(base?.isEnabled, false);
+  assert.equal(await count(), 0);
+  const { themes } = (await (
+    await ask("GET", "choices")
+  ).json()) as AdminChoices;
+  assert.ok(themes.every(({ id }) => id.startsWith("maison/")));
+  // Relire le dossier ne le rallume pas.
+  const again = (await (await ask("POST", "mods")).json()) as ModView[];
+  assert.equal(again[0]?.isEnabled, false);
+  await ask("PUT", "mods/base", { isEnabled: true });
+  assert.equal(await count(), before);
+  assert.equal(
+    (await ask("PUT", "mods/inconnu", { isEnabled: true })).status,
+    404,
+  );
+});
+
 void test("garde les photos et les sons, et refuse le reste", async () => {
   const photo = await ask("POST", "files", PHOTO);
   const { id: file } = (await photo.json()) as { id: string };
@@ -158,7 +192,7 @@ void test("garde les photos et les sons, et refuse le reste", async () => {
   for (const bad of [
     // Un son à la place d'une photo.
     { ...DRAFT, source: { kind: "image", file: other } },
-    { ...DRAFT, theme: "rap" },
+    { ...DRAFT, theme: "base/music/tube/rap" },
     { ...DRAFT, answer: "  " },
     { ...DRAFT, source: { kind: "image", url: "http://127.0.0.1/x.jpg" } },
     {

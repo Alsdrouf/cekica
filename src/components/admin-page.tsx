@@ -1,6 +1,6 @@
 "use client";
 
-import type { AdminQuestion } from "@api/contract";
+import type { AdminChoices, AdminQuestion } from "@api/contract";
 import {
   Alert,
   Button,
@@ -9,6 +9,7 @@ import {
   Loader,
   Paper,
   PasswordInput,
+  SegmentedControl,
   Stack,
   Text,
   Title,
@@ -20,8 +21,10 @@ import {
   type ReactElement,
   type SyntheticEvent,
 } from "react";
+import { useTranslation } from "react-i18next";
 
 import { AdminForm } from "@/components/admin-form";
+import { AdminMods } from "@/components/admin-mods";
 import { AdminList } from "@/components/admin-list";
 import classes from "@/components/admin.module.css";
 import { TopBar } from "@/components/top-bar";
@@ -31,14 +34,19 @@ import { stopListening } from "@/lib/listen";
 type Access = "checking" | "closed" | "open";
 
 export function AdminPage(): ReactElement {
+  const { t } = useTranslation();
   const [access, setAccess] = useState<Access>("checking");
   const [questions, setQuestions] = useState<AdminQuestion[] | null>(null);
+  const [choices, setChoices] = useState<AdminChoices | null>(null);
+  const [tab, setTab] = useState<"questions" | "mods">("questions");
   const [editing, setEditing] = useState<AdminQuestion | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   const refresh = useCallback(async (): Promise<void> => {
     try {
-      setQuestions(await admin.list());
+      const [list, next] = await Promise.all([admin.list(), admin.choices()]);
+      setQuestions(list);
+      setChoices(next);
       setAccess("open");
       setProblem(null);
     } catch (error) {
@@ -59,7 +67,7 @@ export function AdminPage(): ReactElement {
   return (
     <Container component="main" size={1280} py={{ base: "xs", sm: "lg" }}>
       <Stack gap="md">
-        <TopBar place="Mes questions">
+        <TopBar place={t("Mes questions")}>
           {access === "open" && (
             <Button
               size="compact-md"
@@ -72,7 +80,7 @@ export function AdminPage(): ReactElement {
                   .catch((error: unknown) => setProblem(errorText(error)));
               }}
             >
-              Se déconnecter
+              {t("Se déconnecter")}
             </Button>
           )}
         </TopBar>
@@ -83,12 +91,31 @@ export function AdminPage(): ReactElement {
             <Loader />
           </Center>
         )}
-        {access === "open" && questions && (
+        {access === "open" && (
+          <SegmentedControl
+            size="md"
+            w="100%"
+            maw={420}
+            mx="auto"
+            aria-label={t("Partie de la page")}
+            value={tab}
+            data={[
+              { value: "questions", label: t("Mes questions") },
+              { value: "mods", label: t("Mods") },
+            ]}
+            onChange={setTab}
+          />
+        )}
+        {access === "open" && tab === "mods" && (
+          <AdminMods onChanged={refresh} />
+        )}
+        {access === "open" && tab === "questions" && questions && choices && (
           <div className={classes["columns"]}>
             <AdminForm
               // Un formulaire neuf pour chaque question qu'on modifie.
               key={editing?.id ?? "new"}
               editing={editing}
+              choices={choices}
               onSaved={async (): Promise<void> => {
                 setEditing(null);
                 await refresh();
@@ -97,6 +124,7 @@ export function AdminPage(): ReactElement {
             />
             <AdminList
               questions={questions}
+              themes={choices.themes}
               editing={editing}
               onEdit={(question): void => {
                 setEditing(question);
@@ -113,6 +141,7 @@ export function AdminPage(): ReactElement {
 }
 
 function SignIn({ onOpen }: { onOpen: () => Promise<void> }): ReactElement {
+  const { t } = useTranslation();
   const [code, setCode] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -142,11 +171,13 @@ function SignIn({ onOpen }: { onOpen: () => Promise<void> }): ReactElement {
     >
       <Stack gap="md">
         <Title order={1} size="h2">
-          Ajouter mes questions
+          {t("Ajouter mes questions")}
         </Title>
         <PasswordInput
-          label="Code admin"
-          description="Le serveur l'affiche quand il démarre. Avec Docker, il est dans « docker compose logs api »."
+          label={t("Code admin")}
+          description={t(
+            "Le serveur l'affiche quand il démarre. Avec Docker, il est dans « docker compose logs api ».",
+          )}
           size="md"
           value={code}
           autoComplete="current-password"
@@ -154,10 +185,10 @@ function SignIn({ onOpen }: { onOpen: () => Promise<void> }): ReactElement {
           onChange={(event): void => setCode(event.currentTarget.value)}
         />
         <Button type="submit" size="lg" loading={isBusy} disabled={!code}>
-          Ouvrir
+          {t("Ouvrir")}
         </Button>
         <Text size="sm" c="dimmed">
-          Les joueurs n&apos;en ont pas besoin.
+          {t("Les joueurs n'en ont pas besoin.")}
         </Text>
       </Stack>
     </Paper>

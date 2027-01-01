@@ -1,27 +1,22 @@
-import { createHash, randomInt } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { randomInt } from "node:crypto";
 
 import { Injectable } from "@nestjs/common";
 
 import {
-  ORIGINS,
-  PERIODS,
-  PACK_IDS,
-  THEME_IDS,
-  THEMES,
+  hasOrigin,
   isAllowed,
-  periodOf,
-  questionOf,
   type AdminQuestion,
   type CatalogEntry,
   type Filters,
-  type PackId,
+  type Settings,
+  type Theme,
 } from "../contract.js";
 import {
   LibraryService,
   type StoredQuestion,
 } from "../library/library.service.js";
-import type { PackedQuestion, Question } from "./question.js";
+import { ModsService } from "../mods/mods.service.js";
+import { translate, type Question } from "./question.js";
 import { normalize } from "./text.js";
 
 export function shuffle<T>(items: readonly T[]): T[] {
@@ -46,58 +41,45 @@ function areAlike(a: Named, b: Named): boolean {
   );
 }
 
-/** Un personnage ne va pas parmi des noms de séries. */
-const isSameGame = (a: Question, b: Question): boolean =>
-  a.pack === b.pack && questionOf(a.theme) === questionOf(b.theme);
+/**
+ * Un personnage ne va pas parmi des noms de séries. Deux mods qui posent la même question
+ * peuvent se prêter leurs réponses, mais seulement s'il n'y en a pas assez au plus près.
+ */
+const isSameGame = ({ in: a }: Question, { in: b }: Question): boolean =>
+  a.kind === b.kind && a.question === b.question;
 
-/** Le même tant que l'image ou l'extrait ne change pas, même si la liste est refaite. */
-function builtInId({ pack, source }: PackedQuestion): string {
-  // Un logo donne plusieurs questions, selon ses retouches.
-  const origin =
-    "url" in source && source.kind !== "logo"
-      ? source.url
-      : JSON.stringify(source);
-  return createHash("sha256")
-    .update(`${pack} ${origin}`)
-    .digest("base64url")
-    .slice(0, 16);
-}
-
-const readPacks = (): Question[] =>
-  (
-    JSON.parse(
-      // Le même chemin depuis src/ et dist/src/, car npm lance tout depuis backend/.
-      readFileSync("data/packs.json", "utf8"),
-    ) as PackedQuestion[]
-  ).map(({ year, ...question }) => ({
-    ...question,
-    period: year === undefined ? null : periodOf(year),
-    id: builtInId(question),
-    wrong: [],
-    prompt: question.prompt ?? null,
-  }));
-
-const fromLibrary = (stored: StoredQuestion): Question => ({
-  ...stored,
-  pack: THEMES[stored.theme].pack,
-  group: stored.theme,
-  period: null,
+/** Ce que les réglages regardent. */
+const entryOf = ({
+  theme,
+  origin,
+  period,
+  in: { kind },
+}: Question): Omit<CatalogEntry, "count"> => ({
+  theme,
+  origin: hasOrigin(kind) ? origin : null,
+  period,
 });
 
-/** Les questions des packs et celles de l'admin. */
+/** Une image de ces thèmes ne va pas avec les photos à reconnaître. */
+const REAL_THEME = /^(?:ia|maison\/real|[^/]+\/real-or-fake\/.+)$/;
+
+/** Les questions des mods et celles de l'admin. */
 @Injectable()
 export class QuestionsService {
   readonly #library: LibraryService;
-  readonly #packs: readonly Question[] = readPacks();
+  readonly #mods: ModsService;
   readonly #listeners = new Set<() => void>();
+  #packs: readonly Question[] = [];
   #custom: Question[] = [];
   #hidden: ReadonlySet<string> = new Set();
   /** Celles qui peuvent tomber. */
   #all: Question[] = [];
   #catalog: CatalogEntry[] = [];
 
-  constructor(library: LibraryService) {
+  constructor(library: LibraryService, mods: ModsService) {
     this.#library = library;
+    this.#mods = mods;
+    mods.onChange((): void => this.refresh());
     this.refresh();
   }
 
@@ -105,33 +87,51 @@ export class QuestionsService {
     return this.#catalog;
   }
 
+  get themes(): Theme[] {
+    return this.#mods.themes;
+  }
+
   onChange(listener: () => void): void {
     this.#listeners.add(listener);
   }
 
-  /** À appeler quand l'admin a changé quelque chose. */
+  /** À appeler quand l'admin a changé une question. */
   refresh(): void {
-    this.#custom = this.#library.questions().map(fromLibrary);
+    this.#packs = this.#mods.questions;
+    this.#custom = this.#library
+      .questions()
+      .map((stored) => this.#fromLibrary(stored));
     this.#hidden = this.#library.hidden();
     this.#all = [...this.#custom, ...this.#packs].filter(
       ({ id }) => !this.#hidden.has(id),
     );
-    this.#catalog = THEME_IDS.flatMap((theme) =>
-      ORIGINS.flatMap((origin) =>
-        [null, ...PERIODS].map((period): CatalogEntry => ({
-          theme,
-          origin,
-          period,
-          count: this.#all.filter(
-            (question) =>
-              question.theme === theme &&
-              question.origin === origin &&
-              question.period === period,
-          ).length,
-        })),
-      ),
-    ).filter(({ count }) => count > 0);
+    const counts = new Map<string, CatalogEntry>();
+    for (const question of this.#all) {
+      const entry = entryOf(question);
+      const key = JSON.stringify(Object.values(entry));
+      const counted = counts.get(key);
+      if (counted) counted.count++;
+      else counts.set(key, { ...entry, count: 1 });
+    }
+    this.#catalog = [...counts.values()];
     for (const listener of this.#listeners) listener();
+  }
+
+  #fromLibrary(stored: StoredQuestion): Question {
+    const { kind } = stored.source;
+    const isReal = kind === "logo" || REAL_THEME.test(stored.theme);
+    const theme = this.#mods.themeFor(stored.theme, isReal ? "real" : kind);
+    // Son mod a pu changer de réponses depuis.
+    const isStuck = theme.choices?.includes(stored.answer) === false;
+    return {
+      ...stored,
+      theme: theme.id,
+      in: isStuck ? { ...theme, choices: null } : theme,
+      group: theme.id,
+      period: null,
+      hints: [],
+      words: {},
+    };
   }
 
   find(id: string): Question | undefined {
@@ -169,34 +169,32 @@ export class QuestionsService {
   }
 
   /**
-   * Toutes les questions que ces réglages laissent, un pack après l'autre pour varier.
-   * Celles déjà vues viennent à la fin de leur pack. Une réponse ne revient qu'une fois
+   * Toutes les questions que ces réglages laissent, un thème après l'autre pour varier.
+   * Celles déjà vues viennent à la fin de leur thème. Une réponse ne revient qu'une fois
    * toutes les autres passées : la musique d'un jeu ne suit pas sa jaquette.
    */
   deal(settings: Filters, seen: ReadonlySet<string>): Question[] {
     const allowed: Question[] = this.#all.filter((question) =>
-      isAllowed(question, settings),
+      isAllowed(entryOf(question), settings),
     );
-    const piles: Question[][] = shuffle(PACK_IDS).map(
-      (pack: PackId): Question[] => {
-        const pile: Question[] = shuffle(
-          allowed.filter((question) => question.pack === pack),
-        );
-        return [
-          ...pile.filter(({ id }) => !seen.has(id)),
-          ...pile.filter(({ id }) => seen.has(id)),
-        ];
-      },
-    );
-    const longest: number = Math.max(...piles.map((pile) => pile.length));
+    const piles: Question[][] = shuffle([
+      ...Map.groupBy(allowed, (question) => question.in.root).values(),
+    ]).map((questions): Question[] => {
+      const pile: Question[] = shuffle(questions);
+      return [
+        ...pile.filter(({ id }) => !seen.has(id)),
+        ...pile.filter(({ id }) => seen.has(id)),
+      ];
+    });
+    const longest: number = Math.max(0, ...piles.map((pile) => pile.length));
     const deck: Question[] = Array.from({ length: longest }, (_, index) =>
       piles.flatMap((pile) => pile[index] ?? []),
     ).flat();
     const answers = new Set<string>();
     const firsts = new Set(
-      deck.filter(({ id, theme, answer }) => {
+      deck.filter(({ id, in: theme, answer }) => {
         // « Image IA » est une réponse à la moitié des questions.
-        const name = THEMES[theme].choices ? id : answer;
+        const name = theme.choices ? id : answer;
         const isNew = !answers.has(name);
         answers.add(name);
         return isNew;
@@ -206,15 +204,21 @@ export class QuestionsService {
   }
 
   /**
-   * La bonne réponse et trois mauvaises, mélangées. Une seule star américaine parmi des
+   * La bonne réponse et trois mauvaises, mélangées, dans la langue de la partie. Une seule star américaine parmi des
    * Français se devinerait : on cherche d'abord au plus près.
    */
   choices(
     question: Question,
-    { origins, periods }: Omit<Filters, "themes">,
+    {
+      origins,
+      periods,
+      language,
+    }: Omit<Filters, "themes"> & Pick<Settings, "language">,
   ): string[] {
-    const fixed = THEMES[question.theme].choices;
-    if (fixed) return [...fixed];
+    const say = ({ words }: Question, text: string): string =>
+      translate(words, language, text);
+    const fixed = question.in.choices;
+    if (fixed) return fixed.map((choice) => say(question, choice));
     const others: Question[] = shuffle(
       this.#all.filter((other) => isSameGame(question, other)),
     );
@@ -223,8 +227,16 @@ export class QuestionsService {
       period === null || periods.includes(period);
     others.sort((a, b) => Number(isInPeriod(b)) - Number(isInPeriod(a)));
     const wrong: Named[] = [];
+    const right: Named = {
+      ...question,
+      answer: say(question, question.answer),
+    };
     for (const other of [
-      ...shuffle(question.wrong).map((answer) => ({ answer, aliases: [] })),
+      ...shuffle(question.wrong).map((answer) => ({
+        ...question,
+        answer,
+        aliases: [],
+      })),
       ...others.filter(
         ({ group, origin }) =>
           group === question.group && origin === question.origin,
@@ -237,18 +249,23 @@ export class QuestionsService {
         ({ theme, origin }) =>
           theme === question.theme && origins.includes(origin),
       ),
-      ...others.filter(({ origin }) => origins.includes(origin)),
+      ...others.filter(
+        ({ in: theme, origin }) =>
+          theme.root === question.in.root && origins.includes(origin),
+      ),
       ...others.filter(({ group }) => group === question.group),
       ...others.filter(({ theme }) => theme === question.theme),
+      ...others.filter(({ in: theme }) => theme.root === question.in.root),
       ...others,
       // S'il a presque tout masqué, il faut quand même quatre choix.
       ...shuffle(this.#packs.filter((other) => isSameGame(question, other))),
     ]) {
       if (wrong.length === 3) break;
-      if ([question, ...wrong].some((taken) => areAlike(taken, other)))
-        continue;
-      wrong.push(other);
+      const answer = say(other, other.answer);
+      const next: Named = { answer, aliases: [other.answer, ...other.aliases] };
+      if ([right, ...wrong].some((taken) => areAlike(taken, next))) continue;
+      wrong.push(next);
     }
-    return shuffle([question, ...wrong].map(({ answer }) => answer));
+    return shuffle([right, ...wrong].map(({ answer }) => answer));
   }
 }

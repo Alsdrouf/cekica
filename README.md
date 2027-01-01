@@ -19,6 +19,9 @@ rejoignent avec leur téléphone, par QR code ou avec un code de quatre lettres.
 - **Au choix** : les thèmes et quatre origines (français, américain, japonais, reste du monde),
   pour jouer par exemple avec du français uniquement.
 - **Tes questions** : tes photos, tes sons, tes vidéos et tes cartes, sur la page `/admin`.
+- **Mods** : tout le jeu de base en est un. Pose les tiens dans `mods/`, et coupe ceux que tu ne veux
+  pas dans `/admin`. [Comment en faire un](mods/README.md).
+- **En français ou en anglais**, avec les petits drapeaux des réglages.
 - **Quitte ou double** et **50/50** (ou un indice au clavier), une fois par partie.
 - Séries, dernière manche à points doublés, podium et récompenses.
 
@@ -85,6 +88,8 @@ Pour les questions d'origine, il y a une ligne par question dans les listes de `
 ```bash
 npm run packs
 ```
+
+Cela refait le mod de base, `backend/mods/base`. Ses traductions sont dans `scripts/english.json`.
 
 Chaque extrait trouvé s'affiche : vérifie que ce n'est pas une reprise. On peut imposer une piste
 Deezer avec son numéro, par exemple `#3135556`.

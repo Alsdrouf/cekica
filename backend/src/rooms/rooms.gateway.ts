@@ -23,7 +23,7 @@ const MESSAGES_PER_SECOND = 20;
 type Seat =
   { role: "host"; room: Room } | { role: "player"; room: Room; player: Player };
 
-@WebSocketGateway({ path: "/api/play", maxPayload: 4096 })
+@WebSocketGateway({ path: "/api/play", maxPayload: 256 * 1024 })
 export class RoomsGateway implements OnGatewayConnection, OnModuleDestroy {
   readonly #rooms: RoomsService;
   readonly #questions: QuestionsService;
@@ -44,7 +44,11 @@ export class RoomsGateway implements OnGatewayConnection, OnModuleDestroy {
     this.#config = config;
     questions.onChange((): void => {
       for (const host of this.#hosts) {
-        host.send({ type: "catalog", catalog: questions.catalog });
+        host.send({
+          type: "catalog",
+          themes: questions.themes,
+          catalog: questions.catalog,
+        });
       }
     });
   }
@@ -109,6 +113,7 @@ export class RoomsGateway implements OnGatewayConnection, OnModuleDestroy {
         type: "hosting",
         key: room.hostKey,
         lan: this.#config.lanAddress,
+        themes: this.#questions.themes,
         catalog: this.#questions.catalog,
       });
       room.connectHost(connection);

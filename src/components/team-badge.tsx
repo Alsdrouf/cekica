@@ -1,6 +1,7 @@
 import { TEAMS } from "@api/contract";
 import { Badge } from "@mantine/core";
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 export const teamName = (team: number): string => TEAMS[team]?.name ?? "";
 
@@ -14,9 +15,10 @@ export function TeamBadge({
   team: number;
   size?: "sm" | "md" | "xl";
 }): ReactElement {
+  const { t } = useTranslation();
   return (
     <Badge color={teamColor(team)} size={size} radius="sm" tt="none">
-      {teamName(team)}
+      {t(teamName(team))}
     </Badge>
   );
 }

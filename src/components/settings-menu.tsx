@@ -2,10 +2,12 @@
 
 import { ActionIcon, Divider, Popover, Stack, Switch } from "@mantine/core";
 import type { ChangeEvent, ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import { AccentPicker } from "@/components/accent-picker";
 import { BackgroundPicker } from "@/components/background-picker";
 import { ColorSchemeSwitch } from "@/components/color-scheme-switch";
+import { LanguagePicker } from "@/components/language-picker";
 import { showGlass } from "@/lib/look";
 import { useGlass, useSound } from "@/lib/saved-switch";
 
@@ -30,6 +32,7 @@ function SlidersIcon(): ReactElement {
 
 /** Le son et l'apparence du site, dans ce navigateur. */
 export function SettingsMenu(): ReactElement {
+  const { t } = useTranslation();
   const { glass } = useGlass();
   const { isMuted } = useSound();
   return (
@@ -39,32 +42,33 @@ export function SettingsMenu(): ReactElement {
           variant="default"
           radius="xl"
           size="lg"
-          aria-label="Réglages"
-          title="Réglages"
+          aria-label={t("Réglages")}
+          title={t("Réglages")}
         >
           <SlidersIcon />
         </ActionIcon>
       </Popover.Target>
       <Popover.Dropdown
-        aria-label="Réglages"
+        aria-label={t("Réglages")}
         mah="calc(100dvh - 6rem)"
         style={{ overflowY: "auto" }}
       >
         <Stack gap="sm">
           <Switch
             size="md"
-            label="Son"
+            label={t("Son")}
             checked={!isMuted}
             onChange={(event: ChangeEvent<HTMLInputElement>): void => {
               useSound.setState({ isMuted: !event.currentTarget.checked });
             }}
           />
+          <LanguagePicker />
           <Divider />
           <ColorSchemeSwitch />
           <Switch
             size="md"
-            label="Effet verre"
-            description="Laisse voir un peu le fond à travers les boîtes."
+            label={t("Effet verre")}
+            description={t("Laisse voir un peu le fond à travers les boîtes.")}
             checked={glass}
             onChange={(event: ChangeEvent<HTMLInputElement>): void => {
               const isOn = event.currentTarget.checked;

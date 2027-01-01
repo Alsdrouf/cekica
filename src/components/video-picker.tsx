@@ -3,6 +3,7 @@
 import type { QuestionSource } from "@api/contract";
 import { Alert, Button, FileButton, Group, Stack, Text } from "@mantine/core";
 import { useRef, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/admin.module.css";
 import { admin, errorText, previewUrl } from "@/lib/admin-api";
@@ -21,6 +22,7 @@ export function VideoPicker({
   source: QuestionSource | null;
   onPick: (source: QuestionSource | null) => void;
 }): ReactElement {
+  const { t } = useTranslation();
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -30,7 +32,7 @@ export function VideoPicker({
     if (!file) return;
     setProblem(null);
     if (file.size > MAX_BYTES) {
-      setProblem("Cette vidéo dépasse 60 Mo. Coupe-la avant de l'envoyer.");
+      setProblem(t("Cette vidéo dépasse 60 Mo. Coupe-la avant de l'envoyer."));
     } else {
       setIsBusy(true);
       try {
@@ -60,7 +62,11 @@ export function VideoPicker({
           }}
         />
         <Group justify="space-between">
-          <Text>L&apos;extrait commence à {clockTime(source.start)}</Text>
+          <Text>
+            {t("L'extrait commence à {{time}}", {
+              time: clockTime(source.start),
+            })}
+          </Text>
           <Group gap="xs">
             <Button
               variant="light"
@@ -68,10 +74,10 @@ export function VideoPicker({
                 onPick({ ...source, start: video.current?.currentTime ?? 0 })
               }
             >
-              Commencer ici
+              {t("Commencer ici")}
             </Button>
             <Button variant="default" onClick={(): void => onPick(null)}>
-              Changer
+              {t("Changer")}
             </Button>
           </Group>
         </Group>
@@ -82,8 +88,9 @@ export function VideoPicker({
     <Stack gap="sm">
       {problem !== null && <Alert color="red">{problem}</Alert>}
       <Text c="dimmed">
-        En MP4 ou en WebM, jusqu&apos;à 60 Mo. Évite les passages où le titre
-        s&apos;affiche.
+        {t(
+          "En MP4 ou en WebM, jusqu'à 60 Mo. Évite les passages où le titre s'affiche.",
+        )}
       </Text>
       <FileButton
         resetRef={reset}
@@ -92,7 +99,7 @@ export function VideoPicker({
       >
         {(props) => (
           <Button {...props} variant="default" loading={isBusy}>
-            Envoyer ma vidéo
+            {t("Envoyer ma vidéo")}
           </Button>
         )}
       </FileButton>

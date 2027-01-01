@@ -11,6 +11,7 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useRef, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/admin.module.css";
 import { SearchField } from "@/components/search-field";
@@ -24,6 +25,7 @@ export function PhotoPicker({
   source: Exclude<QuestionSource, { kind: "logo" }> | null;
   onPick: (source: QuestionSource | null, names: string[]) => void;
 }): ReactElement {
+  const { t } = useTranslation();
   const [found, setFound] = useState<PhotoResult[] | null>(null);
   const [asked, setAsked] = useState("");
   const [busy, setBusy] = useState<"search" | "file" | null>(null);
@@ -64,10 +66,10 @@ export function PhotoPicker({
         <img
           className={classes["picked"]}
           src={previewUrl(source)}
-          alt="La photo choisie"
+          alt={t("La photo choisie")}
         />
         <Button variant="default" onClick={(): void => onPick(null, [])}>
-          Changer
+          {t("Changer")}
         </Button>
       </Group>
     );
@@ -75,15 +77,17 @@ export function PhotoPicker({
   return (
     <Stack gap="sm">
       <SearchField
-        label="Chercher quelqu'un, ou n'importe quoi"
-        placeholder="Omar Sy, tour de Pise…"
+        label={t("Chercher quelqu'un, ou n'importe quoi")}
+        placeholder={t("Omar Sy, tour de Pise…")}
         isBusy={busy === "search"}
         onSearch={(text): void => void search(text)}
       />
       {problem !== null && <Alert color="red">{problem}</Alert>}
       {found?.length === 0 && (
         <Text c="dimmed">
-          Rien pour « {asked} » sur Wikipédia. Envoie plutôt ta photo.
+          {t("Rien pour « {{asked}} » sur Wikipédia. Envoie plutôt ta photo.", {
+            asked,
+          })}
         </Text>
       )}
       {found && found.length > 0 && (
@@ -115,7 +119,7 @@ export function PhotoPicker({
         </div>
       )}
       <Group gap="sm">
-        <Text c="dimmed">ou</Text>
+        <Text c="dimmed">{t("ou")}</Text>
         <FileButton
           resetRef={reset}
           accept="image/*"
@@ -123,7 +127,7 @@ export function PhotoPicker({
         >
           {(props) => (
             <Button {...props} variant="default" loading={busy === "file"}>
-              Envoyer ma photo
+              {t("Envoyer ma photo")}
             </Button>
           )}
         </FileButton>

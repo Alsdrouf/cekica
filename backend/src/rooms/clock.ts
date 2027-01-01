@@ -5,6 +5,10 @@ export class Clock {
   #startedAt: number | null = null;
   #timer: NodeJS.Timeout | undefined;
   #onEnd: () => void = (): void => undefined;
+  /** Ce qu'il doit rester au moment de prévenir, le prochain d'abord. */
+  #marks: number[] = [];
+  #markTimer: NodeJS.Timeout | undefined;
+  #onMark: () => void = (): void => undefined;
 
   get left(): number {
     return this.#startedAt === null
@@ -23,6 +27,16 @@ export class Clock {
     this.resume();
   }
 
+  /** Prévient en route, par exemple à 50 % du temps. La pause les retarde aussi. */
+  notify(percents: readonly number[], onMark: () => void): void {
+    this.#marks = percents
+      .map((percent) => this.total * (1 - percent / 100))
+      .filter((left) => left < this.left)
+      .sort((a, b) => b - a);
+    this.#onMark = onMark;
+    this.#waitForMark();
+  }
+
   /** Avance la fin, par exemple quand tout le monde a répondu. */
   shorten(milliseconds: number): void {
     if (this.#startedAt === null || this.left <= milliseconds) return;
@@ -35,18 +49,33 @@ export class Clock {
     this.#left = Math.max(1, this.left);
     this.#startedAt = null;
     clearTimeout(this.#timer);
+    clearTimeout(this.#markTimer);
   }
 
   resume(): void {
     if (this.#startedAt !== null || this.#left === 0) return;
     this.#startedAt = performance.now();
     this.#timer = setTimeout(this.#end, this.#left);
+    this.#waitForMark();
   }
 
   stop(): void {
     clearTimeout(this.#timer);
+    clearTimeout(this.#markTimer);
+    this.#marks = [];
     this.#startedAt = null;
     this.#left = this.total = 0;
+  }
+
+  #waitForMark(): void {
+    clearTimeout(this.#markTimer);
+    const [mark] = this.#marks;
+    if (mark === undefined || this.#startedAt === null) return;
+    this.#markTimer = setTimeout((): void => {
+      this.#marks.shift();
+      this.#onMark();
+      this.#waitForMark();
+    }, this.left - mark);
   }
 
   readonly #end = (): void => {

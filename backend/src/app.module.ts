@@ -6,6 +6,7 @@ import { SessionController } from "./admin/session.controller.js";
 import type { Config } from "./config.js";
 import { HealthController } from "./health.controller.js";
 import { LibraryService } from "./library/library.service.js";
+import { ModsService, openMods } from "./mods/mods.service.js";
 import { MapsController } from "./questions/maps.controller.js";
 import { MapsService } from "./questions/maps.service.js";
 import { MediaController } from "./questions/media.controller.js";
@@ -30,6 +31,11 @@ export class AppModule {
       providers: [
         { provide: CONFIG, useValue: config },
         LibraryService,
+        {
+          provide: ModsService,
+          useFactory: openMods,
+          inject: [LibraryService, CONFIG],
+        },
         AccessService,
         MapsService,
         MediaService,

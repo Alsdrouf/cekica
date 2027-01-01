@@ -8,9 +8,25 @@ import { points } from "../src/rooms/score.js";
 const question = (
   answer: string,
   aliases: string[] = [],
-  pack: Question["pack"] = "film",
+  isPerson = false,
 ): Question => ({
-  pack,
+  in: {
+    id: "film",
+    parent: null,
+    root: "film",
+    path: ["Films"],
+    paths: {},
+    kind: isPerson ? "image" : "audio",
+    question: "",
+    color: "red",
+    isWhole: !isPerson,
+    choices: null,
+    isClosed: false,
+    isPlayable: true,
+    modName: null,
+  },
+  hints: [],
+  words: {},
   answer,
   aliases,
   theme: "film",
@@ -26,17 +42,11 @@ const question = (
 void test("accepte les accents oubliés, les fautes et les articles", () => {
   assert.equal(judge(question("Amélie Poulain"), "amelie poulin"), "right");
   assert.equal(judge(question("Le Roi Lion"), "roi lion"), "right");
-  assert.equal(
-    judge(question("Zinédine Zidane", [], "stars"), "ZIDANE"),
-    "right",
-  );
+  assert.equal(judge(question("Zinédine Zidane", [], true), "ZIDANE"), "right");
 });
 
 void test("ne confond pas les numéros", () => {
-  assert.notEqual(
-    judge(question("GTA IV", ["gta 4"], "jeu"), "gta 5"),
-    "right",
-  );
+  assert.notEqual(judge(question("GTA IV", ["gta 4"]), "gta 5"), "right");
 });
 
 void test("dit quand on chauffe", () => {

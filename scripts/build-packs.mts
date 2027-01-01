@@ -1,19 +1,12 @@
 /**
- * Écrit backend/data/packs.json. Les lignes de people.mts et music*.mts sont cherchées sur
- * Wikipédia et Deezer ; les autres listes portent déjà leurs images.
+ * Écrit le mod du jeu de base, backend/mods/base. Les lignes de people.mts et music*.mts
+ * sont cherchées sur Wikipédia et Deezer ; les autres listes portent déjà leurs images.
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
 
-import {
-  MAP_IDS,
-  MAP_LABELS,
-  THEMES,
-  type MapId,
-  type Origin,
-  type ThemeId,
-} from "../backend/src/contract.ts";
-import type { PackedQuestion } from "../backend/src/questions/question.ts";
+import type { Origin, QuestionSource } from "../backend/src/contract.ts";
+import { english } from "./english.mts";
 import { games } from "./games.mts";
 import { moreGames } from "./games-more.mts";
 import { items } from "./items.mts";
@@ -22,6 +15,17 @@ import { moreMusic } from "./music-more.mts";
 import { periodMusic } from "./music-periods.mts";
 import { screenMusic } from "./music-screen.mts";
 import { people } from "./people.mts";
+import {
+  MAP_IDS,
+  MAPS,
+  PACKS,
+  PACK_IDS,
+  THEMES,
+  THEME_IDS,
+  type MapId,
+  type PackId,
+  type ThemeId,
+} from "./themes.mts";
 import { places } from "./places.mts";
 import { worlds } from "./worlds.mts";
 import { COMMONS, logos, shots } from "./real.mts";
@@ -40,6 +44,19 @@ type Track = {
   preview: string;
   artist: { name: string };
   album: { title: string };
+};
+
+type PackedQuestion = {
+  pack: PackId;
+  theme: ThemeId;
+  origin: Origin;
+  answer: string;
+  aliases: string[];
+  /** Les mauvais choix viennent du même groupe. */
+  group: string;
+  year?: number;
+  prompt?: string;
+  source: Exclude<QuestionSource, { file: string }>;
 };
 
 const HEADERS = { "User-Agent": "CekicaPartyGame/1.0" };
@@ -207,33 +224,6 @@ for (let start = 0; start < everyone.length; start += 40) {
 
 const STEAM =
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
-/** Hauteur sur largeur, pour les cartes qui ne sont pas carrées. */
-const RATIOS: Partial<Record<MapId, number>> = {
-  elden: 9119 / 9645,
-  kingscanyon: 2008 / 2048,
-  botw: 2500 / 3000,
-  losantos: 8075 / 5944,
-  libertycity: 3038 / 4659,
-  seaofthieves: 4200 / 5181,
-};
-const MAP_THEMES: Readonly<Record<MapId, { theme: ThemeId; origin: Origin }>> =
-  {
-    elden: { theme: "eldenring", origin: "jp" },
-    olympus: { theme: "apex", origin: "us" },
-    stormpoint: { theme: "apex", origin: "us" },
-    worldsedge: { theme: "apex", origin: "us" },
-    kingscanyon: { theme: "apex", origin: "us" },
-    brokenmoon: { theme: "apex", origin: "us" },
-    edistrict: { theme: "apex", origin: "us" },
-    botw: { theme: "zelda", origin: "jp" },
-    losantos: { theme: "gta", origin: "world" },
-    sanandreas: { theme: "gta", origin: "world" },
-    libertycity: { theme: "gta", origin: "world" },
-    commonwealth: { theme: "fallout", origin: "us" },
-    mojave: { theme: "fallout", origin: "us" },
-    seaofthieves: { theme: "seaofthieves", origin: "world" },
-    clairobscur: { theme: "clairobscur", origin: "fr" },
-  };
 const coverUrl = (cover: string): string => {
   if (cover.startsWith("https:")) return cover;
   return cover.startsWith("steam:")
@@ -325,14 +315,15 @@ function addPlace(
   y: number,
   url: string,
 ): void {
-  const mapName = MAP_LABELS[map];
+  const { theme, origin, name: mapName, ratio = 1 } = MAPS[map];
   questions.push({
     pack: "carte",
-    ...MAP_THEMES[map],
+    theme,
+    origin,
     answer,
     aliases: [],
     group: map,
-    source: { kind: "geo", url, map, mapName, ratio: RATIOS[map] ?? 1, x, y },
+    source: { kind: "geo", url, map, mapName, ratio, x, y },
   });
 }
 
@@ -415,8 +406,153 @@ async function findTrack(
 }
 
 await saveCache();
-await writeFile(
-  new URL("../backend/data/packs.json", import.meta.url),
-  `${JSON.stringify(questions, null, 1)}\n`,
+
+// --- Le mod
+
+const BASE = new URL("../backend/mods/base/", import.meta.url);
+const CATEGORY_FOLDERS = {
+  image: "pictures",
+  audio: "music",
+  video: "videos",
+  geo: "geoguesser",
+  real: "real-or-fake",
+} as const;
+
+/** Une ligne par question, pour s'y retrouver dans les changements. */
+function toJson(theme: Record<string, unknown>, items: object[]): string {
+  const head = JSON.stringify(theme, null, 2);
+  if (items.length === 0) return `${head}\n`;
+  const lines = items.map((item) => `    ${JSON.stringify(item)}`).join(",\n");
+  return `${head.slice(0, -2)},\n  "items": [\n${lines}\n  ]\n}\n`;
+}
+
+async function write(path: string, text: string): Promise<void> {
+  const url = new URL(path, BASE);
+  await mkdir(new URL(".", url), { recursive: true });
+  await writeFile(url, text);
+}
+
+function toItem({
+  theme,
+  origin,
+  answer,
+  aliases,
+  group,
+  year,
+  prompt,
+  source,
+}: PackedQuestion): object {
+  const common = {
+    answer,
+    ...(aliases.length > 0 && { aliases }),
+    ...(year !== undefined && { year }),
+    ...(origin !== "world" && { origin }),
+    ...(group !== theme && source.kind !== "geo" && { set: group }),
+    ...(prompt !== undefined && { question: prompt }),
+  };
+  switch (source.kind) {
+    case "audio": {
+      const { track, title, artist } = source;
+      return { ...common, deezer: track, title, artist };
+    }
+    case "image":
+      return {
+        ...common,
+        url: source.url,
+        ...(source.detail !== undefined && { detail: source.detail }),
+      };
+    case "video":
+      return { ...common, url: source.url, start: source.start };
+    case "logo": {
+      const { url, brand, twists } = source;
+      return { ...common, logo: url, brand, twists };
+    }
+    case "geo": {
+      const { url, map, x, y } = source;
+      return { ...common, url, map, x, y };
+    }
+  }
+}
+
+/** Tout ce que les joueurs peuvent lire, pour les traductions. */
+const texts = new Set<string>();
+const say = (text: string): string => {
+  texts.add(text);
+  return text;
+};
+
+await rm(BASE, { recursive: true, force: true });
+for (const [order, pack] of PACK_IDS.entries()) {
+  const { kind, label, question, color, people: isPeople } = PACKS[pack];
+  const inside = THEME_IDS.filter((theme) => THEMES[theme].pack === pack);
+  const home = `${CATEGORY_FOLDERS[kind]}/${pack}`;
+  const root = {
+    name: say(label),
+    question: say(question),
+    color,
+    order,
+    ...(isPeople && { people: true }),
+  };
+  for (const [place, theme] of inside.entries()) {
+    const own = questions.filter((question) => question.theme === theme);
+    const { label: name, question, choices, isClosed } = THEMES[theme];
+    const maps = Object.fromEntries(
+      MAP_IDS.filter((map) => MAPS[map].theme === theme).map((map) => {
+        const { name, url, ratio } = MAPS[map];
+        return [map, { name: say(name), url, ...(ratio && { ratio }) }];
+      }),
+    );
+    const details = {
+      ...(question !== undefined && { question: say(question) }),
+      ...(choices && { fixedChoices: choices.map(say) }),
+      ...(isClosed && { closed: true }),
+      ...(Object.keys(maps).length > 0 && { maps }),
+    };
+    for (const { answer, prompt, source } of own) {
+      say(answer);
+      if (prompt !== undefined) say(prompt);
+      if (source.kind === "image" && source.detail) say(source.detail);
+    }
+    const items = own.map(toItem);
+    // Un thème seul n'a pas besoin d'un sous-thème du même nom.
+    if (inside.length === 1) {
+      await write(`${home}/theme.json`, toJson({ ...root, ...details }, items));
+      break;
+    }
+    if (place === 0) await write(`${home}/theme.json`, toJson(root, []));
+    await write(
+      `${home}/${theme}/theme.json`,
+      toJson({ name: say(name), order: place, ...details }, items),
+    );
+  }
+}
+const DESCRIPTION =
+  "Le jeu de base : stars, films, séries, animés, jeux vidéo, tubes et cartes.";
+await write(
+  "mod.json",
+  toJson(
+    {
+      format: 1,
+      name: "Cékiça",
+      version: "1.0.0",
+      authors: ["Alsdrouf"],
+      description: DESCRIPTION,
+    },
+    [],
+  ),
 );
-console.log(`${String(questions.length)} questions`);
+
+texts.add(DESCRIPTION);
+const sorted = [...texts].sort((a, b) => a.localeCompare(b, "fr"));
+const inFrench = Object.fromEntries(sorted.map((text) => [text, text]));
+const inEnglish = Object.fromEntries(
+  sorted.flatMap((text) => {
+    const found = english(text);
+    return found === undefined ? [] : [[text, found]];
+  }),
+);
+await write("locales/fr.json", toJson(inFrench, []));
+await write("locales/en.json", toJson(inEnglish, []));
+console.log(
+  `${String(questions.length)} questions, ${String(Object.keys(inEnglish).length)} textes en anglais`,
+);

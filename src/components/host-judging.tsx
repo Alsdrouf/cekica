@@ -11,6 +11,7 @@ import {
   Title,
 } from "@mantine/core";
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/game.module.css";
 import { PixelAvatar } from "@/components/pixel-avatar";
@@ -18,6 +19,7 @@ import { Stage } from "@/components/stage";
 import { send } from "@/lib/game-store";
 
 function Sheet({ player }: { player: PlayerView }): ReactElement {
+  const { t } = useTranslation();
   const { id, name, avatar, wrote, wasRight, isDoubling } = player;
   return (
     <div className={classes["sheet"]}>
@@ -25,20 +27,20 @@ function Sheet({ player }: { player: PlayerView }): ReactElement {
       <div className={classes["who"]}>
         <Text size="sm" c="dimmed" lh={1.2}>
           {name}
-          {isDoubling && ", quitte ou double"}
+          {isDoubling && t(", quitte ou double")}
         </Text>
         <Text fw={600} lh={1.3} className={classes["wrote"] ?? ""}>
-          {wrote ?? "Pas de réponse"}
+          {wrote ?? t("Pas de réponse")}
         </Text>
       </div>
       {wrote !== null && (
         <SegmentedControl
-          aria-label={`Réponse de ${name}`}
+          aria-label={t("Réponse de {{name}}", { name })}
           color={wasRight ? "green.8" : "red.8"}
           value={wasRight ? "right" : "wrong"}
           data={[
-            { value: "right", label: "Valider" },
-            { value: "wrong", label: "Refuser" },
+            { value: "right", label: t("Valider") },
+            { value: "wrong", label: t("Refuser") },
           ]}
           onChange={(value): void =>
             send({ type: "verdict", playerId: id, isRight: value === "right" })
@@ -51,6 +53,7 @@ function Sheet({ player }: { player: PlayerView }): ReactElement {
 
 /** Une manche après l'autre, l'hôte valide ou refuse ce que chacun a écrit. */
 export function HostJudging({ room }: { room: RoomView }): ReactElement {
+  const { t } = useTranslation();
   const { question, answer, players, round, rounds } = room;
   // Toujours dans le même ordre, sinon les lignes bougent sous le doigt.
   const sorted = players.toSorted((a, b) => a.name.localeCompare(b.name));
@@ -70,7 +73,7 @@ export function HostJudging({ room }: { room: RoomView }): ReactElement {
       <Paper withBorder p="md" className={classes["sheets"] ?? ""}>
         <Stack gap="sm">
           <Title order={2} size="h3">
-            Qui a bon ?
+            {t("Qui a bon ?")}
           </Title>
           {sorted.map((player) => (
             <Sheet key={player.id} player={player} />
@@ -82,7 +85,7 @@ export function HostJudging({ room }: { room: RoomView }): ReactElement {
             fullWidth
             onClick={(): void => send({ type: "next" })}
           >
-            {round < rounds ? "Continuer" : "Voir le podium"}
+            {round < rounds ? t("Continuer") : t("Voir le podium")}
           </Button>
         </Group>
       </Paper>

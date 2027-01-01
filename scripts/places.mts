@@ -2,7 +2,7 @@
  * Les lieux de Géoguesser, relevés sur les cartes interactives des wikis d'Elden Ring et
  * d'Apex Legends (wiki.gg, CC BY-SA). x et y vont de 0 à 1, depuis le coin en haut à gauche.
  */
-import type { MapId } from "../backend/src/contract.ts";
+import type { MapId } from "./themes.mts";
 
 type Place = readonly [name: string, x: number, y: number, photo: string];
 

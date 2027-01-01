@@ -1,11 +1,15 @@
 import {
   ADMIN_HEADER,
+  MOD_FILE,
+  type AdminChoices,
   type AdminQuestion,
+  type ModView,
   type PhotoResult,
   type QuestionDraft,
   type QuestionSource,
   type TrackSearch,
 } from "@api/contract";
+import i18next from "i18next";
 
 /** `status` 401 : la session est finie. */
 export class AdminError extends Error {
@@ -66,6 +70,13 @@ export const admin = {
   signOut: async (): Promise<void> => {
     await call("DELETE", "session");
   },
+  choices: (): Promise<AdminChoices> => read(call("GET", "choices")),
+  mods: (): Promise<ModView[]> => read(call("GET", "mods")),
+  /** Relit le dossier des mods sur le serveur. */
+  reloadMods: (): Promise<ModView[]> => read(call("POST", "mods")),
+  enableMod: async (id: string, isEnabled: boolean): Promise<void> => {
+    await call("PUT", `mods/${enc(id)}`, { isEnabled });
+  },
   list: (): Promise<AdminQuestion[]> => read(call("GET", "questions")),
   add: async (draft: QuestionDraft): Promise<void> => {
     await call("POST", "questions", draft);
@@ -106,11 +117,15 @@ export function previewUrl(
 export const fileUrl = (file: string): string =>
   `/api/admin/preview?file=${enc(file)}`;
 
-/** Le jeu dessine lui-même les logos. */
+/** Le jeu dessine lui-même les logos, et garde les fichiers des mods. */
 export const mediaUrl = ({ id, source }: AdminQuestion): string =>
-  source.kind === "logo"
+  source.kind === "logo" ||
+  ("file" in source && source.file.startsWith(MOD_FILE))
     ? `/api/admin/questions/${enc(id)}/media`
     : previewUrl(source);
 
+/** Dans la langue de la page. */
 export const errorText = (error: unknown): string =>
-  error instanceof Error ? error.message : "Ça n'a pas marché. Réessaie.";
+  i18next.t(
+    error instanceof Error ? error.message : "Ça n'a pas marché. Réessaie.",
+  );

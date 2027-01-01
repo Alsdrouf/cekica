@@ -1,4 +1,4 @@
-import type { MapId } from "../backend/src/contract.ts";
+import type { MapId } from "./themes.mts";
 
 type World = {
   map: MapId;

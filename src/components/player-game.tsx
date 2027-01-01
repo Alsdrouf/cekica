@@ -3,7 +3,6 @@
 import {
   BUZZ_LOSS,
   DOUBLE_LOSS,
-  packName,
   REACTIONS,
   type MapView,
   type MeView,
@@ -28,22 +27,28 @@ import {
   type ReactElement,
   type SyntheticEvent,
 } from "react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 
 import { Choices } from "@/components/choices";
 import classes from "@/components/game.module.css";
 import { GameMap, Pin, type Mark } from "@/components/game-map";
+import { Hints } from "@/components/hints";
 import { signed } from "@/components/leaderboard";
 import { PixelAvatar } from "@/components/pixel-avatar";
 import { Stage } from "@/components/stage";
 import { TeamBadge, teamColor, teamName } from "@/components/team-badge";
 import { TimeBlocks } from "@/components/time-blocks";
 import { TopBar } from "@/components/top-bar";
+import { tell } from "@/lib/i18n";
+import { packName } from "@/lib/themes";
 import { leave, send, useGame } from "@/lib/game-store";
 
 type PartProps = { room: RoomView; me: MeView; player: PlayerView };
 
 /** La manette, sur le téléphone. */
 export function PlayerGame({ room }: { room: RoomView }): ReactElement | null {
+  const { t } = useTranslation();
   const isOnline = useGame(({ isOnline }) => isOnline);
   const { me, players } = room;
   const player = players.find(({ id }) => id === me?.id);
@@ -57,7 +62,7 @@ export function PlayerGame({ room }: { room: RoomView }): ReactElement | null {
           color="gray"
           onClick={(): void => leave()}
         >
-          Quitter
+          {t("Quitter")}
         </Button>
       </TopBar>
       <Group justify="space-between" wrap="nowrap" px={4}>
@@ -75,10 +80,10 @@ export function PlayerGame({ room }: { room: RoomView }): ReactElement | null {
         )}
       </Group>
       {!isOnline && (
-        <Alert color="orange">Connexion perdue, nouvel essai…</Alert>
+        <Alert color="orange">{t("Connexion perdue, nouvel essai…")}</Alert>
       )}
       {isOnline && room.isPaused && (
-        <Alert color="gray">La partie est en pause.</Alert>
+        <Alert color="gray">{t("La partie est en pause.")}</Alert>
       )}
       <Part room={room} me={me} player={player} />
     </main>
@@ -121,10 +126,11 @@ function Reacting(): ReactElement {
 }
 
 function TeamPicker({ room, player }: PartProps): ReactElement {
+  const { t } = useTranslation();
   return (
     <Stack gap={6}>
       <Text fw={600} ta="center">
-        Choisis ton équipe
+        {t("Choisis ton équipe")}
       </Text>
       <SimpleGrid cols={2} spacing="xs">
         {room.teams
@@ -143,7 +149,7 @@ function TeamPicker({ room, player }: PartProps): ReactElement {
                 aria-pressed={isMine}
                 onClick={(): void => send({ type: "team", team })}
               >
-                {teamName(team)} ({size})
+                {t(teamName(team))} ({size})
               </Button>
             );
           })}
@@ -153,13 +159,15 @@ function TeamPicker({ room, player }: PartProps): ReactElement {
 }
 
 function Waiting(props: PartProps): ReactElement {
+  const { t } = useTranslation();
   return (
     <>
       <Paper withBorder className={classes["message"] ?? ""}>
-        <Title order={1}>Tu es dedans !</Title>
+        <Title order={1}>{t("Tu es dedans !")}</Title>
         <Text c="dimmed">
-          Regarde le grand écran, ça commence quand l&apos;hôte lance la partie.
-          En attendant, envoie-lui des emojis.
+          {t(
+            "Regarde le grand écran, ça commence quand l'hôte lance la partie. En attendant, envoie-lui des emojis.",
+          )}
         </Text>
       </Paper>
       {props.room.teams.length > 0 && <TeamPicker {...props} />}
@@ -169,6 +177,7 @@ function Waiting(props: PartProps): ReactElement {
 }
 
 function DoubleButton({ me, player }: PartProps): ReactElement {
+  const { t } = useTranslation();
   return (
     <Button
       size="md"
@@ -177,23 +186,27 @@ function DoubleButton({ me, player }: PartProps): ReactElement {
       disabled={!me.hasDouble && !player.isDoubling}
       onClick={(): void => send({ type: "double" })}
     >
-      {player.isDoubling ? "Points doublés" : "Quitte ou double"}
+      {player.isDoubling ? t("Points doublés") : t("Quitte ou double")}
     </Button>
   );
 }
 
 function GetReady(props: PartProps): ReactElement {
+  const { t } = useTranslation();
   const { room, me, player } = props;
   return (
     <>
       <Paper withBorder className={classes["message"] ?? ""}>
         <Text c="dimmed" fw={600}>
           {room.round === room.rounds
-            ? "Dernière manche, points doublés"
-            : `Manche ${String(Math.max(1, room.round))} sur ${String(room.rounds)}`}
+            ? t("Dernière manche, points doublés")
+            : t("Manche {{round}} sur {{rounds}}", {
+                round: Math.max(1, room.round),
+                rounds: room.rounds,
+              })}
         </Text>
         <Title order={1}>
-          {room.question ? packName(room.question.pack) : "Prépare-toi"}
+          {room.question ? packName(t, room.question.theme) : t("Prépare-toi")}
         </Title>
         <Text>{room.question?.prompt}</Text>
       </Paper>
@@ -201,11 +214,14 @@ function GetReady(props: PartProps): ReactElement {
         <Stack gap={6}>
           <DoubleButton {...props} />
           <Text size="sm" c="dimmed" ta="center">
-            Une fois par partie : double tes points si tu trouves, sinon tu en
-            perds {DOUBLE_LOSS}.
-            {room.question?.map && " Sur une carte, il faut tomber tout près."}
+            {t(
+              "Une fois par partie : double tes points si tu trouves, sinon tu en perds {{loss}}.",
+              { loss: DOUBLE_LOSS },
+            )}
+            {room.question?.map &&
+              ` ${t("Sur une carte, il faut tomber tout près.")}`}
             {room.question?.isBuzzed &&
-              " Tu le gardes si tu n'as pas pu buzzer."}
+              ` ${t("Tu le gardes si tu n'as pas pu buzzer.")}`}
           </Text>
         </Stack>
       )}
@@ -214,6 +230,7 @@ function GetReady(props: PartProps): ReactElement {
 }
 
 function Answering(props: PartProps): ReactElement {
+  const { t } = useTranslation();
   const { room, me, player } = props;
   const { question } = room;
   if (question?.map) return <Placing {...props} map={question.map} />;
@@ -230,6 +247,7 @@ function Answering(props: PartProps): ReactElement {
           <Stage question={room.question} />
         </div>
       )}
+      {question && <Hints hints={question.hints} />}
       {!hasHand ? (
         <Buzzer {...props} />
       ) : isTyped ? (
@@ -252,7 +270,7 @@ function Answering(props: PartProps): ReactElement {
               disabled={!me.hasHint}
               onClick={(): void => send({ type: "hint" })}
             >
-              {isTyped ? "Indice" : "50/50"}
+              {isTyped ? t("Indice") : "50/50"}
             </Button>
           )}
           <DoubleButton {...props} />
@@ -260,7 +278,7 @@ function Answering(props: PartProps): ReactElement {
       )}
       {player.hasAnswered && !isTyped && !buzzer && (
         <Text ta="center" c="dimmed">
-          C&apos;est noté. On attend les autres…
+          {t("C'est noté. On attend les autres…")}
         </Text>
       )}
     </>
@@ -269,12 +287,13 @@ function Answering(props: PartProps): ReactElement {
 
 /** Ce que l'équipe a écrit, quand il n'y a pas de choix où le montrer. */
 function AllyTexts({ room, me }: PartProps): ReactElement | null {
+  const { t } = useTranslation();
   const written = me.allies.filter(({ text }) => text !== null);
   if (written.length === 0) return null;
   return (
     <Paper withBorder p="sm">
       <Text fw={600} size="sm" mb={6}>
-        Dans ton équipe
+        {t("Dans ton équipe")}
       </Text>
       <Stack gap={6}>
         {written.map(({ id, text }) => {
@@ -311,6 +330,7 @@ function Placing({
   map,
   ...props
 }: PartProps & { map: MapView }): ReactElement {
+  const { t } = useTranslation();
   const { room, me, player } = props;
   const [aimed, setAimed] = useState<Spot | null>(null);
   const spot = me.pin ?? aimed;
@@ -323,6 +343,7 @@ function Placing({
           <Stage question={room.question} />
         </div>
       )}
+      {room.question && <Hints hints={room.question.hints} />}
       <div className={classes["phoneMap"]}>
         <GameMap
           map={map}
@@ -344,7 +365,7 @@ function Placing({
       </div>
       {isDone ? (
         <Text ta="center" c="dimmed">
-          C&apos;est noté. On attend les autres…
+          {t("C'est noté. On attend les autres…")}
         </Text>
       ) : (
         <Button
@@ -354,7 +375,7 @@ function Placing({
             if (aimed) send({ type: "pin", ...aimed });
           }}
         >
-          {aimed ? "C'est ici !" : "Touche la carte pour viser"}
+          {aimed ? t("C'est ici !") : t("Touche la carte pour viser")}
         </Button>
       )}
       {!isDone && (me.hasDouble || player.isDoubling) && (
@@ -366,14 +387,17 @@ function Placing({
 
 /** Le gros bouton. Une fois qu'il est pris, on voit par qui. */
 function Buzzer({ room, player }: PartProps): ReactElement {
+  const { t } = useTranslation();
   if (player.isOut) {
     return (
       <Paper withBorder className={classes["message"] ?? ""}>
-        <Title order={1}>Éliminé</Title>
+        <Title order={1}>{t("Éliminé")}</Title>
         <Text c="dimmed">
           {player.hasAnswered
-            ? "Mauvaise réponse. Tu reviens à la prochaine manche."
-            : "Ton équipe s'est trompée. Vous revenez à la prochaine manche."}
+            ? t("Mauvaise réponse. Tu reviens à la prochaine manche.")
+            : t(
+                "Ton équipe s'est trompée. Vous revenez à la prochaine manche.",
+              )}
         </Text>
       </Paper>
     );
@@ -390,16 +414,17 @@ function Buzzer({ room, player }: PartProps): ReactElement {
         // Au clavier ou au lecteur d'écran, il n'y a pas de doigt.
         onClick={(): void => send({ type: "buzz" })}
       >
-        {holder ? `${holder.name} répond…` : "Buzz !"}
+        {holder ? t("{{name}} répond…", { name: holder.name }) : t("Buzz !")}
       </button>
       <Text size="sm" c="dimmed" ta="center">
-        Une mauvaise réponse coûte {BUZZ_LOSS} points.
+        {t("Une mauvaise réponse coûte {{loss}} points.", { loss: BUZZ_LOSS })}
       </Text>
     </>
   );
 }
 
 function Typing({ room, me, player }: PartProps): ReactElement {
+  const { t } = useTranslation();
   const [text, setText] = useState<string>("");
 
   function guess(event: SyntheticEvent): void {
@@ -412,9 +437,9 @@ function Typing({ room, me, player }: PartProps): ReactElement {
   if (me.wrote !== null) {
     return (
       <Paper withBorder className={classes["message"] ?? ""}>
-        <Title order={1}>C&apos;est noté</Title>
+        <Title order={1}>{t("C'est noté")}</Title>
         <Text>« {me.wrote} »</Text>
-        <Text c="dimmed">Verdict à la fin de la partie.</Text>
+        <Text c="dimmed">{t("Verdict à la fin de la partie.")}</Text>
       </Paper>
     );
   }
@@ -422,9 +447,9 @@ function Typing({ room, me, player }: PartProps): ReactElement {
     return (
       <Paper withBorder className={classes["message"] ?? ""}>
         <Title order={1} c="green">
-          Trouvé !
+          {t("Trouvé !")}
         </Title>
-        <Text c="dimmed">Chut, laisse chercher les autres.</Text>
+        <Text c="dimmed">{t("Chut, laisse chercher les autres.")}</Text>
       </Paper>
     );
   }
@@ -453,16 +478,16 @@ function Typing({ room, me, player }: PartProps): ReactElement {
         <Text size="sm" mih="1.5em" c={me.miss?.isClose ? "orange" : "dimmed"}>
           {me.miss
             ? me.miss.isClose
-              ? `« ${me.miss.text} » : tu chauffes !`
-              : `« ${me.miss.text} », non. Essaie encore.`
+              ? t("« {{text}} » : tu chauffes !", { text: me.miss.text })
+              : t("« {{text}} », non. Essaie encore.", { text: me.miss.text })
             : room.settings.answers === "judged"
-              ? "Un seul envoi. L'hôte corrige à la fin."
+              ? t("Un seul envoi. L'hôte corrige à la fin.")
               : room.question?.isBuzzed
-                ? "Un seul essai, mais les fautes passent."
-                : "Autant d'essais que tu veux, les fautes passent."}
+                ? t("Un seul essai, mais les fautes passent.")
+                : t("Autant d'essais que tu veux, les fautes passent.")}
         </Text>
         <Button type="submit" size="lg">
-          Envoyer
+          {t("Envoyer")}
         </Button>
       </Stack>
     </Paper>
@@ -470,35 +495,47 @@ function Typing({ room, me, player }: PartProps): ReactElement {
 }
 
 /** En équipe, c'est la place de l'équipe qui compte. */
-function rankText({ teams }: RoomView, player: PlayerView): string {
+function rankText(
+  t: TFunction,
+  { teams }: RoomView,
+  player: PlayerView,
+): string {
   const team = teams.find(({ team }) => team === player.team);
   const { rank, score } = team ?? player;
-  if (score === 0) return "Rien n'est joué";
-  if (rank === 1) return team ? "Ton équipe est en tête" : "Tu es en tête";
-  return `${team ? "Ton équipe est" : "Tu es"} ${String(rank)}e`;
+  if (score === 0) return t("Rien n'est joué");
+  if (rank === 1)
+    return team ? t("Ton équipe est en tête") : t("Tu es en tête");
+  return team
+    ? t("Ton équipe est {{rank}}e", { rank })
+    : t("Tu es {{rank}}e", { rank });
 }
 
 function outcome(
+  t: TFunction,
   { players, question, me }: RoomView,
   { wasRight, hasAnswered, delta }: PlayerView,
 ): { title: string; mood: "right" | "wrong" | undefined } {
-  if (wasRight) return { title: "Bien vu", mood: "right" };
+  if (wasRight) return { title: t("Bien vu"), mood: "right" };
   if (question?.map) {
-    if (me?.distance === null) return { title: "Pas de point", mood: "wrong" };
-    if (delta > 0) return { title: "Pas si loin", mood: undefined };
+    if (me?.distance === null)
+      return { title: t("Pas de point"), mood: "wrong" };
+    if (delta > 0) return { title: t("Pas si loin"), mood: undefined };
   }
   if (!question?.isBuzzed || hasAnswered)
-    return { title: "Raté", mood: "wrong" };
+    return { title: t("Raté"), mood: "wrong" };
   const winner = players.find((player) => player.wasRight);
   return {
-    title: winner ? `${winner.name} a été plus rapide` : "Personne n'a trouvé",
+    title: winner
+      ? t("{{name}} a été plus rapide", { name: winner.name })
+      : t("Personne n'a trouvé"),
     mood: undefined,
   };
 }
 
 function Outcome({ room, me, player }: PartProps): ReactElement {
+  const { t } = useTranslation();
   const { delta, streak } = player;
-  const { title, mood } = outcome(room, player);
+  const { title, mood } = outcome(t, room, player);
   return (
     <>
       <Paper
@@ -509,11 +546,11 @@ function Outcome({ room, me, player }: PartProps): ReactElement {
         <Text fw={600}>{title}</Text>
         <div className={classes["delta"]}>{signed(delta)}</div>
         <Text>
-          C&apos;était <strong>{room.answer?.text}</strong>
+          {t("C'était")} <strong>{room.answer?.text}</strong>
         </Text>
         <Text>
-          {rankText(room, player)}
-          {streak >= 2 && `, série de ${String(streak)}`}
+          {rankText(t, room, player)}
+          {streak >= 2 && `, ${t("série de {{streak}}", { streak })}`}
         </Text>
       </Paper>
       {room.question?.map && room.answer?.spot && (
@@ -547,6 +584,7 @@ function Outcome({ room, me, player }: PartProps): ReactElement {
 
 /** L'hôte passe les réponses en revue. */
 function Judged({ room, player }: PartProps): ReactElement {
+  const { t } = useTranslation();
   const { wrote, wasRight } = player;
   return (
     <>
@@ -556,18 +594,23 @@ function Judged({ room, player }: PartProps): ReactElement {
         data-outcome={wrote === null ? undefined : wasRight ? "right" : "wrong"}
       >
         <Text c="dimmed" fw={600}>
-          Correction {room.round} sur {room.rounds}
+          {t("Correction {{round}} sur {{rounds}}", {
+            round: room.round,
+            rounds: room.rounds,
+          })}
         </Text>
         <Title order={1}>
-          {wrote === null ? "Pas de réponse" : `« ${wrote} »`}
+          {wrote === null ? t("Pas de réponse") : `« ${wrote} »`}
         </Title>
         {wrote !== null && (
           <Text fw={600}>
-            {wasRight ? "Validé" : "Refusé"}, pour l&apos;instant
+            {wasRight
+              ? t("Validé, pour l'instant")
+              : t("Refusé, pour l'instant")}
           </Text>
         )}
         <Text>
-          C&apos;était <strong>{room.answer?.text}</strong>
+          {t("C'était")} <strong>{room.answer?.text}</strong>
         </Text>
       </Paper>
       <Reacting />
@@ -576,6 +619,7 @@ function Judged({ room, player }: PartProps): ReactElement {
 }
 
 function Ending({ player, room }: PartProps): ReactElement {
+  const { t } = useTranslation();
   const awards = room.awards.filter(({ playerId }) => playerId === player.id);
   const team = room.teams.find(({ team }) => team === player.team);
   const { rank } = team ?? player;
@@ -584,16 +628,21 @@ function Ending({ player, room }: PartProps): ReactElement {
       <Paper withBorder className={classes["message"] ?? ""}>
         <PixelAvatar seed={player.avatar} size={96} />
         <Title order={1}>
-          {rank === 1 ? "Victoire !" : `${String(rank)}e place`}
+          {rank === 1 ? t("Victoire !") : t("{{rank}}e place", { rank })}
         </Title>
         <Text>
-          {team &&
-            `${teamName(team.team)} : ${String(team.score)} points, dont `}
-          {player.score} points{team && " pour toi"}
+          {team
+            ? t("{{team}} : {{total}} points, dont {{score}} pour toi", {
+                team: t(teamName(team.team)),
+                total: team.score,
+                score: player.score,
+              })
+            : t("{{score}} points", { score: player.score })}
         </Text>
-        {awards.map(({ title, text }) => (
+        {awards.map(({ title, text, values }) => (
           <Text key={title} c="dimmed">
-            <strong>{title}</strong> : {text}
+            <strong>{t(title)}</strong> :{" "}
+            {tell(t, { text, ...(values && { values }) })}
           </Text>
         ))}
       </Paper>

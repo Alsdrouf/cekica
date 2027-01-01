@@ -15,7 +15,8 @@ import type {
 import { PERIODS } from "../src/contract.js";
 
 const SETTINGS: Settings = {
-  themes: ["cinema"],
+  themes: ["base/pictures/stars/cinema"],
+  language: "fr",
   origins: ["fr"],
   rounds: 5,
   seconds: 15,
@@ -75,6 +76,7 @@ before(async () => {
     port: 0,
     lanAddress: "192.168.1.2",
     dataDir: IN_MEMORY,
+    modsDir: "",
     adminCode: null,
   });
 });

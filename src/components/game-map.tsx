@@ -16,6 +16,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/game.module.css";
 
@@ -53,6 +54,7 @@ export function GameMap({
   marks: readonly Mark[];
   onPin?: (spot: Spot) => void;
 }): ReactElement {
+  const { t } = useTranslation();
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [view, setView] = useState<View>(WHOLE);
@@ -183,7 +185,11 @@ export function GameMap({
           }
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt={`Carte : ${name}`} draggable={false} />
+          <img
+            src={url}
+            alt={t("Carte : {{name}}", { name })}
+            draggable={false}
+          />
           {tiles &&
             width * view.scale * window.devicePixelRatio > WHOLE_WIDTH && (
               <Tiles
@@ -214,7 +220,7 @@ export function GameMap({
         <ActionIcon
           size="lg"
           variant="default"
-          aria-label="Reculer"
+          aria-label={t("Reculer")}
           disabled={view.scale <= 1}
           onClick={(): void => zoom(1 / 1.8)}
         >
@@ -223,7 +229,7 @@ export function GameMap({
         <ActionIcon
           size="lg"
           variant="default"
-          aria-label="Agrandir"
+          aria-label={t("Agrandir")}
           disabled={view.scale >= MAX_SCALE}
           onClick={(): void => zoom(1.8)}
         >

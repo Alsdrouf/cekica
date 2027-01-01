@@ -1,4 +1,4 @@
-import { PACKS, type RoomView } from "@api/contract";
+import type { RoomView } from "@api/contract";
 
 import { forgetClip, loadClip } from "@/lib/clip-loader";
 import { timeLeft, useGame } from "@/lib/game-store";
@@ -27,7 +27,7 @@ export function followGame(role: "host" | "player"): () => void {
     // Les téléphones se taisent, sauf quand on joue à distance.
     const music =
       question &&
-      PACKS[question.pack].kind === "audio" &&
+      question.theme.kind === "audio" &&
       (role === "host" || room.settings.onPhones)
         ? question.media
         : null;
@@ -38,7 +38,7 @@ export function followGame(role: "host" | "player"): () => void {
       loadMusic(music).catch((): void => undefined);
     }
     // L'extrait doit être là quand la manche commence.
-    if (question && PACKS[question.pack].kind === "video") {
+    if (question && question.theme.kind === "video") {
       if (role === "host" || room.settings.onPhones) {
         loadClip(question.media).catch((): void => undefined);
       }

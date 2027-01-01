@@ -12,7 +12,7 @@
     "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --watch",
     "predocker:prod": "npm run setup",
     "docker:prod": "docker compose up --build --detach --wait",
-    "lint": "eslint && npm --prefix backend run lint",
+    "lint": "eslint && node scripts/check-texts.mts && npm --prefix backend run lint",
     "test": "npm --prefix backend test",
     "packs": "node scripts/build-packs.mts"
   },
@@ -22,10 +22,12 @@
   "dependencies": {
     "@mantine/core": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
+    "i18next": "^27.2.17",
     "next": "16.5.3",
     "qrcode.react": "^4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-i18next": "^18.0.5",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

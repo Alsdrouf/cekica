@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/game.module.css";
 import { buzzLeft, timeLeft, useGame } from "@/lib/game-store";
@@ -15,6 +16,7 @@ export function TimeBlocks({
   /** Le temps de la manche, ou celui de qui a buzzé. */
   of?: "round" | "buzz";
 }): ReactElement {
+  const { t } = useTranslation();
   const read = of === "buzz" ? buzzLeft : timeLeft;
   const total = useGame(
     ({ room }) => (of === "buzz" ? room?.buzz?.total : room?.total) ?? 0,
@@ -34,7 +36,7 @@ export function TimeBlocks({
     <div
       className={classes["time"]}
       role="timer"
-      aria-label={`${String(seconds)} secondes`}
+      aria-label={t("{{seconds}} secondes", { seconds })}
       data-urgent={
         (phase === "question" && seconds <= URGENT_SECONDS[of]) || undefined
       }

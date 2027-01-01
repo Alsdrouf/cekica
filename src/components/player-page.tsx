@@ -22,6 +22,7 @@ import {
   type ReactElement,
   type SyntheticEvent,
 } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/game.module.css";
 import { PixelAvatar } from "@/components/pixel-avatar";
@@ -29,6 +30,7 @@ import { PlayerGame } from "@/components/player-game";
 import { TopBar } from "@/components/top-bar";
 import { followGame } from "@/lib/game-sounds";
 import { connect, savedSeat, useGame } from "@/lib/game-store";
+import { tell } from "@/lib/i18n";
 import { randomAvatar, useProfile } from "@/lib/profile";
 import { unlockOnTouch, unlockSound } from "@/lib/sound";
 
@@ -53,6 +55,7 @@ export function PlayerPage(): ReactElement {
 }
 
 function Home(): ReactElement {
+  const { t } = useTranslation();
   return (
     <Container component="main" size={960} py={{ base: "xs", sm: "lg" }}>
       <Stack gap="md">
@@ -62,10 +65,11 @@ function Home(): ReactElement {
           <Paper withBorder p={{ base: "lg", sm: "xl" }}>
             <Stack h="100%" justify="space-between" gap="lg">
               <div>
-                <Title order={2}>Tu as le grand écran ?</Title>
+                <Title order={2}>{t("Tu as le grand écran ?")}</Title>
                 <Text c="dimmed" mt="xs">
-                  Ouvre le salon sur la télé ou l&apos;ordi. Les autres
-                  rejoignent avec leur téléphone, sans rien installer.
+                  {t(
+                    "Ouvre le salon sur la télé ou l'ordi. Les autres rejoignent avec leur téléphone, sans rien installer.",
+                  )}
                 </Text>
               </div>
               <Button
@@ -77,7 +81,7 @@ function Home(): ReactElement {
                 // Un clic ici suffit pour que le salon ait du son.
                 onClick={unlockSound}
               >
-                Héberger une partie
+                {t("Héberger une partie")}
               </Button>
             </Stack>
           </Paper>
@@ -88,6 +92,7 @@ function Home(): ReactElement {
 }
 
 function JoinForm(): ReactElement {
+  const { t } = useTranslation();
   const invitation: string = useSearchParams().get("code") ?? "";
   const [code, setCode] = useState<string>(
     invitation.toUpperCase().slice(0, CODE_LENGTH),
@@ -112,10 +117,10 @@ function JoinForm(): ReactElement {
       onSubmit={join}
     >
       <Stack gap="md">
-        <Title order={1}>Rejoindre</Title>
+        <Title order={1}>{t("Rejoindre")}</Title>
         <TextInput
-          label="Code de la partie"
-          placeholder="ABCD"
+          label={t("Code de la partie")}
+          placeholder={t("ABCD")}
           size="xl"
           value={code}
           onChange={(event: ChangeEvent<HTMLInputElement>): void =>
@@ -135,8 +140,8 @@ function JoinForm(): ReactElement {
         <Group align="flex-end" wrap="nowrap">
           <UnstyledButton
             className={classes["reroll"] ?? ""}
-            aria-label="Changer de tête"
-            title="Changer de tête"
+            aria-label={t("Changer de tête")}
+            title={t("Changer de tête")}
             onClick={(): void => {
               useProfile.setState({ avatar: randomAvatar() });
             }}
@@ -144,8 +149,8 @@ function JoinForm(): ReactElement {
             <PixelAvatar seed={avatar} size={48} />
           </UnstyledButton>
           <TextInput
-            label="Ton pseudo"
-            description="Touche la bestiole pour en changer"
+            label={t("Ton pseudo")}
+            description={t("Touche la bestiole pour en changer")}
             size="md"
             value={name}
             maxLength={NAME_LENGTH}
@@ -156,9 +161,9 @@ function JoinForm(): ReactElement {
             }}
           />
         </Group>
-        {problem !== null && <Alert color="red">{problem}</Alert>}
+        {problem !== null && <Alert color="red">{tell(t, problem)}</Alert>}
         <Button type="submit" size="lg" disabled={!isReady} loading={isJoining}>
-          Entrer dans la partie
+          {t("Entrer dans la partie")}
         </Button>
       </Stack>
     </Paper>

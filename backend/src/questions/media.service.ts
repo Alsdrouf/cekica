@@ -2,12 +2,13 @@ import { randomUUID } from "node:crypto";
 
 import { Injectable } from "@nestjs/common";
 
-import { THEMES, type MapTiles, type QuestionSource } from "../contract.js";
+import { MOD_FILE, type MapTiles, type QuestionSource } from "../contract.js";
 import { LibraryService } from "../library/library.service.js";
+import { ModsService } from "../mods/mods.service.js";
 import { drawLogo } from "./logos.js";
 import { MapsService } from "./maps.service.js";
 import type { Question } from "./question.js";
-import { request } from "./request.js";
+import { request, requestKnown } from "./request.js";
 
 export type Media = { type: string; bytes: Buffer };
 /** `answer` : quand elle dépend du tirage, comme la place du vrai logo. */
@@ -29,11 +30,13 @@ const VIDEO_TIMEOUT_MS = 30_000;
 @Injectable()
 export class MediaService {
   readonly #library: LibraryService;
+  readonly #mods: ModsService;
   readonly #maps: MapsService;
   readonly #media = new Map<string, Media>();
 
-  constructor(library: LibraryService, maps: MapsService) {
+  constructor(library: LibraryService, mods: ModsService, maps: MapsService) {
     this.#library = library;
+    this.#mods = mods;
     this.#maps = maps;
   }
 
@@ -59,13 +62,13 @@ export class MediaService {
 
   async draw({
     source,
-    theme,
+    in: theme,
   }: Question): Promise<Media & { answer?: string }> {
     if (source.kind !== "logo") return this.read(source);
-    const svg = await (await request(source.url)).text();
+    const svg = await (await requestKnown(source.url, "image")).text();
     const { bytes, place } = await drawLogo(svg, source.twists);
     const media: Media = { type: "image/png", bytes };
-    const answer = place === null ? null : THEMES[theme].choices?.[place];
+    const answer = place === null ? null : theme.choices?.[place];
     return answer ? { ...media, answer } : media;
   }
 
@@ -73,16 +76,25 @@ export class MediaService {
     source: Exclude<QuestionSource, { kind: "logo" }>,
   ): Promise<Media> {
     if ("file" in source) {
+      if (source.file.startsWith(MOD_FILE)) {
+        return this.#mods.read(
+          source.file,
+          source.kind === "geo" ? "image" : source.kind,
+        );
+      }
       const file = this.#library.file(source.file);
       if (!file) throw new Error("Fichier supprimé");
       return file;
     }
     if (source.kind === "video") return readVideo(source.url);
-    const url =
-      source.kind === "audio" ? await findPreview(source.track) : source.url;
-    const response = await request(url);
+    const response =
+      source.kind === "audio"
+        ? await request(await findPreview(source.track))
+        : await requestKnown(source.url, "image");
     const type = response.headers.get("content-type") ?? "";
-    if (!type.startsWith(source.kind === "audio" ? "audio/" : "image/")) {
+    const wanted = source.kind === "audio" ? "audio/" : "image/";
+    // Un SVG peut contenir du code.
+    if (!type.startsWith(wanted) || type.startsWith("image/svg")) {
       throw new Error(`Type inattendu : ${type}`);
     }
     const bytes: Buffer = Buffer.from(await response.arrayBuffer());
@@ -98,7 +110,7 @@ export class MediaService {
 }
 
 async function readVideo(url: string): Promise<Media> {
-  const response = await request(url, {
+  const response = await requestKnown(url, "video", {
     timeout: VIDEO_TIMEOUT_MS,
     headers: { Range: `bytes=0-${String(VIDEO_BYTES - 1)}` },
   });

@@ -1,14 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { PERIODS, type RoomView, type Settings } from "../src/contract.js";
+import {
+  PERIODS,
+  type RoomView,
+  type Settings,
+  type Theme,
+} from "../src/contract.js";
 import type { MediaService } from "../src/questions/media.service.js";
 import type { Question } from "../src/questions/question.js";
 import type { QuestionsService } from "../src/questions/questions.service.js";
 import { Room, type Player } from "../src/rooms/room.js";
 
 const SETTINGS: Settings = {
-  themes: ["cinema"],
+  themes: ["film"],
+  language: "fr",
   origins: ["fr"],
   rounds: 5,
   seconds: 10,
@@ -20,12 +26,30 @@ const SETTINGS: Settings = {
   onPhones: false,
 };
 
+const FILM: Theme = {
+  id: "film",
+  parent: null,
+  root: "film",
+  path: ["Films"],
+  paths: {},
+  kind: "audio",
+  question: "C'est quel film ?",
+  color: "red",
+  isWhole: true,
+  choices: null,
+  isClosed: false,
+  isPlayable: true,
+  modName: null,
+};
+
 const QUESTION: Question = {
   id: "q",
   wrong: [],
   prompt: null,
   period: null,
-  pack: "film",
+  in: FILM,
+  hints: [],
+  words: {},
   theme: "film",
   origin: "us",
   answer: "Interstellar",
@@ -37,6 +61,7 @@ const QUESTION: Question = {
 /** Toujours la même question, dont la bonne réponse est la troisième. */
 const fakeQuestions = (deck: Question[]): QuestionsService =>
   ({
+    themes: [FILM],
     deal: () =>
       Array.from({ length: 9 }, (_, index) => ({
         ...(deck[index % deck.length] ?? QUESTION),
@@ -235,7 +260,7 @@ void describe("les modes", { concurrency: true }, () => {
     table.does("Cleo", { type: "team", team: 3 });
     assert.equal(size(0), 3);
     table.room.fromHost({ type: "start" });
-    assert.match(table.problem ?? "", /Dauphins/);
+    assert.match(table.problem ?? "", /personne/);
     table.does("Cleo", { type: "team", team: 1 });
 
     await table.start();
@@ -340,7 +365,7 @@ void describe("les modes", { concurrency: true }, () => {
   void test("sur une carte, plus on est près, plus on marque", async () => {
     const place: Question = {
       ...QUESTION,
-      pack: "carte",
+      in: { ...FILM, kind: "geo" },
       theme: "eldenring",
       answer: "Limgrave",
       source: {
@@ -380,6 +405,50 @@ void describe("les modes", { concurrency: true }, () => {
     // La carte est deux fois plus large que haute : 0,4 en hauteur compte pour 0,2.
     assert.equal(table.see("Bob").delta, 300);
     assert.equal(table.see("Cleo").delta, 50);
+    table.room.close();
+  });
+
+  void test("les indices du mod arrivent en route, et la pause les retarde", async () => {
+    const table = new Table({ seconds: 10 }, "Ana");
+    table.deck[0] = {
+      ...QUESTION,
+      hints: [
+        { at: 0, text: "Un film" },
+        { at: 5, text: "Dans l'espace" },
+        { at: 90, text: "Avec un trou noir" },
+      ],
+    };
+    await table.start();
+    const hints = (): string[] | undefined => table.view.question?.hints;
+    assert.deepEqual(hints(), ["Un film"]);
+    table.room.fromHost({ type: "pause" });
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    assert.deepEqual(hints(), ["Un film"]);
+    table.room.fromHost({ type: "pause" });
+    await table.until(({ question }) => question?.hints.length === 2);
+    assert.deepEqual(hints(), ["Un film", "Dans l'espace"]);
+    table.room.close();
+  });
+
+  void test("joue dans la langue de la partie", async () => {
+    const table = new Table({ language: "en", answers: "typed" }, "Ana");
+    table.deck[0] = {
+      ...QUESTION,
+      answer: "Les Dents de la mer",
+      aliases: ["Jaws"],
+      words: {
+        en: new Map([
+          ["Les Dents de la mer", "Jaws"],
+          ["C'est quel film ?", "Which movie is it?"],
+        ]),
+      },
+    };
+    await table.start();
+    assert.equal(table.view.question?.prompt, "Which movie is it?");
+    table.does("Ana", { type: "guess", text: "les dents de la mer" });
+    await table.until(({ phase }) => phase === "reveal");
+    assert.equal(table.view.answer?.text, "Jaws");
+    assert.equal(table.see("Ana").wasRight, true);
     table.room.close();
   });
 });

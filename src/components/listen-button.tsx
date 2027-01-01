@@ -2,6 +2,7 @@
 
 import { ActionIcon } from "@mantine/core";
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import { listen, stopListening, useListening } from "@/lib/listen";
 
@@ -14,12 +15,13 @@ export function ListenButton({
   from?: number;
   length?: number;
 }): ReactElement {
+  const { t } = useTranslation();
   const isPlaying = useListening((state) => state.url === url);
   return (
     <ActionIcon
       size={44}
       variant={isPlaying ? "filled" : "default"}
-      aria-label={isPlaying ? "Arrêter" : "Écouter"}
+      aria-label={isPlaying ? t("Arrêter") : t("Écouter")}
       onClick={(): void => {
         if (isPlaying) stopListening();
         else void listen(url, from, length);

@@ -2,8 +2,10 @@ import type {
   CatalogEntry,
   ClientMessage,
   RoomView,
+  Said,
   ServerMessage,
   Settings,
+  Theme,
 } from "@api/contract";
 import { create } from "zustand";
 
@@ -21,9 +23,10 @@ type GameState = {
   buzzEndsAt: number;
   lan: string | null;
   /** Ce que l'hôte peut choisir. */
+  themes: Theme[];
   catalog: CatalogEntry[];
   isOnline: boolean;
-  problem: string | null;
+  problem: Said | null;
   reactions: Reaction[];
 };
 
@@ -33,6 +36,7 @@ const START: GameState = {
   endsAt: 0,
   buzzEndsAt: 0,
   lan: null,
+  themes: [],
   catalog: [],
   isOnline: false,
   problem: null,
@@ -93,7 +97,7 @@ function close(): void {
 }
 
 /** Quitte pour de bon. */
-export function leave(problem: string | null = null): void {
+export function leave(problem: Said | null = null): void {
   const { role } = useGame.getState();
   if (role === "player") send({ type: "leave" });
   if (role) sessionStorage.removeItem(SEAT_STORAGE[role]);
@@ -134,10 +138,17 @@ export function connect(hello: Hello): void {
       case "hosting":
         seat = { type: "host", key: message.key };
         saveSeat(seat);
-        useGame.setState({ lan: message.lan, catalog: message.catalog });
+        useGame.setState({
+          lan: message.lan,
+          themes: message.themes,
+          catalog: message.catalog,
+        });
         break;
       case "catalog":
-        useGame.setState({ catalog: message.catalog });
+        useGame.setState({
+          themes: message.themes,
+          catalog: message.catalog,
+        });
         break;
       case "joined":
         seat = { ...seat, key: message.key };
@@ -156,8 +167,8 @@ export function connect(hello: Hello): void {
         }));
         break;
       case "problem":
-        if (message.isFinal) leave(message.text);
-        else useGame.setState({ problem: message.text });
+        if (message.isFinal) leave(message);
+        else useGame.setState({ problem: message });
         break;
     }
   };

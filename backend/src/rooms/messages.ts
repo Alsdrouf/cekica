@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   ANSWER_MODES,
   CODE_LENGTH,
+  LANGUAGES,
   NAME_LENGTH,
   ORIGINS,
   PERIODS,
@@ -12,7 +13,6 @@ import {
   ROUND_SECONDS,
   TEAM_COUNTS,
   TEAMS,
-  THEME_IDS,
   type ClientMessage,
 } from "../contract.js";
 
@@ -22,9 +22,11 @@ const unique = <T>(values: T[]): T[] => [...new Set(values)];
 
 const settings = z
   .object({
-    themes: z.array(z.enum(THEME_IDS)).min(1).transform(unique),
+    // Le salon écarte ceux qui n'existent pas.
+    themes: z.array(z.string().max(300)).min(1).max(5000).transform(unique),
     origins: z.array(z.enum(ORIGINS)).min(1).transform(unique),
     periods: z.array(z.literal(PERIODS)).min(1).transform(unique),
+    language: z.enum(LANGUAGES),
     rounds: z.literal(ROUND_COUNTS),
     seconds: z.literal(ROUND_SECONDS),
     answers: z.enum(ANSWER_MODES),
@@ -80,7 +82,7 @@ const clientMessage: z.ZodType<ClientMessage> = z.discriminatedUnion("type", [
     y: z.number().min(0).max(1),
   }),
   z.object({ type: z.literal("buzz") }),
-  z.object({ type: z.literal("choose"), choice: z.int().min(0).max(3) }),
+  z.object({ type: z.literal("choose"), choice: z.int().min(0).max(5) }),
   z.object({
     type: z.literal("guess"),
     text: z.string().trim().min(1).max(60),

@@ -4,10 +4,10 @@ import type { Question } from "./question.js";
 export function normalize(text: string): string {
   return text
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/&/g, " et ")
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
     .replace(/^(?:les?|la|l|the|un|une) (?=.)/, "");
 }
@@ -35,11 +35,16 @@ const digits = (text: string): string => text.replace(/\D/g, "");
 const typosAllowed = (length: number): number =>
   length <= 4 ? 0 : length <= 7 ? 1 : 2;
 
-export function acceptedAnswers({ pack, answer, aliases }: Question): string[] {
+export function acceptedAnswers({
+  in: theme,
+  answer,
+  aliases,
+}: Question): string[] {
   const accepted: string[] = [answer, ...aliases].map(normalize);
+  const isPerson = theme.kind === "image" && !theme.isWhole;
   // Le nom de famille suffit pour une personne.
   const lastName = normalize(answer).split(" ").at(-1);
-  if (pack === "stars" && lastName && lastName.length >= 4) {
+  if (isPerson && lastName && lastName.length >= 4) {
     accepted.push(lastName);
   }
   return accepted;

@@ -3,7 +3,8 @@
  * un passage d'épisode. Une ligne par extrait : réponse | variantes | début en secondes |
  * adresse. Ceux où le titre s'affiche ont été retirés.
  */
-import type { Origin, ThemeId } from "../backend/src/contract.ts";
+import type { Origin } from "../backend/src/contract.ts";
+import type { ThemeId } from "./themes.mts";
 
 export const VIDEOS = "https://video-ssl.itunes.apple.com/";
 

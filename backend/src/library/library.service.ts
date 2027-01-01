@@ -33,6 +33,7 @@ export class LibraryService implements OnModuleDestroy {
         created_at INTEGER NOT NULL
       ) STRICT;
       CREATE TABLE IF NOT EXISTS hidden (id TEXT PRIMARY KEY) STRICT;
+      CREATE TABLE IF NOT EXISTS disabled_mods (id TEXT PRIMARY KEY) STRICT;
       CREATE TABLE IF NOT EXISTS sessions (
         hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL
       ) STRICT;
@@ -101,6 +102,28 @@ export class LibraryService implements OnModuleDestroy {
         isHidden
           ? "INSERT OR IGNORE INTO hidden (id) VALUES (?)"
           : "DELETE FROM hidden WHERE id = ?",
+      )
+      .run(id);
+  }
+
+  // --- Mods
+
+  /** Ceux que l'admin a coupés. Un nouveau mod est donc allumé. */
+  disabledMods(): Set<string> {
+    return new Set(
+      this.#db
+        .prepare("SELECT id FROM disabled_mods")
+        .all()
+        .map(({ id }) => String(id)),
+    );
+  }
+
+  enableMod(id: string, isEnabled: boolean): void {
+    this.#db
+      .prepare(
+        isEnabled
+          ? "DELETE FROM disabled_mods WHERE id = ?"
+          : "INSERT OR IGNORE INTO disabled_mods (id) VALUES (?)",
       )
       .run(id);
   }

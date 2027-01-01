@@ -11,6 +11,7 @@ import {
   TextInput,
 } from "@mantine/core";
 import { useRef, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/admin.module.css";
 import { ClipCutter } from "@/components/clip-cutter";
@@ -35,6 +36,7 @@ export function SoundPicker({
   source: QuestionSource | null;
   onPick: (source: QuestionSource | null, names?: string[]) => void;
 }): ReactElement {
+  const { t } = useTranslation();
   const [found, setFound] = useState<TrackSearch | null>(null);
   const [busy, setBusy] = useState<"search" | "file" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -90,7 +92,7 @@ export function SoundPicker({
           <ListenButton url={previewUrl(source)} />
           <div className={classes["words"]}>
             <Text fw={600} truncate>
-              {source.title || "Ton extrait"}
+              {source.title || t("Ton extrait")}
             </Text>
             <Text size="sm" c="dimmed" truncate>
               {source.artist}
@@ -103,14 +105,14 @@ export function SoundPicker({
               onPick(null, []);
             }}
           >
-            Changer
+            {t("Changer")}
           </Button>
         </Group>
         {"file" in source && (
           <Group grow>
             <TextInput
-              label="Titre du morceau"
-              description="Montré avec la réponse"
+              label={t("Titre du morceau")}
+              description={t("Montré avec la réponse")}
               value={source.title}
               maxLength={200}
               onChange={(event): void =>
@@ -118,8 +120,8 @@ export function SoundPicker({
               }
             />
             <TextInput
-              label="Interprète"
-              description="Facultatif"
+              label={t("Interprète")}
+              description={t("Facultatif")}
               value={source.artist}
               maxLength={200}
               onChange={(event): void =>
@@ -144,20 +146,20 @@ export function SoundPicker({
   return (
     <Stack gap="sm">
       <SearchField
-        label="Chercher une musique, ou coller un lien YouTube"
-        placeholder="Titre, artiste ou lien"
+        label={t("Chercher une musique, ou coller un lien YouTube")}
+        placeholder={t("Titre, artiste ou lien")}
         isBusy={busy === "search"}
         onSearch={(text): void => void search(text)}
       />
       {problem !== null && <Alert color="red">{problem}</Alert>}
       {found?.video && (
         <Text size="sm">
-          La vidéo : <b>{found.video.title}</b> ({found.video.author})
+          {t("La vidéo :")} <b>{found.video.title}</b> ({found.video.author})
         </Text>
       )}
       {found?.tracks.length === 0 && (
         <Text c="dimmed">
-          Deezer n&apos;a pas ce morceau. Si tu as le fichier, envoie-le.
+          {t("Deezer n'a pas ce morceau. Si tu as le fichier, envoie-le.")}
         </Text>
       )}
       {found && found.tracks.length > 0 && (
@@ -178,12 +180,15 @@ export function SoundPicker({
                 <Button
                   size="compact-md"
                   variant="light"
-                  aria-label={`Prendre ${title} de ${artist}`}
+                  aria-label={t("Prendre {{title}} de {{artist}}", {
+                    title,
+                    artist,
+                  })}
                   onClick={(): void =>
                     onPick(next, namesIn(title, artist, album))
                   }
                 >
-                  Prendre
+                  {t("Prendre")}
                 </Button>
               </Group>
             );
@@ -191,7 +196,7 @@ export function SoundPicker({
         </div>
       )}
       <Group gap="sm">
-        <Text c="dimmed">ou</Text>
+        <Text c="dimmed">{t("ou")}</Text>
         <FileButton
           resetRef={reset}
           accept="audio/*,video/mp4,.mp3,.m4a,.ogg,.wav,.flac"
@@ -199,7 +204,7 @@ export function SoundPicker({
         >
           {(props) => (
             <Button {...props} variant="default" loading={busy === "file"}>
-              Envoyer mon fichier son
+              {t("Envoyer mon fichier son")}
             </Button>
           )}
         </FileButton>

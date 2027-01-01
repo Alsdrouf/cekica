@@ -10,3 +10,4 @@ backend/src/*
 docker-compose*.yml
 Dockerfile
 scripts
+mods

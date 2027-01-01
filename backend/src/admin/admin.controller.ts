@@ -21,13 +21,17 @@ import {
 import type { Request } from "express";
 
 import {
-  MAP_IDS,
+  sourceKindOf,
+  type AdminChoices,
   type AdminQuestion,
+  type ModView,
   type PhotoResult,
   type QuestionDraft,
   type TrackSearch,
 } from "../contract.js";
 import { LibraryService } from "../library/library.service.js";
+import { readType } from "../mods/files.js";
+import { ModsService } from "../mods/mods.service.js";
 import type { Question } from "../questions/question.js";
 import { MediaService } from "../questions/media.service.js";
 import { QuestionsService } from "../questions/questions.service.js";
@@ -35,6 +39,7 @@ import { AdminGuard, SameSiteGuard } from "./admin.guard.js";
 import {
   draftSchema,
   hideSchema,
+  modSchema,
   parse,
   previewSchema,
   searchSchema,
@@ -43,6 +48,16 @@ import { searchPhotos, searchTracks } from "./search.js";
 
 /** Une vidéo d'une trentaine de secondes. */
 const MAX_BYTES = 60_000_000;
+/**
+ * La page réduit les photos en JPEG et coupe les sons en WAV avant de les envoyer. Les
+ * vidéos arrivent telles quelles.
+ */
+const UPLOADS: readonly string[] = [
+  "image/jpeg",
+  "audio/wav",
+  "video/mp4",
+  "video/webm",
+];
 
 @Controller("admin")
 @UseGuards(SameSiteGuard, AdminGuard)
@@ -50,15 +65,44 @@ export class AdminController {
   readonly #library: LibraryService;
   readonly #questions: QuestionsService;
   readonly #media: MediaService;
+  readonly #mods: ModsService;
 
   constructor(
     library: LibraryService,
     questions: QuestionsService,
     media: MediaService,
+    mods: ModsService,
   ) {
     this.#library = library;
     this.#questions = questions;
     this.#media = media;
+    this.#mods = mods;
+  }
+
+  @Get("choices")
+  choices(): AdminChoices {
+    return { themes: this.#mods.themes, maps: this.#mods.mapChoices };
+  }
+
+  @Get("mods")
+  mods(): ModView[] {
+    return this.#mods.list();
+  }
+
+  /** Relit le dossier, pour un mod qu'on vient d'y mettre. */
+  @Post("mods")
+  @HttpCode(200)
+  async reloadMods(): Promise<ModView[]> {
+    await this.#mods.load();
+    return this.#mods.list();
+  }
+
+  @Put("mods/:id")
+  @HttpCode(204)
+  enableMod(@Param("id") id: string, @Body() body: unknown): void {
+    if (!this.#mods.enable(id, parse(modSchema, body).isEnabled)) {
+      throw new NotFoundException("Ce mod n'existe plus.");
+    }
   }
 
   @Get("questions")
@@ -114,7 +158,7 @@ export class AdminController {
     }
     const bytes: Buffer = Buffer.concat(parts);
     const type = readType(bytes);
-    if (type === null) {
+    if (type === null || !UPLOADS.includes(type)) {
       throw new BadRequestException(
         "Ce n'est ni une photo, ni un son, ni une vidéo MP4 ou WebM.",
       );
@@ -177,29 +221,29 @@ export class AdminController {
 
   #readDraft(body: unknown): QuestionDraft {
     const draft = parse(draftSchema, body);
-    const { source } = draft;
+    const { source, answer } = draft;
+    const theme = this.#mods.themes.find(({ id }) => id === draft.theme);
+    if (
+      !theme?.isPlayable ||
+      theme.isClosed ||
+      sourceKindOf(theme.kind) !== source.kind
+    ) {
+      throw new BadRequestException(
+        "Ce thème n'accepte pas ce genre de fichier.",
+      );
+    }
+    if (theme.choices && !theme.choices.includes(answer)) {
+      throw new BadRequestException(
+        "Cette réponse n'est pas possible dans ce thème.",
+      );
+    }
     const kind = source.kind === "geo" ? "image" : source.kind;
     if ("file" in source) this.#checkFile(source.file, kind);
-    if (source.kind === "geo" && !MAP_IDS.some((id) => id === source.map)) {
+    if (source.kind === "geo" && !this.#mods.map(source.map)) {
       this.#checkFile(source.map, "image");
     }
     return draft;
   }
-}
-
-/**
- * La page réduit les photos en JPEG et coupe les sons en WAV avant de les envoyer. Les
- * vidéos arrivent telles quelles. On n'accepte rien d'autre, et on regarde le contenu
- * plutôt que ce que l'envoi annonce.
- */
-function readType(bytes: Buffer): string | null {
-  if (bytes.subarray(0, 3).toString("hex") === "ffd8ff") return "image/jpeg";
-  if (bytes.toString("latin1", 4, 8) === "ftyp") return "video/mp4";
-  if (bytes.subarray(0, 4).toString("hex") === "1a45dfa3") return "video/webm";
-  const isWave =
-    bytes.toString("latin1", 0, 4) === "RIFF" &&
-    bytes.toString("latin1", 8, 12) === "WAVE";
-  return isWave ? "audio/wav" : null;
 }
 
 async function orUnreachable<T>(name: string, asked: Promise<T>): Promise<T> {

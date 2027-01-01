@@ -2,10 +2,8 @@
 
 import {
   ANSWER_LENGTH,
-  MAP_IDS,
-  MAP_LABELS,
   type GeoPlace,
-  type MapId,
+  type MapChoice,
   type QuestionSource,
 } from "@api/contract";
 import {
@@ -19,6 +17,7 @@ import {
   TextInput,
 } from "@mantine/core";
 import { useRef, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import classes from "@/components/admin.module.css";
 import { GameMap, Pin } from "@/components/game-map";
@@ -29,11 +28,6 @@ import { shrinkPhoto } from "@/lib/shrink";
 type Photo = Extract<QuestionSource, { kind: "image" }>;
 type Place = Omit<GeoPlace, "x" | "y"> & { x: number | null; y: number | null };
 const MAP_SIDE = 2400;
-
-const isKnown = (map: string): map is MapId =>
-  (MAP_IDS as readonly string[]).includes(map);
-const mapUrl = (map: string): string =>
-  isKnown(map) ? `/api/maps/${map}` : fileUrl(map);
 
 /** La hauteur d'une image divisée par sa largeur. */
 async function readRatio(url: string): Promise<number> {
@@ -48,11 +42,18 @@ async function readRatio(url: string): Promise<number> {
 /** Une vue du jeu, une carte, et l'endroit exact dessus. */
 export function PlacePicker({
   source,
+  maps,
   onPick,
 }: {
   source: QuestionSource | null;
+  /** Celles des mods. */
+  maps: MapChoice[];
   onPick: (source: QuestionSource | null, names?: string[]) => void;
 }): ReactElement {
+  const { t } = useTranslation();
+  const isKnown = (map: string): boolean => maps.some(({ id }) => id === map);
+  const mapUrl = (map: string): string =>
+    isKnown(map) ? `/api/maps/${map}` : fileUrl(map);
   const [photo, setPhoto] = useState<Photo | null>(() => {
     if (source?.kind !== "geo") return null;
     return "file" in source
@@ -117,22 +118,21 @@ export function PlacePicker({
       />
       <Group align="flex-end">
         <Select
-          label="La carte"
+          label={t("La carte")}
           size="md"
           flex={1}
-          placeholder={isBusy ? "Elle se charge…" : "Choisis un jeu"}
+          placeholder={isBusy ? t("Elle se charge…") : t("Choisis un jeu")}
           disabled={isBusy}
           data={[
-            ...MAP_IDS.map((value) => ({ value, label: MAP_LABELS[value] })),
+            ...maps.map(({ id, name }) => ({ value: id, label: name })),
             ...(place && !isKnown(place.map)
-              ? [{ value: place.map, label: "Ma carte" }]
+              ? [{ value: place.map, label: t("Ma carte") }]
               : []),
           ]}
           value={place?.map ?? null}
           onChange={(next): void => {
-            if (next && isKnown(next)) {
-              void open(() => Promise.resolve([next, MAP_LABELS[next]]));
-            }
+            const map = maps.find(({ id }) => id === next);
+            if (map) void open(() => Promise.resolve([map.id, map.name]));
           }}
         />
         <FileButton
@@ -148,7 +148,7 @@ export function PlacePicker({
         >
           {(props) => (
             <Button {...props} size="md" variant="default" loading={isBusy}>
-              Envoyer ma carte
+              {t("Envoyer ma carte")}
             </Button>
           )}
         </FileButton>
@@ -156,8 +156,8 @@ export function PlacePicker({
       {problem !== null && <Alert color="red">{problem}</Alert>}
       {place && !isKnown(place.map) && (
         <TextInput
-          label="Le nom du jeu"
-          description="Les joueurs le voient au-dessus de la photo"
+          label={t("Le nom du jeu")}
+          description={t("Les joueurs le voient au-dessus de la photo")}
           size="md"
           value={place.mapName}
           maxLength={ANSWER_LENGTH}
@@ -169,7 +169,7 @@ export function PlacePicker({
       {place && (
         <Stack gap={6}>
           <Text fw={600} size="sm">
-            Touche l&apos;endroit de la photo
+            {t("Touche l'endroit de la photo")}
           </Text>
           <div className={classes["aim"]}>
             <GameMap

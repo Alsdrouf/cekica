@@ -5,10 +5,8 @@ import {
   NEAR,
   ORIGINS,
   PERIODS,
-  questionOf,
+  pathOf,
   TEAMS,
-  THEME_IDS,
-  THEMES,
   type AllyView,
   type AnswerView,
   type Award,
@@ -21,13 +19,15 @@ import {
   type PlayerView,
   type QuestionSource,
   type RoomView,
+  type Said,
   type ServerMessage,
   type Settings,
   type Spot,
   type TeamView,
+  type ThemeLook,
 } from "../contract.js";
 import type { MediaService } from "../questions/media.service.js";
-import type { Question } from "../questions/question.js";
+import { translate, type Question } from "../questions/question.js";
 import {
   shuffle,
   type QuestionsService,
@@ -222,9 +222,10 @@ export class Room {
   #players: Player[] = [];
   #phase: Phase = "lobby";
   #settings: Settings = {
-    themes: [...THEME_IDS],
+    themes: [],
     origins: [...ORIGINS],
     periods: [...PERIODS],
+    language: "fr",
     rounds: 10,
     seconds: 20,
     answers: "choices",
@@ -233,6 +234,8 @@ export class Room {
     teams: 0,
     onPhones: false,
   };
+  /** Ceux qui existaient la dernière fois, pour reconnaître les nouveaux. */
+  #known: ReadonlySet<string> = new Set();
   #round = 0;
   #current: Round | null = null;
   #deck: Question[] = [];
@@ -248,6 +251,27 @@ export class Room {
     this.code = code;
     this.#questions = questions;
     this.#media = media;
+    this.#syncThemes();
+  }
+
+  /** Un mod vient d'être allumé, coupé ou ajouté. */
+  updateThemes(): void {
+    this.#syncThemes();
+    this.#update();
+  }
+
+  /** Oublie les thèmes partis, et coche les nouveaux. */
+  #syncThemes(): void {
+    const all = this.#questions.themes
+      .filter(({ isPlayable }) => isPlayable)
+      .map(({ id }) => id);
+    const chosen = new Set(this.#settings.themes);
+    const themes = all.filter((id) => chosen.has(id) || !this.#known.has(id));
+    this.#known = new Set(all);
+    this.#settings = {
+      ...this.#settings,
+      themes: themes.length > 0 ? themes : all,
+    };
   }
 
   // --- Connexions
@@ -335,7 +359,11 @@ export class Room {
     switch (message.type) {
       case "settings":
         if (this.#phase !== "lobby") break;
-        this.#settings = message.settings;
+        this.#settings = {
+          ...message.settings,
+          themes: message.settings.themes.filter((id) => this.#known.has(id)),
+        };
+        if (this.#settings.themes.length === 0) this.#syncThemes();
         this.#fillTeams();
         break;
       case "start":
@@ -421,8 +449,13 @@ export class Room {
     this.#clock.stop();
   }
 
-  #refuseStart(text: string): void {
-    this.#host?.send({ type: "problem", text, isFinal: false });
+  #refuseStart(text: string, values?: Said["values"]): void {
+    this.#host?.send({
+      type: "problem",
+      text,
+      isFinal: false,
+      ...(values && { values }),
+    });
   }
 
   #start(): void {
@@ -431,7 +464,9 @@ export class Room {
       (_, team) => !this.#players.some((player) => player.team === team),
     );
     if (empty) {
-      this.#refuseStart(`Il n'y a personne chez les ${empty.name}.`);
+      this.#refuseStart("Il n'y a personne chez les {{team}}.", {
+        team: empty.name,
+      });
       return;
     }
     const deck: Question[] = this.#questions.deal(this.#settings, this.#seen);
@@ -460,14 +495,14 @@ export class Room {
       const { seconds, answers, buzzer } = this.#settings;
       const isMap = question.source.kind === "geo";
       const hasChoices =
-        !isMap && (answers === "choices" || THEMES[question.theme].choices);
+        !isMap && (answers === "choices" || question.in.choices);
       return {
         question,
         number: 0,
         seconds: isMap ? Math.max(MAP_SECONDS, seconds) : seconds,
         media: loaded.media,
         tiles: loaded.tiles,
-        answer: loaded.answer ?? question.answer,
+        answer: this.#say(question, loaded.answer ?? question.answer),
         choices: hasChoices
           ? this.#questions.choices(question, this.#settings)
           : null,
@@ -524,6 +559,10 @@ export class Room {
     for (const player of this.#players) Object.assign(player, freshTurn());
     this.#show("intro", INTRO_MS, (): void => {
       this.#show("question", next.seconds * 1000, (): void => this.#endRound());
+      this.#clock.notify(
+        next.question.hints.map(({ at }) => at),
+        (): void => this.#update(),
+      );
       this.#endWhenAllAnswered();
     });
   }
@@ -723,7 +762,7 @@ export class Room {
   #choose(player: Player, choice: number): void {
     if (!this.#current) return;
     const { answer, choices, out } = this.#current;
-    if (!choices || !this.#canAnswer(player)) return;
+    if (choices?.[choice] === undefined || !this.#canAnswer(player)) return;
     if (player.removed.includes(choice) || out.includes(choice)) return;
     player.choice = choice;
     const isRight = choices[choice] === answer;
@@ -868,6 +907,21 @@ export class Room {
     }
   }
 
+  /** Dans la langue de la partie. */
+  #say(question: Question, text: string): string {
+    return translate(question.words, this.#settings.language, text);
+  }
+
+  #hints(question: Question): string[] {
+    if (this.#phase !== "question") return [];
+    const { left, total } = this.#clock;
+    // Le minuteur sonne parfois un peu en avance.
+    const elapsed = (1 - left / total) * 100 + 0.5;
+    return question.hints
+      .filter(({ at }) => at <= elapsed)
+      .map(({ text }) => this.#say(question, text));
+  }
+
   #view(): Omit<RoomView, "me"> {
     const isOver: boolean =
       this.#phase === "reveal" ||
@@ -886,10 +940,12 @@ export class Room {
       teams: this.#teamViews(isOver),
       buzz: this.#buzzView(),
       question: this.#current && {
-        pack: this.#current.question.pack,
-        prompt:
-          this.#current.question.prompt ??
-          questionOf(this.#current.question.theme),
+        theme: this.#look(this.#current.question),
+        prompt: this.#say(
+          this.#current.question,
+          this.#current.question.prompt ?? this.#current.question.in.question,
+        ),
+        hints: this.#hints(this.#current.question),
         media: `/api/media/${this.#current.media}`,
         start:
           this.#current.question.source.kind === "video"
@@ -907,6 +963,13 @@ export class Room {
       answer: isOver ? this.#answerView() : null,
       awards: this.#phase === "podium" ? this.#awards() : [],
     };
+  }
+
+  /** Le thème du haut seulement : « Foot » donnerait déjà un indice. */
+  #look({ in: theme }: Question): ThemeLook {
+    const { kind, color, isWhole } = theme;
+    const [label = ""] = pathOf(theme, this.#settings.language);
+    return { kind, color, isWhole, label };
   }
 
   #playerViews(isOver: boolean): PlayerView[] {
@@ -973,7 +1036,9 @@ export class Room {
     const { map, mapName, ratio } = source;
     return {
       url: `/api/maps/${map}`,
-      name: mapName,
+      name: this.#current
+        ? this.#say(this.#current.question, mapName)
+        : mapName,
       ratio,
       tiles: this.#current?.tiles ?? null,
     };
@@ -983,9 +1048,10 @@ export class Room {
     if (!this.#current) return null;
     const { question, answer, choices } = this.#current;
     const { source } = question;
+    const detail = detailOf(source);
     return {
       text: answer,
-      detail: detailOf(source),
+      detail: detail && this.#say(question, detail),
       choice: choices ? choices.indexOf(answer) : null,
       picks: (choices ?? []).map(
         (_, index) =>
@@ -1032,12 +1098,11 @@ export class Room {
       .filter(({ rightCount }) => rightCount >= 2)
       .toSorted((a, b) => average(a) - average(b))[0];
     if (fastest) {
-      const seconds: string = (average(fastest) / 1000)
-        .toFixed(1)
-        .replace(".", ",");
+      const seconds: string = (average(fastest) / 1000).toFixed(1);
       awards.push({
         title: "Plus rapide que Google",
-        text: `${seconds} s par bonne réponse`,
+        text: "{{seconds}} s par bonne réponse",
+        values: { seconds },
         playerId: fastest.id,
       });
     }
@@ -1047,7 +1112,8 @@ export class Room {
     if (hottest && hottest.bestStreak >= 2) {
       awards.push({
         title: "En feu",
-        text: `${String(hottest.bestStreak)} bonnes réponses de suite`,
+        text: "{{streak}} bonnes réponses de suite",
+        values: { streak: hottest.bestStreak },
         playerId: hottest.id,
       });
     }
@@ -1063,7 +1129,8 @@ export class Room {
     ) {
       awards.push({
         title: "Venu pour les chips",
-        text: `${String(lost.rightCount)} sur ${String(this.#settings.rounds)}`,
+        text: "{{count}} sur {{total}}",
+        values: { count: lost.rightCount, total: this.#settings.rounds },
         playerId: lost.id,
       });
     }

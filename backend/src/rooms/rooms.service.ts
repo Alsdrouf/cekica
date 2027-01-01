@@ -26,6 +26,9 @@ export class RoomsService implements OnModuleDestroy {
   constructor(questions: QuestionsService, media: MediaService) {
     this.#questions = questions;
     this.#media = media;
+    questions.onChange((): void => {
+      for (const room of this.#rooms.values()) room.updateThemes();
+    });
   }
 
   find(code: string): Room | undefined {

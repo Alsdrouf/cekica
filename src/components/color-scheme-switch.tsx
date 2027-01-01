@@ -7,6 +7,7 @@ import {
 } from "@mantine/core";
 import { useMounted, useReducedMotion } from "@mantine/hooks";
 import { useId, type ChangeEvent, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { flushSync } from "react-dom";
 
 import classes from "./color-scheme-switch.module.css";
@@ -52,6 +53,7 @@ function SunMoonIcon(): ReactElement {
  * is drawn.
  */
 export function ColorSchemeSwitch(): ReactElement {
+  const { t } = useTranslation();
   // Mantine otherwise turns every animation off while the mode changes.
   const { setColorScheme } = useMantineColorScheme({ keepTransitions: true });
   const mounted: boolean = useMounted();
@@ -77,7 +79,7 @@ export function ColorSchemeSwitch(): ReactElement {
   return (
     <Switch
       size="md"
-      label="Mode sombre"
+      label={t("Mode sombre")}
       checked={isDark}
       onChange={(event: ChangeEvent<HTMLInputElement>): void =>
         change(event.currentTarget.checked ? "dark" : "light")
