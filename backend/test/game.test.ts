@@ -26,6 +26,7 @@ const SETTINGS: Settings = {
   years: ALL_YEARS,
   pixels: 1,
   geo: "spot",
+  places: "spot",
   onPhones: false,
 };
 

@@ -24,6 +24,7 @@ const SETTINGS: Settings = {
   years: ALL_YEARS,
   pixels: 1,
   geo: "spot",
+  places: "spot",
   onPhones: false,
 };
 
@@ -380,22 +381,22 @@ void describe("les modes", { concurrency: true }, () => {
         games: ["Elden Ring", "ER"],
       },
     };
-    const table = new Table({ geo: "game" }, "Ana", "Bob");
+    const table = new Table({ geo: "name-spot" }, "Ana", "Bob");
     table.deck.splice(0, 1, place);
     await table.start();
     const me = (name: string): RoomView["me"] =>
       table.phones.get(name)?.me ?? null;
     const guess = (text: string) => ({ type: "guess", text }) as const;
-    assert.equal(table.view.question?.step, "game");
+    assert.equal(table.view.question?.step, "name");
     // Rien ne doit trahir le jeu.
     assert.ok(!JSON.stringify(table.phones.get("Ana")).includes("Elden"));
     table.does("Ana", { type: "pin", x: 0.5, y: 0.5 }, guess("elden rign"));
-    assert.equal(me("Ana")?.foundGame, true);
+    assert.equal(me("Ana")?.foundName, true);
     assert.equal(me("Ana")?.pin, null);
     table.does("Bob", guess("Skyrim"), guess("Zelda"));
     assert.equal(me("Bob")?.tries, 1);
     table.does("Bob", guess("Doom"), guess("Elden Ring"));
-    assert.equal(me("Bob")?.foundGame, false);
+    assert.equal(me("Bob")?.foundName, false);
     await table.until(({ question }) => question?.step === "spot");
     assert.equal(table.view.question.map?.name, "Elden Ring");
     assert.equal(me("Ana")?.tries, 3);
@@ -415,6 +416,51 @@ void describe("les modes", { concurrency: true }, () => {
     await table.until(({ phase }) => phase === "reveal");
     assert.equal(table.see("Ana").delta, 1000);
     assert.equal(table.see("Bob").delta, 300);
+    table.room.close();
+  });
+
+  void test("fait poser le point d'un vrai lieu, puis le nommer", async () => {
+    const place: Question = {
+      ...QUESTION,
+      in: { ...FILM, kind: "geo" },
+      theme: "francemonument",
+      answer: "Château de Chambord, Loir-et-Cher",
+      source: {
+        kind: "geo",
+        url: "",
+        map: "france",
+        mapName: "La France",
+        ratio: 1,
+        x: 0.5,
+        y: 0.5,
+      },
+    };
+    const table = new Table({ places: "spot-name" }, "Ana", "Bob");
+    table.deck.splice(0, 1, place);
+    await table.start();
+    const me = (name: string): RoomView["me"] =>
+      table.phones.get(name)?.me ?? null;
+    assert.equal(table.view.question?.step, "spot");
+    assert.ok(table.view.question.map);
+    assert.equal(table.view.question.named, null);
+    table.does("Ana", { type: "guess", text: "Chambord" });
+    table.does("Ana", { type: "pin", x: 0.5, y: 0.5 }, { type: "keep" });
+    table.does("Bob", { type: "pin", x: 0, y: 0 }, { type: "keep" });
+    await table.until(({ question }) => question?.step === "name");
+    // Une fois gardé, le point ne bouge plus.
+    table.does("Bob", { type: "pin", x: 0.5, y: 0.5 });
+    assert.equal(table.view.question.map, null);
+    assert.equal(me("Ana")?.foundName, null);
+    table.does("Ana", { type: "guess", text: "Versailles" });
+    table.does("Ana", { type: "guess", text: "chambord" });
+    table.does("Bob", { type: "guess", text: "Château de Chambord" });
+    await table.until(({ phase }) => phase === "reveal");
+    assert.ok(table.view.question.map);
+    assert.equal(table.see("Ana").wasRight, true);
+    assert.equal(table.see("Ana").delta, 900);
+    assert.equal(table.see("Bob").wasRight, false);
+    assert.ok(table.see("Bob").delta >= 500);
+    assert.deepEqual(table.see("Bob").pin, { x: 0, y: 0 });
     table.room.close();
   });
 

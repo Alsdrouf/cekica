@@ -381,16 +381,19 @@ function modeText(t: TFunction, { buzzer, teams, answers }: Settings): string {
   return parts.join(" ");
 }
 
-/** Un nom, puis la part de la partie qu'il prendra. */
+/** Un nom, son nombre de questions, puis la part de la partie qu'il prendra. */
 const Shared = ({
   label,
+  count,
   share,
 }: {
   label: string;
+  count: string;
   share: string | undefined;
 }): ReactElement => (
   <>
     {label}
+    <span className={classes["count"]}>{count}</span>
     {share !== undefined && <span className={classes["share"]}>{share}</span>}
   </>
 );
@@ -421,6 +424,16 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
   );
   const oldest = Math.min(...dated);
   const newest = Math.max(...dated);
+
+  /** S'il y a des lieux de jeux, ou de vrais lieux, au programme. */
+  const hasPlaces = (inGame: boolean): boolean =>
+    allThemes.some(
+      ({ id, kind, isPlayable, isGame = false }) =>
+        kind === "geo" &&
+        isPlayable &&
+        isGame === inGame &&
+        themes.includes(id),
+    );
 
   // Il faut toujours au moins un thème, une origine.
   function changeThemes(next: string[]): void {
@@ -474,6 +487,16 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
   const countIn = (theme: string): number =>
     countQuestions(catalog, { themes: [theme], origins, years });
 
+  /** Ce qu'il faut pour `Shared`, même décoché, comme sur les étiquettes. */
+  const sizeOf = (
+    group: readonly string[],
+  ): { count: string; share: string | undefined } => ({
+    count: new Intl.NumberFormat(language).format(
+      countQuestions(catalog, { themes: [...group], origins, years }),
+    ),
+    share: shareText(group),
+  });
+
   /** Tout le groupe d'un coup, ou plus rien. */
   function toggle(group: readonly string[]): void {
     const others = themes.filter((theme) => !group.includes(theme));
@@ -498,7 +521,7 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
     return (
       <div key={id} className={classes["themes"]}>
         <Checkbox
-          label={<Shared label={name} share={shareText(inside(theme))} />}
+          label={<Shared label={name} {...sizeOf(inside(theme))} />}
           color={color}
           checked={isOn(inside(theme))}
           onChange={(): void => toggle(inside(theme))}
@@ -560,7 +583,7 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
           <section key={id} aria-label={name}>
             <Switch
               size="lg"
-              label={<Shared label={name} share={shareText(group)} />}
+              label={<Shared label={name} {...sizeOf(group)} />}
               checked={isOn(group)}
               classNames={{ label: classes["modName"] ?? "" }}
               onChange={(): void => toggle(group)}
@@ -578,9 +601,7 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
                     >
                       <Switch
                         size="md"
-                        label={
-                          <Shared label={t(label)} share={shareText(group)} />
-                        }
+                        label={<Shared label={t(label)} {...sizeOf(group)} />}
                         description={t(description)}
                         checked={isOpen}
                         classNames={{ label: classes["categoryName"] ?? "" }}
@@ -756,17 +777,28 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
             }
           />
         )}
-        {allThemes.some(
-          ({ id, kind }) => kind === "geo" && themes.includes(id),
-        ) && (
+        {hasPlaces(true) && (
           <Choice
-            label={t("Géoguesser")}
+            label={t("Cartes de jeux")}
             value={settings.geo}
             data={[
-              { value: "game", label: t("Le jeu, puis l'endroit") },
+              { value: "name-spot", label: t("Le jeu, puis l'endroit") },
+              { value: "spot-name", label: t("L'endroit, puis le jeu") },
               { value: "spot", label: t("Juste l'endroit") },
             ]}
             onChange={(geo): void => changeSettings({ geo })}
+          />
+        )}
+        {hasPlaces(false) && (
+          <Choice
+            label={t("Vrais lieux")}
+            value={settings.places}
+            data={[
+              { value: "spot", label: t("Juste l'endroit") },
+              { value: "name-spot", label: t("Le nom, puis l'endroit") },
+              { value: "spot-name", label: t("L'endroit, puis le nom") },
+            ]}
+            onChange={(places): void => changeSettings({ places })}
           />
         )}
         <Switch

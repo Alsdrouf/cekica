@@ -146,8 +146,8 @@ Il faut un seul de `file`, `url`, `deezer` (le numéro d'une piste) ou `logo` (u
 moins pour une carte du monde.
 
 `games`, facultatif, est le nom du jeu suivi des autres qu'on accepte :
-`"games": ["Elden Ring", "ER"]`. Si l'hôte le choisit, il faut alors trouver le jeu avant de voir la
-carte. Le `name` de la carte ne s'affiche qu'à ce moment-là.
+`"games": ["Elden Ring", "ER"]`. Si l'hôte le choisit, il faut alors trouver le jeu avant ou après
+avoir posé son point. Sans `games`, c'est le nom du lieu qu'il faut trouver.
 
 ## Les fichiers
 

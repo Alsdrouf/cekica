@@ -17,16 +17,16 @@ type Result = {
   hasBuzzed: boolean;
   /** Sur une carte, la distance entre son point et le bon. */
   distance: number | null;
-  /** Ce qu'il a gagné pour le jeu et pour l'endroit, quand il fallait les deux. */
+  /** Ce qu'il a gagné pour le nom et pour l'endroit, quand il fallait les deux. */
   steps: number | null;
 };
 
-/** Pour le nom du jeu, au premier essai, au deuxième, au troisième. */
+/** Pour le nom, au premier essai, au deuxième, au troisième. */
 const GAME_POINTS = [500, 400, 300] as const;
 /** Ce que vaut un point sur la carte selon l'essai. */
 const SPOT_SHARES = [1, 0.8, 0.6] as const;
 
-export const gamePoints = (tries: number): number =>
+export const namePoints = (tries: number): number =>
   GAME_POINTS[tries - 1] ?? 0;
 export const spotPoints = (distance: number, tries: number): number =>
   Math.round((closeness(distance) / 2 / 10) * (SPOT_SHARES[tries - 1] ?? 0)) *

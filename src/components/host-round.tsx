@@ -52,9 +52,9 @@ function heading(t: TFunction, { answer, question }: RoomView): string {
   if (answer) return answer.text;
   // La question est déjà en grand à la place de l'image.
   if (question?.theme.kind === "quiz") return packName(t, question.theme);
-  // Le jeu vient d'être dévoilé.
-  if (question?.step === "spot" && question.map)
-    return t("{{game}} : c'est où ?", { game: question.map.name });
+  // Le nom vient d'être dévoilé.
+  if (question?.named)
+    return t("{{name}} : c'est où ?", { name: question.named });
   return question?.prompt ?? "";
 }
 
@@ -94,11 +94,17 @@ function advice(
 ): string {
   const right = players.filter(({ wasRight }) => wasRight);
   const total = players.length;
-  if (question?.step === "game") {
-    return t(
-      "Trois essais pour trouver le jeu, puis la carte s'affiche. {{done}} sur {{total}} ont fini.",
-      { done: players.filter(({ hasAnswered }) => hasAnswered).length, total },
-    );
+  if (question?.step === "name" && !answer) {
+    const done = players.filter(({ hasAnswered }) => hasAnswered).length;
+    return question.hasNext
+      ? t(
+          "Trois essais pour trouver le nom, puis la carte s'affiche. {{done}} sur {{total}} ont fini.",
+          { done, total },
+        )
+      : t(
+          "Trois essais pour trouver le nom. {{done}} sur {{total}} ont fini.",
+          { done, total },
+        );
   }
   if (question?.map) {
     const placed = players.filter(({ hasAnswered }) => hasAnswered).length;

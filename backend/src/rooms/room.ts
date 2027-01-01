@@ -26,6 +26,7 @@ import {
   type ServerMessage,
   type Settings,
   type Spot,
+  type Step,
   type TeamView,
   type ThemeLook,
 } from "../contract.js";
@@ -35,9 +36,9 @@ import {
   shuffle,
   type QuestionsService,
 } from "../questions/questions.service.js";
-import { firstLetters, judge } from "../questions/text.js";
+import { firstLetters, judge, placeNames } from "../questions/text.js";
 import { Clock } from "./clock.js";
-import { gamePoints, points, spotPoints } from "./score.js";
+import { namePoints, points, spotPoints } from "./score.js";
 
 const INTRO_MS = 4000;
 const REVEAL_MS = 9000;
@@ -85,12 +86,14 @@ type Turn = {
   isDoubling: boolean;
   removed: number[];
   letters: string | null;
+  /** Son meilleur point est le bon, il n'en pose plus. */
+  hasKept: boolean;
   /** Essais pris à cette étape. */
   tries: number;
-  foundGame: boolean | null;
+  foundName: boolean | null;
   heat: number | null;
-  /** Gagné pour le jeu et pour l'endroit. */
-  forGame: number;
+  /** Gagné pour le nom et pour l'endroit. */
+  forName: number;
   forSpot: number;
 };
 
@@ -108,7 +111,9 @@ type Round = {
   /** Choix déjà tentés au buzzer, et faux. */
   out: number[];
   /** Null quand il n'y a qu'une chose à trouver. */
-  step: Settings["geo"] | null;
+  step: Step | null;
+  /** Celle d'après, s'il y en a une. */
+  nextStep: Step | null;
 };
 /** Une manche jouée, que l'hôte corrigera. */
 type Sheet = { round: Round; turns: Map<Player, Turn> };
@@ -143,6 +148,12 @@ type HostMessage = Extract<
   }
 >;
 
+const STEPS: Readonly<Record<Settings["geo"], readonly Step[]>> = {
+  spot: [],
+  "name-spot": ["name", "spot"],
+  "spot-name": ["spot", "name"],
+};
+
 const freshTurn = (): Turn => ({
   choice: null,
   isRight: null,
@@ -154,10 +165,11 @@ const freshTurn = (): Turn => ({
   isDoubling: false,
   removed: [],
   letters: null,
+  hasKept: false,
   tries: 0,
-  foundGame: null,
+  foundName: null,
   heat: null,
-  forGame: 0,
+  forName: 0,
   forSpot: 0,
 });
 
@@ -173,10 +185,11 @@ const turnOf = ({
   isDoubling,
   removed,
   letters,
+  hasKept,
   tries,
-  foundGame,
+  foundName,
   heat,
-  forGame,
+  forName,
   forSpot,
 }: Turn): Turn => ({
   choice,
@@ -189,10 +202,11 @@ const turnOf = ({
   isDoubling,
   removed,
   letters,
+  hasKept,
   tries,
-  foundGame,
+  foundName,
   heat,
-  forGame,
+  forName,
   forSpot,
 });
 
@@ -258,7 +272,8 @@ export class Room {
     seconds: 20,
     answers: "choices",
     buzzer: false,
-    geo: "game",
+    geo: "name-spot",
+    places: "spot",
     pixels: 1,
     teams: 0,
     onPhones: false,
@@ -442,7 +457,7 @@ export class Room {
         break;
       case "keep":
         if (this.#current?.step === "spot" && player.pin) {
-          this.#settleSpot(player);
+          this.#keep(player);
         }
         break;
       case "team":
@@ -526,16 +541,17 @@ export class Room {
       if (!question) break;
       const loaded = await this.#media.load(question).catch((): null => null);
       if (!loaded) continue;
-      const { seconds, answers, buzzer, geo } = this.#settings;
+      const { seconds, answers, buzzer, geo, places } = this.#settings;
       const { source } = question;
       const isMap = source.kind === "geo";
-      const hasSteps = isMap && geo === "game" && source.games !== undefined;
+      const mode = isMap ? (source.games ? geo : places) : "spot";
+      const [step = null, nextStep = null] = STEPS[mode];
       const hasChoices =
         !isMap && (answers === "choices" || question.in.choices);
       return {
         question,
         number: 0,
-        seconds: hasSteps
+        seconds: step
           ? STEP_SECONDS
           : isMap
             ? Math.max(MAP_SECONDS, seconds)
@@ -548,7 +564,8 @@ export class Room {
           : null,
         isOpen: !buzzer || isMap,
         out: [],
-        step: hasSteps ? "game" : null,
+        step,
+        nextStep,
       };
     }
     throw new Error("Aucune question ne se charge.");
@@ -612,11 +629,12 @@ export class Room {
     );
   }
 
-  /** Le jeu est connu de tous : la carte se montre, et le temps repart. */
-  #askSpot(round: Round): void {
-    round.step = "spot";
+  /** Le nom puis l'endroit, ou l'inverse : le temps et les essais repartent. */
+  #askNext(round: Round): void {
+    round.step = round.nextStep;
+    round.nextStep = null;
     for (const player of this.#players) {
-      player.foundGame ??= false;
+      if (round.step === "spot") player.foundName ??= false;
       player.tries = 0;
       player.miss = null;
       player.letters = null;
@@ -625,8 +643,8 @@ export class Room {
   }
 
   #endRound(): void {
-    if (this.#current?.step === "game") {
-      this.#askSpot(this.#current);
+    if (this.#current?.nextStep) {
+      this.#askNext(this.#current);
       return;
     }
     // Il n'y a rien à corriger dans un choix ou un point sur une carte.
@@ -676,9 +694,10 @@ export class Room {
 
   #reveal(): void {
     // Un point posé compte, même sans avoir pris tous ses essais.
-    if (this.#current?.step === "spot") {
+    if (this.#current?.step) {
       for (const player of this.#players) {
-        if (player.isRight === null && player.distance !== null) {
+        player.foundName ??= false;
+        if (player.distance !== null) {
           player.isRight = player.distance <= NEAR;
         }
       }
@@ -710,7 +729,7 @@ export class Room {
             isRight,
             isFinal,
             hasBuzzed,
-            steps: this.#current?.step ? player.forGame + player.forSpot : null,
+            steps: this.#current?.step ? player.forName + player.forSpot : null,
           }),
       );
       player.delta = player.score - before;
@@ -850,7 +869,7 @@ export class Room {
     const source = this.#current?.question.source;
     const step = this.#current?.step ?? null;
     if (source?.kind !== "geo" || !this.#canAnswer(player)) return;
-    if (step === "game") return;
+    if (step === "name" || player.hasKept) return;
     const { ratio, near = NEAR } = source;
     // Ramenée à NEAR : mille kilomètres sont peu de chose sur une carte du monde.
     const distance =
@@ -871,36 +890,43 @@ export class Room {
     }
     const heat = HEATS.findIndex((most) => distance <= most);
     player.heat = heat === -1 ? HEATS.length : heat;
-    if (player.tries >= STEP_TRIES) this.#settleSpot(player);
+    if (player.tries >= STEP_TRIES) this.#keep(player);
   }
 
-  #settleSpot(player: Player): void {
-    if (player.distance === null || !this.#canAnswer(player)) return;
-    this.#answer(player, player.distance <= NEAR);
+  /** Son point est posé pour de bon. S'il est juste, il le saura à la fin. */
+  #keep(player: Player): void {
+    if (player.hasKept || !this.#canAnswer(player)) return;
+    player.hasKept = true;
+    player.timeLeft = this.#clock.left / this.#clock.total;
+    this.#endWhenAllAnswered();
   }
 
-  #guessGame(player: Player, text: string, question: Question): void {
-    const { source } = question;
-    if (source.kind !== "geo" || !source.games) return;
-    if (!this.#canAnswer(player) || player.foundGame !== null) return;
-    const [answer = "", ...aliases] = source.games;
+  /** Ce qu'il faut écrire : le jeu, ou le lieu si la carte n'est pas celle d'un jeu. */
+  #namesOf({ source, answer, aliases }: Question): string[] {
+    if (source.kind !== "geo") return [];
+    return [...(source.games ?? [answer, ...aliases].flatMap(placeNames))];
+  }
+
+  #guessName(player: Player, text: string, question: Question): void {
+    if (!this.#canAnswer(player) || player.foundName !== null) return;
+    const [answer = "", ...aliases] = this.#namesOf(question);
     const verdict = judge({ ...question, answer, aliases, wrong: [] }, text);
     player.tries++;
     if (verdict === "right") {
       player.miss = null;
-      player.foundGame = true;
-      player.forGame = gamePoints(player.tries);
+      player.foundName = true;
+      player.forName = namePoints(player.tries);
     } else {
       player.miss = { text, isClose: verdict === "close" };
-      if (player.tries >= STEP_TRIES) player.foundGame = false;
+      if (player.tries >= STEP_TRIES) player.foundName = false;
     }
     this.#endWhenAllAnswered();
   }
 
   #guess(player: Player, text: string): void {
     if (!this.#current || this.#current.choices) return;
-    if (this.#current.step === "game") {
-      this.#guessGame(player, text, this.#current.question);
+    if (this.#current.step === "name") {
+      this.#guessName(player, text, this.#current.question);
       return;
     }
     if (this.#current.question.source.kind === "geo") return;
@@ -934,10 +960,12 @@ export class Room {
   #hint(player: Player): void {
     if (!this.#current || !player.hasHint || !this.#canAnswer(player)) return;
     const { answer, question, choices, out, step } = this.#current;
-    if (step === "game" && question.source.kind === "geo") {
-      if (player.foundGame !== null) return;
+    if (step === "name" && question.source.kind === "geo") {
+      if (player.foundName !== null) return;
       player.hasHint = false;
-      player.letters = firstLetters(question.source.games?.[0] ?? "");
+      player.letters = firstLetters(
+        question.source.games?.[0] ?? placeNames(answer)[0] ?? "",
+      );
       return;
     }
     // Sur deux réponses, en retirer une donnerait l'autre.
@@ -977,10 +1005,10 @@ export class Room {
   }
 
   /** Il n'a plus rien à faire à cette étape. */
-  #hasAnswered({ isRight, foundGame }: Player): boolean {
-    return this.#current?.step === "game"
-      ? foundGame !== null
-      : isRight !== null;
+  #hasAnswered({ isRight, foundName, hasKept }: Player): boolean {
+    const step = this.#current?.step ?? null;
+    if (step === "name") return foundName !== null;
+    return step === "spot" ? hasKept : isRight !== null;
   }
 
   #kick(player: Player): void {
@@ -1050,8 +1078,11 @@ export class Room {
 
   #prompt(question: Question): string {
     const { prompt, source, in: theme } = question;
-    if (this.#current?.step === "game") {
-      return this.#say(question, "C'est quel jeu ?");
+    if (this.#current?.step === "name" && source.kind === "geo") {
+      return this.#say(
+        question,
+        source.games ? "C'est quel jeu ?" : "C'est quoi, cet endroit ?",
+      );
     }
     // Un quiz commence quand on lit la question.
     const isEarly = source.kind === "quiz" && this.#phase === "intro";
@@ -1060,7 +1091,7 @@ export class Room {
 
   #hints(question: Question): string[] {
     // Ceux d'un lieu parlent du lieu.
-    if (this.#phase !== "question" || this.#current?.step === "game") return [];
+    if (this.#phase !== "question" || this.#current?.step === "name") return [];
     const { left, total } = this.#clock;
     // Le minuteur sonne parfois un peu en avance.
     const elapsed = (1 - left / total) * 100 + 0.5;
@@ -1095,8 +1126,10 @@ export class Room {
           this.#current.question.source.kind === "video"
             ? this.#current.question.source.start
             : 0,
-        map: this.#mapView(),
+        map: this.#mapView(isOver),
         step: this.#current.step,
+        hasNext: this.#current.nextStep !== null,
+        named: this.#named(this.#current),
         isBuzzed: this.#isBuzzed,
         // Pas avant l'heure, sinon on commence à chercher pendant l'intro.
         choices:
@@ -1175,16 +1208,28 @@ export class Room {
     );
   }
 
-  #mapView(): MapView | null {
+  /** Le nom trouvé, ou pas, à l'étape d'avant. */
+  #named({ step, nextStep, question, answer }: Round): string | null {
+    const { source } = question;
+    if (step !== "spot" || nextStep || source.kind !== "geo") return null;
+    return source.games ? this.#say(question, source.mapName) : answer;
+  }
+
+  #mapView(isOver: boolean): MapView | null {
     const source = this.#current?.question.source;
-    // La carte donnerait le jeu.
-    if (source?.kind !== "geo" || this.#current?.step === "game") return null;
+    const step = this.#current?.step ?? null;
+    // La carte aiderait trop à trouver le nom.
+    if (source?.kind !== "geo" || (step === "name" && !isOver)) return null;
+    // On ne dit pas encore lequel c'est.
+    const isSecret = this.#current?.nextStep === "name" && !isOver;
     const { map, mapName, ratio } = source;
     return {
       url: `/api/maps/${map}`,
-      name: this.#current
-        ? this.#say(this.#current.question, mapName)
-        : mapName,
+      name: isSecret
+        ? ""
+        : this.#current
+          ? this.#say(this.#current.question, mapName)
+          : mapName,
       ratio,
       tiles: this.#current?.tiles ?? null,
     };
@@ -1232,7 +1277,7 @@ export class Room {
         this.#current?.step && this.#phase === "question"
           ? STEP_TRIES - player.tries
           : null,
-      foundGame: player.foundGame,
+      foundName: player.foundName,
       heat: player.heat,
       hasDouble: player.hasDouble,
       hasHint: player.hasHint,

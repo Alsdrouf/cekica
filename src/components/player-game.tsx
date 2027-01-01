@@ -338,17 +338,19 @@ const HEAT_LABELS = [
 ] as const;
 const HEAT_COLORS = ["red", "orange", "yellow", "blue"] as const;
 
-/** Ce qu'il sait après avoir cherché le jeu, puis après chaque essai. */
+/** Ce qu'il sait après avoir cherché le nom, puis après chaque essai. */
 function SpotNews({ room, me }: PartProps): ReactElement {
   const { t } = useTranslation();
   const heat = me.heat === null ? null : Math.min(me.heat, HEATS.length);
   const tries = me.tries ?? 0;
   return (
     <Stack gap={2} aria-live="polite">
-      <Text ta="center">
-        {t(me.foundGame ? "Bien vu, c'est" : "C'était")}{" "}
-        <strong>{room.question?.map?.name}</strong>
-      </Text>
+      {room.question?.named && (
+        <Text ta="center">
+          {t(me.foundName ? "Bien vu, c'est" : "C'était")}{" "}
+          <strong>{room.question.named}</strong>
+        </Text>
+      )}
       <Text ta="center" size="sm" c="dimmed">
         {heat !== null && (
           <Text span fw={700} c={HEAT_COLORS[heat]}>
@@ -484,7 +486,7 @@ function Buzzer({ room, player }: PartProps): ReactElement {
 function Typing({ room, me, player }: PartProps): ReactElement {
   const { t } = useTranslation();
   const [text, setText] = useState<string>("");
-  const isGame: boolean = room.question?.step === "game";
+  const isName: boolean = room.question?.step === "name";
 
   function guess(event: SyntheticEvent): void {
     event.preventDefault();
@@ -505,7 +507,7 @@ function Typing({ room, me, player }: PartProps): ReactElement {
   if (player.hasAnswered) {
     return (
       <Paper withBorder className={classes["message"] ?? ""}>
-        {isGame && !me.foundGame ? (
+        {isName && !me.foundName ? (
           <Title order={1}>{t("Plus d'essais")}</Title>
         ) : (
           <Title order={1} c="green">
@@ -513,7 +515,7 @@ function Typing({ room, me, player }: PartProps): ReactElement {
           </Title>
         )}
         <Text c="dimmed">
-          {isGame
+          {room.question?.hasNext
             ? t("La carte arrive quand tout le monde a fini.")
             : t("Chut, laisse chercher les autres.")}
         </Text>
@@ -551,15 +553,15 @@ function Typing({ room, me, player }: PartProps): ReactElement {
             ? me.miss.isClose
               ? t("« {{text}} » : tu chauffes !", { text: me.miss.text })
               : t("« {{text}} », non. Essaie encore.", { text: me.miss.text })
-            : isGame
-              ? t("Les fautes et les abréviations passent.")
+            : isName
+              ? t("Les petites fautes passent.")
               : room.settings.answers === "judged"
                 ? t("Un seul envoi. L'hôte corrige à la fin.")
                 : room.question?.isBuzzed
                   ? t("Un seul essai, mais les fautes passent.")
                   : t("Autant d'essais que tu veux, les fautes passent.")}
         </Text>
-        {isGame && (
+        {isName && (
           <Text size="sm">{triesText(t, me.tries ?? STEP_TRIES)}</Text>
         )}
         <Button type="submit" size="lg">
@@ -593,8 +595,8 @@ function outcome(
 ): { title: string; mood: "right" | "wrong" | undefined } {
   if (wasRight) return { title: t("Bien vu"), mood: "right" };
   if (question?.map) {
-    if (me?.foundGame && me.distance === null)
-      return { title: t("Le jeu, mais pas l'endroit"), mood: undefined };
+    if (me?.foundName && me.distance === null)
+      return { title: t("Le nom, mais pas l'endroit"), mood: undefined };
     if (me?.distance === null)
       return { title: t("Pas de point"), mood: "wrong" };
     if (delta > 0) return { title: t("Pas si loin"), mood: undefined };

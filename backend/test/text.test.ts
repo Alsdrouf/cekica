@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Question } from "../src/questions/question.js";
-import { firstLetters, judge } from "../src/questions/text.js";
+import { firstLetters, judge, placeNames } from "../src/questions/text.js";
 import { points } from "../src/rooms/score.js";
 
 const question = (
@@ -57,6 +57,16 @@ void test("dit quand on chauffe", () => {
 
 void test("cache les lettres", () => {
   assert.equal(firstLetters("L'été à Paris 2"), "L'é__ à P____ 2");
+});
+
+void test("raccourcit le nom d'un lieu", () => {
+  assert.deepEqual(placeNames("Château de Chambord, Loir-et-Cher"), [
+    "Château de Chambord",
+    "Chambord",
+    "Château de Chambord, Loir-et-Cher",
+  ]);
+  assert.deepEqual(placeNames("Lac d'Annecy"), ["Lac d'Annecy", "Annecy"]);
+  assert.deepEqual(placeNames("Mont Blanc"), ["Mont Blanc"]);
 });
 
 void test("compte les points", () => {

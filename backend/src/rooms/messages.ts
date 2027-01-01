@@ -36,6 +36,7 @@ const settings = z
     answers: z.enum(ANSWER_MODES),
     buzzer: z.boolean(),
     geo: z.enum(GEO_MODES),
+    places: z.enum(GEO_MODES),
     pixels: z
       .int()
       .min(0)

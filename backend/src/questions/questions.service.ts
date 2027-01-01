@@ -131,8 +131,12 @@ export class QuestionsService {
     const theme = this.#mods.themeFor(stored.theme, isReal ? "real" : kind);
     // Son mod a pu changer de réponses depuis.
     const isStuck = theme.choices?.includes(stored.answer) === false;
+    const { source } = stored;
+    const games =
+      source.kind === "geo" ? this.#mods.map(source.map)?.games : undefined;
     return {
       ...stored,
+      source: source.kind === "geo" && games ? { ...source, games } : source,
       theme: theme.id,
       in: isStuck ? { ...theme, choices: null } : theme,
       group: theme.id,

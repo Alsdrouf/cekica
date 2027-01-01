@@ -26,6 +26,7 @@ const OWN_WORDS: Words = {
     ["Ça vient d'où ?", "Where is this from?"],
     ["C'est où ?", "Where is this?"],
     ["C'est quel jeu ?", "Which game is this?"],
+    ["C'est quoi, cet endroit ?", "What's this place?"],
     ["Quelle est la bonne réponse ?", "What's the right answer?"],
     ["C'est réel ?", "Is this real?"],
     ["C'est qui, ça ?", "Who's this?"],

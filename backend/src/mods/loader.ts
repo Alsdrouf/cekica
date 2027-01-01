@@ -361,6 +361,9 @@ class Loader {
       }
     }
 
+    if (kind === "geo" && [...maps.values()].some(({ games }) => games)) {
+      theme.isGame = true;
+    }
     const hasOwn = this.#questions.size > before;
 
     const inline: Found[] = [];

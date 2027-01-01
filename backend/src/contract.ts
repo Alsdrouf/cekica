@@ -95,6 +95,8 @@ export type Theme = {
   isClosed: boolean;
   /** Faux pour un thème qui ne sert qu'à en ranger d'autres. */
   isPlayable: boolean;
+  /** Ses lieux sont dans un jeu, dont on peut chercher le nom. */
+  isGame?: boolean;
   /** Null pour le jeu de base et les questions de l'admin. */
   modName: string | null;
   /** Les mêmes noms dans les langues où le mod les traduit. */
@@ -278,11 +280,12 @@ export const CODE_LENGTH = 4;
 export const NEAR = 0.1;
 /** Le temps de lire une carte. */
 export const MAP_SECONDS = 30;
-/** Dans Géoguesser : seulement l'endroit, ou d'abord le nom du jeu. */
-export const GEO_MODES = ["spot", "game"] as const;
-/** Le temps de chaque étape quand il faut aussi trouver le jeu. */
+/** Dans Géoguesser : seulement l'endroit, ou aussi le nom, avant ou après. */
+export const GEO_MODES = ["spot", "name-spot", "spot-name"] as const;
+export type Step = "name" | "spot";
+/** Le temps de chaque étape quand il faut aussi trouver le nom. */
 export const STEP_SECONDS = 60;
-/** Combien d'essais pour le jeu, puis pour l'endroit. */
+/** Combien d'essais pour le nom, et pour l'endroit. */
 export const STEP_TRIES = 3;
 /** De brûlant à froid, la distance maximale d'un essai. Au-delà du dernier, c'est glacial. */
 export const HEATS = [0.03, NEAR, 0.25] as const;
@@ -304,8 +307,10 @@ export type Settings = {
   answers: (typeof ANSWER_MODES)[number];
   /** Le premier qui buzze répond, les autres attendent. Jamais quand l'hôte corrige. */
   buzzer: boolean;
-  /** Sans effet sur les lieux qui ne viennent pas d'un jeu. */
+  /** Sur la carte d'un jeu, dont il faut alors trouver le nom. */
   geo: (typeof GEO_MODES)[number];
+  /** Sur les autres cartes, où c'est le lieu qui a un nom. */
+  places: (typeof GEO_MODES)[number];
   /** Sa place dans PIXEL_LEVELS. */
   pixels: number;
   /** Combien d'équipes, 0 pour jouer chacun pour soi. */
@@ -470,8 +475,12 @@ export type QuestionView = {
   start: number;
   /** La carte où poser son point, dans Géoguesser. */
   map: MapView | null;
-  /** L'étape, quand il faut trouver le jeu puis l'endroit. La carte vient avec la deuxième. */
-  step: (typeof GEO_MODES)[number] | null;
+  /** L'étape, quand il faut trouver le nom et l'endroit. */
+  step: Step | null;
+  /** Vrai à la première des deux étapes. */
+  hasNext: boolean;
+  /** Le nom du jeu ou du lieu, une fois qu'on a fini de le chercher. */
+  named: string | null;
   /** Vrai s'il faut buzzer pour répondre. */
   isBuzzed: boolean;
   choices: string[] | null;
@@ -517,8 +526,8 @@ export type MeView = {
   distance: number | null;
   /** Ce qui lui reste d'essais, quand ils sont comptés. */
   tries: number | null;
-  /** S'il a trouvé le jeu. Null tant qu'il cherche. */
-  foundGame: boolean | null;
+  /** S'il a trouvé le nom. Null tant qu'il cherche. */
+  foundName: boolean | null;
   /** Son dernier essai sur la carte : sa place dans HEATS, ou après. */
   heat: number | null;
   hasDouble: boolean;

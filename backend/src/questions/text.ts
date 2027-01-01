@@ -73,6 +73,16 @@ export function judge(question: Question, text: string): Verdict {
   return isClose ? "close" : "wrong";
 }
 
+/** « Château de », « Lac d' »… : sans ça, on sait quand même de quoi on parle. */
+const KIND_OF_PLACE =
+  /^(?:abbaye|basilique|cath[ée]drale|ch[âa]teau|cirque|cit[ée]|forteresse|gorges|grottes?|[îi]le|lac|mosqu[ée]e|mus[ée]e|palais|parc national|pont|sanctuaire|stade|temple|tour|vall[ée]e|volcan)(?:-\p{L}+)? (?:de la |de l['’]|des |du |de |d['’])/iu;
+
+/** « Château de Chambord, Loir-et-Cher » s'écrit aussi « Château de Chambord » ou « Chambord ». */
+export function placeNames(answer: string): string[] {
+  const [short = answer] = answer.split(", ");
+  return [...new Set([short, short.replace(KIND_OF_PLACE, ""), answer])];
+}
+
 /** « Harry Potter » donne « H____ P_____ ». */
 export function firstLetters(answer: string): string {
   return answer.replace(/(?<=[\p{L}\p{N}])[\p{L}\p{N}]/gu, "_");
