@@ -280,6 +280,8 @@ export const CODE_LENGTH = 4;
 export const NEAR = 0.1;
 /** Le temps de lire une carte. */
 export const MAP_SECONDS = 30;
+/** « Quitte ou double » : jamais, seulement avant la question, ou aussi pendant. */
+export const DOUBLE_MODES = ["off", "intro", "any"] as const;
 /** Dans Géoguesser : seulement l'endroit, ou aussi le nom, avant ou après. */
 export const GEO_MODES = ["spot", "name-spot", "spot-name"] as const;
 export type Step = "name" | "spot";
@@ -317,6 +319,9 @@ export type Settings = {
   teams: number;
   /** Image et son aussi sur les téléphones, pour jouer à distance. */
   onPhones: boolean;
+  doubles: (typeof DOUBLE_MODES)[number];
+  /** Le 50/50, ou l'indice quand on répond au clavier. */
+  fifty: boolean;
 };
 
 /** Une carte, une image IA ou un calcul ne vient d'aucun pays : le choix des origines les ignore. */
@@ -594,6 +599,8 @@ export type ClientMessage =
   | { type: "lobby" }
   | { type: "kick"; playerId: string }
   | { type: "shuffle" }
+  /** L'hôte joue aussi, sur le grand écran. Il envoie ensuite les messages d'un joueur. */
+  | { type: "play"; name: string; avatar: number }
   /** La réponse de ce joueur est bonne, ou non. */
   | { type: "verdict"; playerId: string; isRight: boolean }
   /** Pour les joueurs. */

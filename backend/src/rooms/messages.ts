@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   ANSWER_MODES,
   CODE_LENGTH,
+  DOUBLE_MODES,
   GEO_MODES,
   LANGUAGES,
   NAME_LENGTH,
@@ -43,24 +44,30 @@ const settings = z
       .max(PIXEL_LEVELS.length - 1),
     teams: z.literal(TEAM_COUNTS),
     onPhones: z.boolean(),
+    doubles: z.enum(DOUBLE_MODES),
+    fifty: z.boolean(),
   })
   .transform((settings) => ({
     ...settings,
     buzzer: settings.buzzer && settings.answers !== "judged",
   }));
 
+const profile = {
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    // Sans couper un emoji en deux.
+    .transform((name) => Array.from(name).slice(0, NAME_LENGTH).join("")),
+  avatar: z.int().min(0).max(0xffff_ffff),
+};
+
 const clientMessage: z.ZodType<ClientMessage> = z.discriminatedUnion("type", [
   z.object({ type: z.literal("host"), key }),
   z.object({
     type: z.literal("join"),
     code: z.string().trim().toUpperCase().length(CODE_LENGTH),
-    name: z
-      .string()
-      .trim()
-      .min(1)
-      // Sans couper un emoji en deux.
-      .transform((name) => Array.from(name).slice(0, NAME_LENGTH).join("")),
-    avatar: z.int().min(0).max(0xffff_ffff),
+    ...profile,
     key,
   }),
   z.object({ type: z.literal("settings"), settings }),
@@ -70,6 +77,7 @@ const clientMessage: z.ZodType<ClientMessage> = z.discriminatedUnion("type", [
   z.object({ type: z.literal("lobby") }),
   z.object({ type: z.literal("kick"), playerId: z.string().max(64) }),
   z.object({ type: z.literal("shuffle") }),
+  z.object({ type: z.literal("play"), ...profile }),
   z.object({
     type: z.literal("verdict"),
     playerId: z.string().max(64),

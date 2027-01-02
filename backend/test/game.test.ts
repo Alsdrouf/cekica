@@ -28,6 +28,8 @@ const SETTINGS: Settings = {
   geo: "spot",
   places: "spot",
   onPhones: false,
+  doubles: "any",
+  fifty: true,
 };
 
 let app: RunningApp;
@@ -173,4 +175,30 @@ void test("met en pause sans hôte, qui retrouve sa partie", async () => {
   await again.send({ type: "host", key: hosting?.key });
   const room = await again.until(({ isPaused }) => !isPaused);
   assert.equal(room.code, code);
+});
+
+void test("l'hôte joue sur son écran, puis corrige", async () => {
+  const { host } = await openRoom();
+  await host.send({
+    type: "settings",
+    settings: { ...SETTINGS, rounds: 5, answers: "judged", onPhones: false },
+  });
+  await host.send({ type: "play", name: "Léa", avatar: 1 });
+  await host.until(({ me }) => me !== null);
+  await host.send({ type: "start" });
+  await host.until(({ phase }) => phase === "question");
+  await host.send({ type: "guess", text: "Aucune idée" });
+  await host.until(({ me }) => me?.wrote === "Aucune idée");
+  for (let round = 1; round <= 5; round++) {
+    await host.until(
+      (room) => room.phase === "question" && room.round === round,
+    );
+    await host.send({ type: "next" });
+  }
+  const { me } = await host.until(({ phase }) => phase === "judging");
+  const isRight = ({ players }: RoomView): boolean | undefined =>
+    players[0]?.wasRight;
+  assert.equal(host.room && isRight(host.room), false);
+  await host.send({ type: "verdict", playerId: me?.id ?? "", isRight: true });
+  await host.until((room) => isRight(room) === true);
 });

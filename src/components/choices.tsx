@@ -8,23 +8,26 @@ const LETTERS = ["A", "B", "C", "D", "E", "F"] as const;
 
 type ChoicesProps = {
   room: RoomView;
-  /** Sur les téléphones seulement. */
+  /** Pour qui peut répondre ici. */
   onChoose?: (choice: number) => void;
+  /** Sur un téléphone, une réponse par ligne. */
+  isPhone?: boolean;
 };
 
 /** Les quatre réponses, sur le grand écran comme sur les téléphones. */
 export function Choices({
   room: { question, answer, me, isPaused, settings, players },
   onChoose,
+  isPhone = false,
 }: ChoicesProps): ReactElement | null {
   if (!question?.choices) return null;
   const hasChosen: boolean = me !== null && me.choice !== null;
   return (
     <div
       className={classes["choices"]}
-      data-big={onChoose ? true : undefined}
+      data-big={isPhone || undefined}
       // L'image prend déjà la moitié du téléphone.
-      data-pairs={(onChoose && settings.onPhones) || undefined}
+      data-pairs={(isPhone && settings.onPhones) || undefined}
     >
       {question.choices.map((choice, index): ReactElement => {
         const isRight: boolean = answer?.choice === index;

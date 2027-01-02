@@ -457,5 +457,13 @@
   "Vrais lieux": "Real places",
   "Le nom, puis l'endroit": "The name, then the spot",
   "L'endroit, puis le nom": "The spot, then the name",
-  "Géoguesser": "GeoGuesser"
+  "Géoguesser": "GeoGuesser",
+  "Tu joues aussi, sur cet écran : {{name}}": "You're playing too, on this screen: {{name}}",
+  "Ne plus jouer": "Stop playing",
+  "Jouer aussi, sur cet écran": "Play too, on this screen",
+  "Je joue": "I'm in",
+  "Non": "Off",
+  "Entre les manches": "Between rounds",
+  "À tout moment": "Any time",
+  "Ou un indice, au clavier": "Or a hint, when typing"
 }

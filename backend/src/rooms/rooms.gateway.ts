@@ -140,16 +140,26 @@ export class RoomsGateway implements OnGatewayConnection, OnModuleDestroy {
   }
 }
 
-const HOST_MESSAGES: ReadonlySet<ClientMessage["type"]> = new Set<
-  ClientMessage["type"]
->(["settings", "start", "next", "pause", "lobby", "kick", "shuffle"]);
+/** Un objet, pour que TypeScript refuse d'en oublier un. */
+const HOST_MESSAGES: Readonly<Record<HostMessage["type"], true>> = {
+  settings: true,
+  start: true,
+  next: true,
+  pause: true,
+  lobby: true,
+  kick: true,
+  shuffle: true,
+  verdict: true,
+  play: true,
+};
 
-/** L'hôte ne joue pas, et les joueurs ne commandent pas. */
+/** Les joueurs ne commandent pas. L'hôte joue s'il l'a demandé. */
 function dispatch(seat: Seat, message: ClientMessage): void {
-  const isForHost: boolean = HOST_MESSAGES.has(message.type);
-  if (seat.role === "host" && isForHost) {
-    seat.room.fromHost(message as HostMessage);
-  } else if (seat.role === "player" && !isForHost) {
+  const isForHost: boolean = message.type in HOST_MESSAGES;
+  if (seat.role === "host") {
+    if (isForHost) seat.room.fromHost(message as HostMessage);
+    else seat.room.fromHostPlayer(message as PlayerMessage);
+  } else if (!isForHost) {
     seat.room.fromPlayer(seat.player, message as PlayerMessage);
   }
 }

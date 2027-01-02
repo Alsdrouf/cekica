@@ -26,6 +26,8 @@ const SETTINGS: Settings = {
   geo: "spot",
   places: "spot",
   onPhones: false,
+  doubles: "any",
+  fifty: true,
 };
 
 const FILM: Theme = {
@@ -155,6 +157,74 @@ const choose = (choice: number): { type: "choose"; choice: number } => ({
 });
 
 void describe("les modes", { concurrency: true }, () => {
+  void test("l'hôte joue aussi, et garde son écran s'il se sort", async () => {
+    const table = new Table({}, "Ana");
+    const play = { type: "play", name: "Léa", avatar: 2 } as const;
+    table.room.fromHost({ ...play, name: "ana" });
+    assert.equal(table.problem, "Ce pseudo est déjà pris.");
+    table.room.fromHost(play);
+    table.problem = null;
+    table.room.fromHost({ type: "kick", playerId: table.see("Léa").id });
+    assert.equal(table.problem, null);
+    assert.equal(table.see("Ana").name, "Ana");
+    assert.equal(table.view.players.length, 1);
+    table.room.fromHost(play);
+    await table.start();
+    table.room.fromHostPlayer(choose(2));
+    const { me }: RoomView = table.view;
+    assert.equal(me?.choice, 2);
+    assert.equal(table.phones.get("Ana")?.me?.choice, null);
+    table.does("Ana", choose(0));
+    await table.until(({ phase }) => phase === "reveal");
+    assert.ok(table.see("Léa").score > 0);
+    table.room.fromHost({ type: "lobby" });
+    assert.equal(table.view.players.length, 2);
+  });
+
+  void test("l'hôte qui recharge sa page garde sa place, que personne ne prend", () => {
+    const room = new Room("ABCD", fakeQuestions([QUESTION]), media);
+    let view: RoomView | undefined;
+    const screen = (): Parameters<Room["connectHost"]>[0] => ({
+      send: (message): void => {
+        if (message.type === "room") view = message.room;
+      },
+    });
+    const first = screen();
+    room.connectHost(first);
+    room.fromHost({ type: "play", name: "Léa", avatar: 2 });
+    room.disconnect(first);
+    const thief = room.connectPlayer(
+      { type: "join", code: "ABCD", name: "Léa", avatar: 1 },
+      { send: () => undefined },
+    );
+    assert.equal(thief, "Ce pseudo est déjà pris.");
+    room.connectHost(screen());
+    assert.ok(view?.me);
+    assert.equal(view.me.id, view.players[0]?.id);
+  });
+
+  void test("« quitte ou double » et 50/50 suivent les réglages", async () => {
+    const double = { type: "double" } as const;
+    const off = new Table({ doubles: "off", fifty: false }, "Ana");
+    off.room.fromHost({ type: "start" });
+    await off.until(({ phase }) => phase === "intro");
+    off.does("Ana", double);
+    await off.until(({ phase }) => phase === "question");
+    off.does("Ana", double, { type: "hint" });
+    assert.equal(off.see("Ana").isDoubling, false);
+    assert.deepEqual(off.phones.get("Ana")?.me?.removed, []);
+    assert.equal(off.phones.get("Ana")?.me?.hasHint, false);
+
+    const before = new Table({ doubles: "intro" }, "Ana", "Bob");
+    before.room.fromHost({ type: "start" });
+    await before.until(({ phase }) => phase === "intro");
+    before.does("Ana", double);
+    await before.until(({ phase }) => phase === "question");
+    before.does("Bob", double);
+    assert.equal(before.see("Ana").isDoubling, true);
+    assert.equal(before.see("Bob").isDoubling, false);
+  });
+
   void test("en équipe, on voit le vote de ses alliés et pas celui des autres", async () => {
     const table = new Table({ teams: 2 }, "Ana", "Bob", "Cleo");
     table.does("Ana", { type: "team", team: 0 });

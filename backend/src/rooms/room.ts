@@ -142,6 +142,7 @@ type HostMessage = Extract<
       | "next"
       | "pause"
       | "lobby"
+      | "play"
       | "kick"
       | "shuffle"
       | "verdict";
@@ -210,6 +211,9 @@ const turnOf = ({
   forSpot,
 });
 
+const isNamed = (player: Player, name: string): boolean =>
+  player.name.toLowerCase() === name.toLowerCase();
+
 const freshScore = (): Pick<
   Player,
   | "score"
@@ -261,6 +265,8 @@ export class Room {
   readonly #buzzClock = new Clock();
   readonly #seen = new Set<string>();
   #host: Connection | null = null;
+  /** Le joueur de l'hôte, s'il joue aussi. Il partage sa connexion. */
+  #hostPlayer: Player | null = null;
   #players: Player[] = [];
   #phase: Phase = "lobby";
   #settings: Settings = {
@@ -277,6 +283,8 @@ export class Room {
     pixels: 1,
     teams: 0,
     onPhones: false,
+    doubles: "any",
+    fifty: true,
   };
   /** Ceux qui existaient la dernière fois, pour reconnaître les nouveaux. */
   #known: ReadonlySet<string> = new Set();
@@ -327,6 +335,7 @@ export class Room {
       isFinal: true,
     });
     this.#host = connection;
+    if (this.#hostPlayer) this.#hostPlayer.connection = connection;
     if (this.#pausedByAbsence) this.#running.resume();
     this.#pausedByAbsence = false;
     this.#update();
@@ -337,27 +346,18 @@ export class Room {
     { name, avatar, key }: Extract<ClientMessage, { type: "join" }>,
     connection: Connection,
   ): Player | string {
-    const sameName = (player: Player): boolean =>
-      player.name.toLowerCase() === name.toLowerCase();
+    const sameName = (player: Player): boolean => isNamed(player, name);
     // Avec sa clé, ou avec son nom s'il a fermé la page.
     let player: Player | undefined =
       this.#players.find((other) => key !== undefined && other.key === key) ??
-      this.#players.find((other) => !other.connection && sameName(other));
+      this.#players.find(
+        (other) =>
+          !other.connection && other !== this.#hostPlayer && sameName(other),
+      );
     if (!player) {
-      if (this.#players.some(sameName)) return "Ce pseudo est déjà pris.";
-      if (this.#players.length >= MAX_PLAYERS) return "La partie est pleine.";
-      player = {
-        id: randomUUID(),
-        key: randomUUID(),
-        name,
-        avatar,
-        team: this.#smallestTeam(),
-        connection,
-        lastReaction: 0,
-        ...freshScore(),
-        ...freshTurn(),
-      };
-      this.#players.push(player);
+      const added = this.#add(name, avatar, connection);
+      if (typeof added === "string") return added;
+      player = added;
     }
     if (player.connection !== connection) {
       player.connection?.send({
@@ -370,6 +370,34 @@ export class Room {
     connection.send({ type: "joined", key: player.key });
     this.#update();
     return player;
+  }
+
+  #add(name: string, avatar: number, connection: Connection): Player | string {
+    if (this.#players.some((player) => isNamed(player, name))) {
+      return "Ce pseudo est déjà pris.";
+    }
+    if (this.#players.length >= MAX_PLAYERS) return "La partie est pleine.";
+    const player: Player = {
+      id: randomUUID(),
+      key: randomUUID(),
+      name,
+      avatar,
+      team: this.#smallestTeam(),
+      connection,
+      lastReaction: 0,
+      ...freshScore(),
+      ...freshTurn(),
+    };
+    this.#players.push(player);
+    return player;
+  }
+
+  /** L'hôte prend une place de joueur, sur le grand écran. */
+  #playAsHost(name: string, avatar: number): void {
+    if (this.#phase !== "lobby" || this.#hostPlayer || !this.#host) return;
+    const player = this.#add(name, avatar, this.#host);
+    if (typeof player === "string") this.#refuse(player);
+    else this.#hostPlayer = player;
   }
 
   disconnect(connection: Connection): void {
@@ -385,7 +413,10 @@ export class Room {
     );
     if (player) {
       player.connection = null;
-      if (this.#phase === "lobby") this.#remove(player);
+      // L'hôte qui recharge sa page retrouve la sienne.
+      if (this.#phase === "lobby" && player !== this.#hostPlayer) {
+        this.#remove(player);
+      }
       this.#endWhenAllAnswered();
     }
     this.#update();
@@ -432,6 +463,9 @@ export class Room {
       case "shuffle":
         if (this.#phase === "lobby") this.#shuffleTeams();
         break;
+      case "play":
+        this.#playAsHost(message.name, message.avatar);
+        break;
       case "verdict": {
         const player = this.#players.find(({ id }) => id === message.playerId);
         if (this.#phase === "judging" && player?.wrote != null) {
@@ -441,6 +475,10 @@ export class Room {
       }
     }
     this.#update();
+  }
+
+  fromHostPlayer(message: PlayerMessage): void {
+    if (this.#hostPlayer) this.fromPlayer(this.#hostPlayer, message);
   }
 
   fromPlayer(player: Player, message: PlayerMessage): void {
@@ -498,7 +536,7 @@ export class Room {
     this.#clock.stop();
   }
 
-  #refuseStart(text: string, values?: Said["values"]): void {
+  #refuse(text: string, values?: Said["values"]): void {
     this.#host?.send({
       type: "problem",
       text,
@@ -513,14 +551,14 @@ export class Room {
       (_, team) => !this.#players.some((player) => player.team === team),
     );
     if (empty) {
-      this.#refuseStart("Il n'y a personne chez les {{team}}.", {
+      this.#refuse("Il n'y a personne chez les {{team}}.", {
         team: empty.name,
       });
       return;
     }
     const deck: Question[] = this.#questions.deal(this.#settings, this.#seen);
     if (deck.length < rounds) {
-      this.#refuseStart("Il n'y a pas assez de questions avec ces réglages.");
+      this.#refuse("Il n'y a pas assez de questions avec ces réglages.");
       return;
     }
     this.#dropMedia();
@@ -770,7 +808,9 @@ export class Room {
     this.#dropMedia();
     this.#phase = "lobby";
     this.#round = 0;
-    this.#players = this.#players.filter(({ connection }) => connection);
+    this.#players = this.#players.filter(
+      (player) => player.connection || player === this.#hostPlayer,
+    );
     for (const player of this.#players) {
       Object.assign(player, freshScore(), freshTurn());
     }
@@ -951,14 +991,18 @@ export class Room {
   }
 
   #double(player: Player): void {
-    const canDouble: boolean = this.#phase === "intro" || this.#canPlay(player);
+    const { doubles } = this.#settings;
+    const canDouble: boolean =
+      (doubles !== "off" && this.#phase === "intro") ||
+      (doubles === "any" && this.#canPlay(player));
     if (!canDouble || !player.hasDouble) return;
     player.hasDouble = false;
     player.isDoubling = true;
   }
 
   #hint(player: Player): void {
-    if (!this.#current || !player.hasHint || !this.#canAnswer(player)) return;
+    if (!this.#settings.fifty || !player.hasHint) return;
+    if (!this.#current || !this.#canAnswer(player)) return;
     const { answer, question, choices, out, step } = this.#current;
     if (step === "name" && question.source.kind === "geo") {
       if (player.foundName !== null) return;
@@ -1012,17 +1056,21 @@ export class Room {
   }
 
   #kick(player: Player): void {
-    player.connection?.send({
-      type: "problem",
-      text: "L'hôte t'a sorti de la partie.",
-      isFinal: true,
-    });
+    // L'hôte qui se sort lui-même garde son écran.
+    if (player !== this.#hostPlayer) {
+      player.connection?.send({
+        type: "problem",
+        text: "L'hôte t'a sorti de la partie.",
+        isFinal: true,
+      });
+    }
     this.#remove(player);
     this.#endWhenAllAnswered();
   }
 
   #remove(player: Player): void {
     this.#players = this.#players.filter((other) => other !== player);
+    if (this.#hostPlayer === player) this.#hostPlayer = null;
     if (this.#buzzer === player) this.#resumeRound();
   }
 
@@ -1062,8 +1110,12 @@ export class Room {
       !this.#host && this.#players.every(({ connection }) => !connection);
     this.emptySince = isEmpty ? (this.emptySince ?? Date.now()) : null;
     const view: Omit<RoomView, "me"> = this.#view();
-    this.#host?.send({ type: "room", room: { ...view, me: null } });
+    this.#host?.send({
+      type: "room",
+      room: { ...view, me: this.#hostPlayer && this.#me(this.#hostPlayer) },
+    });
     for (const player of this.#players) {
+      if (player === this.#hostPlayer) continue;
       player.connection?.send({
         type: "room",
         room: { ...view, me: this.#me(player) },
@@ -1279,8 +1331,8 @@ export class Room {
           : null,
       foundName: player.foundName,
       heat: player.heat,
-      hasDouble: player.hasDouble,
-      hasHint: player.hasHint,
+      hasDouble: player.hasDouble && this.#settings.doubles !== "off",
+      hasHint: player.hasHint && this.#settings.fifty,
       removed: player.removed,
       letters: player.letters,
       allies: this.#alliesOf(player),

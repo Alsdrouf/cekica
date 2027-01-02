@@ -24,7 +24,9 @@ rejoignent avec leur téléphone, par QR code ou avec un code de quatre lettres.
   dans `/admin`. Tout le jeu de base en est un aussi, et chacun se coupe.
   [Comment en faire un](mods/README.md).
 - **En français ou en anglais**, avec les petits drapeaux des réglages.
-- **Quitte ou double** et **50/50** (ou un indice au clavier), une fois par partie.
+- **Quitte ou double** et **50/50** (ou un indice au clavier), une fois par partie. Chacun se coupe dans le
+  salon, et « Quitte ou double » peut se limiter au moment avant la question.
+- **L'hôte peut jouer aussi**, directement sur le grand écran.
 - Séries, dernière manche à points doublés, podium et récompenses.
 
 ## Lancer

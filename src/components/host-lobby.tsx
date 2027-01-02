@@ -11,6 +11,7 @@ import {
   ORIGINS,
   CATEGORIES,
   KINDS,
+  NAME_LENGTH,
   PIXEL_LEVELS,
   ROUND_COUNTS,
   ROUND_SECONDS,
@@ -36,6 +37,7 @@ import {
   Stack,
   Switch,
   Text,
+  TextInput,
   Title,
   UnstyledButton,
 } from "@mantine/core";
@@ -46,15 +48,18 @@ import {
   useState,
   type ChangeEvent,
   type ReactElement,
+  type SyntheticEvent,
 } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import classes from "@/components/game.module.css";
 import { PixelAvatar } from "@/components/pixel-avatar";
+import { TeamPicker } from "@/components/player-game";
 import { TeamBadge } from "@/components/team-badge";
 import { changeSettings, send, useGame } from "@/lib/game-store";
 import { useLanguage } from "@/lib/i18n";
+import { randomAvatar, useProfile } from "@/lib/profile";
 import { nameOf } from "@/lib/themes";
 
 /** Un par PIXEL_LEVELS. */
@@ -131,6 +136,70 @@ function Crowd({ players }: { players: PlayerView[] }): ReactElement {
   );
 }
 
+/** L'hôte prend une place, sans téléphone. */
+function HostSeat({ room }: { room: RoomView }): ReactElement {
+  const { t } = useTranslation();
+  const { name, avatar } = useProfile();
+  const player = room.players.find(({ id }) => id === room.me?.id);
+  if (player) {
+    return (
+      <Stack gap="sm" mt="lg">
+        <Group justify="space-between">
+          <Text fw={600}>
+            {t("Tu joues aussi, sur cet écran : {{name}}", {
+              name: player.name,
+            })}
+          </Text>
+          <Button
+            size="compact-md"
+            variant="default"
+            onClick={(): void => send({ type: "leave" })}
+          >
+            {t("Ne plus jouer")}
+          </Button>
+        </Group>
+        {room.teams.length > 0 && <TeamPicker room={room} player={player} />}
+      </Stack>
+    );
+  }
+  return (
+    <form
+      onSubmit={(event: SyntheticEvent): void => {
+        event.preventDefault();
+        useGame.setState({ problem: null });
+        send({ type: "play", name: name.trim(), avatar });
+      }}
+    >
+      <Group mt="lg" align="flex-end" wrap="nowrap">
+        <UnstyledButton
+          className={classes["reroll"] ?? ""}
+          aria-label={t("Changer de tête")}
+          title={t("Changer de tête")}
+          onClick={(): void => {
+            useProfile.setState({ avatar: randomAvatar() });
+          }}
+        >
+          <PixelAvatar seed={avatar} size={36} />
+        </UnstyledButton>
+        <TextInput
+          label={t("Jouer aussi, sur cet écran")}
+          placeholder={t("Ton pseudo")}
+          value={name}
+          maxLength={NAME_LENGTH}
+          autoComplete="nickname"
+          style={{ flex: 1 }}
+          onChange={(event: ChangeEvent<HTMLInputElement>): void => {
+            useProfile.setState({ name: event.currentTarget.value });
+          }}
+        />
+        <Button type="submit" variant="light" disabled={name.trim() === ""}>
+          {t("Je joue")}
+        </Button>
+      </Group>
+    </form>
+  );
+}
+
 function Players({ room }: { room: RoomView }): ReactElement {
   const { t } = useTranslation();
   const { players, settings } = room;
@@ -181,6 +250,7 @@ function Players({ room }: { room: RoomView }): ReactElement {
           </Text>
         </>
       )}
+      <HostSeat room={room} />
     </Paper>
   );
 }
@@ -805,6 +875,25 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
             onChange={(places): void => changeSettings({ places })}
           />
         )}
+        <Choice
+          label={t("Quitte ou double")}
+          value={settings.doubles}
+          data={[
+            { value: "off", label: t("Non") },
+            { value: "intro", label: t("Entre les manches") },
+            { value: "any", label: t("À tout moment") },
+          ]}
+          onChange={(doubles): void => changeSettings({ doubles })}
+        />
+        <Switch
+          size="md"
+          label="50/50"
+          description={t("Ou un indice, au clavier")}
+          checked={settings.fifty}
+          onChange={(event: ChangeEvent<HTMLInputElement>): void =>
+            changeSettings({ fifty: event.currentTarget.checked })
+          }
+        />
         <Switch
           size="md"
           label={t("Jouer à distance")}

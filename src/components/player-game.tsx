@@ -46,7 +46,13 @@ import { tell } from "@/lib/i18n";
 import { packName } from "@/lib/themes";
 import { leave, send, useGame } from "@/lib/game-store";
 
-type PartProps = { room: RoomView; me: MeView; player: PlayerView };
+export type PartProps = { room: RoomView; me: MeView; player: PlayerView };
+
+const canDouble = ({ phase, settings: { doubles } }: RoomView): boolean =>
+  doubles === "any" || (doubles === "intro" && phase === "intro");
+
+/** L'hôte joue sur le grand écran : l'image, le temps et les indices y sont déjà. */
+const useIsHost = (): boolean => useGame(({ role }) => role === "host");
 
 /** La manette, sur le téléphone. */
 export function PlayerGame({ room }: { room: RoomView }): ReactElement | null {
@@ -127,7 +133,10 @@ function Reacting(): ReactElement {
   );
 }
 
-function TeamPicker({ room, player }: PartProps): ReactElement {
+export function TeamPicker({
+  room,
+  player,
+}: Pick<PartProps, "room" | "player">): ReactElement {
   const { t } = useTranslation();
   return (
     <Stack gap={6}>
@@ -178,8 +187,10 @@ function Waiting(props: PartProps): ReactElement {
   );
 }
 
-function DoubleButton({ me, player }: PartProps): ReactElement {
+/** Rien quand les réglages l'interdisent à ce moment-là. */
+function DoubleButton({ room, me, player }: PartProps): ReactElement | null {
   const { t } = useTranslation();
+  if (!canDouble(room) && !player.isDoubling) return null;
   return (
     <Button
       size="md"
@@ -195,7 +206,7 @@ function DoubleButton({ me, player }: PartProps): ReactElement {
 
 function GetReady(props: PartProps): ReactElement {
   const { t } = useTranslation();
-  const { room, me, player } = props;
+  const { room } = props;
   return (
     <>
       <Paper withBorder className={classes["message"] ?? ""}>
@@ -212,27 +223,37 @@ function GetReady(props: PartProps): ReactElement {
         </Title>
         <Text>{room.question?.prompt}</Text>
       </Paper>
-      {room.phase === "intro" && (me.hasDouble || player.isDoubling) && (
-        <Stack gap={6}>
-          <DoubleButton {...props} />
-          <Text size="sm" c="dimmed" ta="center">
-            {t(
-              "Une fois par partie : double tes points si tu trouves, sinon tu en perds {{loss}}.",
-              { loss: DOUBLE_LOSS },
-            )}
-            {room.question?.map &&
-              ` ${t("Sur une carte, il faut tomber tout près.")}`}
-            {room.question?.isBuzzed &&
-              ` ${t("Tu le gardes si tu n'as pas pu buzzer.")}`}
-          </Text>
-        </Stack>
-      )}
+      <DoubleOffer {...props} />
     </>
   );
 }
 
-function Answering(props: PartProps): ReactElement {
+/** Avant la question, avec la règle. */
+export function DoubleOffer(props: PartProps): ReactElement | null {
   const { t } = useTranslation();
+  const { room, me, player } = props;
+  if (room.phase !== "intro" || !(me.hasDouble || player.isDoubling))
+    return null;
+  return (
+    <Stack gap={6}>
+      <DoubleButton {...props} />
+      <Text size="sm" c="dimmed" ta="center">
+        {t(
+          "Une fois par partie : double tes points si tu trouves, sinon tu en perds {{loss}}.",
+          { loss: DOUBLE_LOSS },
+        )}
+        {room.question?.map &&
+          ` ${t("Sur une carte, il faut tomber tout près.")}`}
+        {room.question?.isBuzzed &&
+          ` ${t("Tu le gardes si tu n'as pas pu buzzer.")}`}
+      </Text>
+    </Stack>
+  );
+}
+
+export function Answering(props: PartProps): ReactElement {
+  const { t } = useTranslation();
+  const isHost = useIsHost();
   const { room, me, player } = props;
   const { question } = room;
   if (question?.map)
@@ -241,19 +262,25 @@ function Answering(props: PartProps): ReactElement {
   const hasHand: boolean = !buzzer || room.buzz?.playerId === me.id;
   const isTyped: boolean = !question?.choices;
   // Sur deux réponses, le 50/50 donnerait la bonne.
-  const canHint: boolean = hasHand && question?.choices?.length !== 2;
+  const canHint: boolean =
+    room.settings.fifty && hasHand && question?.choices?.length !== 2;
+  const hasDoubleButton: boolean = canDouble(room) || player.isDoubling;
   return (
     <>
-      <TimeBlocks of={buzzer && hasHand ? "buzz" : "round"} />
+      {!isHost && <TimeBlocks of={buzzer && hasHand ? "buzz" : "round"} />}
       {question &&
+        !isHost &&
         (room.settings.onPhones || question.theme.kind === "quiz") && (
           <div className={classes["phoneStage"]}>
             <Stage question={question} />
           </div>
         )}
-      {question && <Hints hints={question.hints} />}
+      {question && !isHost && <Hints hints={question.hints} />}
       {!hasHand ? (
-        <Buzzer {...props} />
+        <>
+          {isHost && <Choices room={room} />}
+          <Buzzer {...props} />
+        </>
       ) : isTyped ? (
         <>
           <Typing {...props} />
@@ -262,11 +289,12 @@ function Answering(props: PartProps): ReactElement {
       ) : (
         <Choices
           room={room}
+          isPhone={!isHost}
           onChoose={(choice): void => send({ type: "choose", choice })}
         />
       )}
-      {!player.hasAnswered && !player.isOut && (
-        <SimpleGrid cols={canHint ? 2 : 1} spacing="xs">
+      {!player.hasAnswered && !player.isOut && (canHint || hasDoubleButton) && (
+        <SimpleGrid cols={canHint && hasDoubleButton ? 2 : 1} spacing="xs">
           {canHint && (
             <Button
               size="md"
@@ -374,6 +402,7 @@ function Placing({
   ...props
 }: PartProps & { map: MapView }): ReactElement {
   const { t } = useTranslation();
+  const isHost = useIsHost();
   const { room, me, player } = props;
   const [aimed, setAimed] = useState<Spot | null>(null);
   const isDone: boolean = player.hasAnswered;
@@ -382,13 +411,13 @@ function Placing({
   const spot = isDone ? me.pin : (aimed ?? me.pin);
   return (
     <>
-      <TimeBlocks of="round" />
-      {room.settings.onPhones && room.question && (
+      {!isHost && <TimeBlocks of="round" />}
+      {room.settings.onPhones && room.question && !isHost && (
         <div className={classes["phoneStage"]}>
           <Stage question={room.question} />
         </div>
       )}
-      {room.question && <Hints hints={room.question.hints} />}
+      {room.question && !isHost && <Hints hints={room.question.hints} />}
       {hasSteps && !isDone && <SpotNews {...props} />}
       <div className={classes["phoneMap"]}>
         <GameMap

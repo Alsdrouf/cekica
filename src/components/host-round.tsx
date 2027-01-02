@@ -12,6 +12,7 @@ import classes from "@/components/game.module.css";
 import { GameMap, Pin, type Mark } from "@/components/game-map";
 import { Hints } from "@/components/hints";
 import { Leaderboard } from "@/components/leaderboard";
+import { Answering, DoubleOffer } from "@/components/player-game";
 import { PixelAvatar } from "@/components/pixel-avatar";
 import { PixelWipe } from "@/components/pixel-wipe";
 import { Stage } from "@/components/stage";
@@ -151,12 +152,26 @@ function advice(
 
 export function HostRound({ room }: { room: RoomView }): ReactElement {
   const { t } = useTranslation();
-  const { phase, question, answer, settings } = room;
+  const { phase, question, answer, settings, me } = room;
+  // L'hôte, quand il joue aussi.
+  const player = room.players.find(({ id }) => id === me?.id);
   if (phase === "loading" || phase === "intro" || !question) {
-    return <Intro room={room} />;
+    return (
+      <>
+        <Intro room={room} />
+        {me && player && <DoubleOffer room={room} me={me} player={player} />}
+      </>
+    );
   }
+  const controls = me && player && phase === "question" && (
+    <div className={classes["controls"]}>
+      <Answering room={room} me={me} player={player} />
+    </div>
+  );
+  // Sa carte a besoin de place : elle prend celle des scores.
+  const isPlacing = Boolean(controls && question.map);
   return (
-    <div className={classes["round"]}>
+    <div className={classes["round"]} data-placing={isPlacing || undefined}>
       <Paper withBorder className={classes["show"] ?? ""}>
         <div className={classes["heading"]} aria-live="polite">
           <Title order={1} className={classes["question"] ?? ""}>
@@ -178,9 +193,13 @@ export function HostRound({ room }: { room: RoomView }): ReactElement {
         <TimeBlocks />
         <Buzzed room={room} />
       </Paper>
-      <Paper withBorder className={classes["side"] ?? ""}>
-        <Leaderboard room={room} />
-      </Paper>
+      {isPlacing ? (
+        controls
+      ) : (
+        <Paper withBorder className={classes["side"] ?? ""}>
+          <Leaderboard room={room} />
+        </Paper>
+      )}
       <div
         className={classes["answers"]}
         data-steady={
@@ -190,7 +209,9 @@ export function HostRound({ room }: { room: RoomView }): ReactElement {
           undefined
         }
       >
-        {question.choices ? (
+        {controls && !isPlacing ? (
+          controls
+        ) : question.choices ? (
           <Choices room={room} />
         ) : (
           <Paper withBorder p="md">
