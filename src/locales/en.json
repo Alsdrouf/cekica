@@ -162,7 +162,6 @@
   "L'hôte corrige": "Host decides",
   "Pixelisation": "Pixelation",
   "Jouer à distance": "Play remotely",
-  "Image et son aussi sur les téléphones": "Picture and sound on phones too",
   "Lancer la partie ({{total}} questions possibles)": "Start the game ({{total}} possible questions)",
   "Seulement {{total}} questions pour {{rounds}} manches": "Only {{total}} questions for {{rounds}} rounds",
   "Il manque du monde chez les {{team}}": "The {{team}} need players",
@@ -465,5 +464,7 @@
   "Non": "Off",
   "Entre les manches": "Between rounds",
   "À tout moment": "Any time",
-  "Ou un indice, au clavier": "Or a hint, when typing"
+  "50/50, ou indice au clavier": "50/50, or a hint when typing",
+  "Oui": "On",
+  "Image et son sur les téléphones": "Picture and sound on phones"
 }

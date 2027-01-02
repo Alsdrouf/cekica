@@ -885,22 +885,24 @@ function GameSettings({ settings }: { settings: Settings }): ReactElement {
           ]}
           onChange={(doubles): void => changeSettings({ doubles })}
         />
-        <Switch
-          size="md"
-          label="50/50"
-          description={t("Ou un indice, au clavier")}
-          checked={settings.fifty}
-          onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-            changeSettings({ fifty: event.currentTarget.checked })
-          }
+        <Choice
+          label={t("50/50, ou indice au clavier")}
+          value={settings.fifty ? "on" : "off"}
+          data={[
+            { value: "off", label: t("Non") },
+            { value: "on", label: t("Oui") },
+          ]}
+          onChange={(value): void => changeSettings({ fifty: value === "on" })}
         />
-        <Switch
-          size="md"
+        <Choice
           label={t("Jouer à distance")}
-          description={t("Image et son aussi sur les téléphones")}
-          checked={settings.onPhones}
-          onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-            changeSettings({ onPhones: event.currentTarget.checked })
+          value={settings.onPhones ? "on" : "off"}
+          data={[
+            { value: "off", label: t("Non") },
+            { value: "on", label: t("Image et son sur les téléphones") },
+          ]}
+          onChange={(value): void =>
+            changeSettings({ onPhones: value === "on" })
           }
         />
       </Group>
